@@ -365,7 +365,29 @@ def check_six_window(data):
                   and row["days"] == p["days"], "Paired days")
 
 
+def check_weekly_positions(data):
+    p = data["weekly_positions"]
+    b, w, joint = p["Brent"], p["WTI"], p["both"]
+    check(p["batches"] == 7 and p["records"] == 4033 and p["unique_titles"] == 4022,
+          "Existing weekly position screen")
+    check(p["candidates"] == p["opening_sentences"] + p["headings"] ==
+          b["n"] + w["n"] + joint["n"] == 18, "Disjoint groups")
+    check(b["n"] == b["complete"] + b["partial"] == 11 and b["complete"] == 9
+          and b["matched_fields"] == 2 * b["complete"] + b["partial"] == 20,
+          "Brent available measures")
+    check(w["n"] == w["two_markets"] + w["single_market"] + w["unmatched"] == 6
+          and (w["two_markets"], w["single_market"], w["unmatched"]) == (3, 2, 1),
+          "WTI scopes")
+    check(w["both_methods"] + w["change_columns_only"] + w["balance_difference_only"]
+          == w["n"] - w["unmatched"] == 5, "WTI signed movements")
+    check(joint["n"] == 1 and joint["components"] == 4 and joint["numeric_fit"] == 1, "Joint evidence")
+    check(p["first_versions"] == p["new_model_inputs"] == 0, "Evidence ceiling")
+
+
 def verify(data):
+    if "weekly_positions" in data or data["edition"] == "2026-12-14 · 15":
+        check_weekly_positions(data)
+        check("six_window" in data and "field_trial" in data, "Prior reports")
     if "six_window" in data or data["edition"] == "2026-12-14 · 14":
         check_six_window(data)
         check_field_trial(data)

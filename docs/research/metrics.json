@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-14 · 14",
+  "edition": "2026-12-14 · 15",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -6844,5 +6844,35 @@
         }
       }
     }
+  },
+  "weekly_positions": {
+    "batches": 7,
+    "records": 4033,
+    "unique_titles": 4022,
+    "candidates": 18,
+    "opening_sentences": 16,
+    "headings": 2,
+    "Brent": {
+      "n": 11,
+      "complete": 9,
+      "partial": 2,
+      "matched_fields": 20
+    },
+    "WTI": {
+      "n": 6,
+      "two_markets": 3,
+      "single_market": 2,
+      "unmatched": 1,
+      "both_methods": 2,
+      "change_columns_only": 1,
+      "balance_difference_only": 2
+    },
+    "both": {
+      "n": 1,
+      "components": 4,
+      "numeric_fit": 1
+    },
+    "first_versions": 0,
+    "new_model_inputs": 0
   }
 }
