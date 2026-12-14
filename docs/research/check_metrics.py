@@ -384,7 +384,33 @@ def check_weekly_positions(data):
     check(p["first_versions"] == p["new_model_inputs"] == 0, "Evidence ceiling")
 
 
+def check_forward_reuse(data):
+    p = data["forward_reuse"]
+    check(p["date_utc"] == data["field_trial"]["date_utc"] and p["sessions"] == 1, "Single session")
+    check(p["hours"] == 10 and p["hours"] + p["skipped"] == p["opportunities"] == 19, "Available hours")
+    check(p["fresh_subset"] == data["field_trial"]["settled"] == 7 and
+          p["fresh_subset"] < p["settlement_batches"] == 9, "Overlapping subset")
+    check(set(p["assets"]) == {"Brent", "WTI"}, "Paired assets")
+    check(sum(v["appearances"] for v in p["assets"].values()) == p["article_appearances"] == 177, "Article uses")
+    check(p["distinct_ids"] == 32, "Unique article IDs across windows and oils")
+    for asset, v in p["assets"].items():
+        m = v["mae_pp"]
+        check(all(value >= 0 for value in m.values()), "Nonnegative absolute errors")
+        for key, prev, cur in [("count","market","news_count"), ("age","news_count","age"),
+                               ("content","age","full"), ("net","market","full")]:
+            check(isclose(m[prev]-m[cur], v[key+"_gain_pp"], abs_tol=1e-12), asset+" "+key)
+        check(isclose(fsum(v[k+"_gain_pp"] for k in ("count","age","content")),
+                      v["net_gain_pp"], abs_tol=1e-12), "Layer reconciliation")
+        check(sum(v["groups"].values()) == v["appearances"] and
+              set(v["groups"]) == {"trained","carried","first"} and
+              0 <= v["groups"]["first"] <= p["distinct_ids"], "Disjoint groups")
+        check(0 <= v["full_wins"] <= p["hours"] and v["first_only_mean_abs_shift_pp"] >= 0
+              and 0 <= v["first_only_sign_flips"] <= p["hours"], "Sensitivity scope")
+
+
 def verify(data):
+    if "forward_reuse" in data or data["edition"] == "2026-12-14 · 16":
+        check_forward_reuse(data)
     if "weekly_positions" in data or data["edition"] == "2026-12-14 · 15":
         check_weekly_positions(data)
         check("six_window" in data and "field_trial" in data, "Prior reports")

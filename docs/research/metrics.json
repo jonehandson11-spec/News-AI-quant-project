@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-14 · 15",
+  "edition": "2026-12-14 · 16",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -6874,5 +6874,62 @@
     },
     "first_versions": 0,
     "new_model_inputs": 0
+  },
+  "forward_reuse": {
+    "date_utc": "2026-12-14",
+    "sessions": 1,
+    "opportunities": 19,
+    "skipped": 9,
+    "hours": 10,
+    "settlement_batches": 9,
+    "fresh_subset": 7,
+    "distinct_ids": 32,
+    "article_appearances": 177,
+    "assets": {
+      "Brent": {
+        "mae_pp": {
+          "zero": 0.3973728230546447,
+          "market": 0.4569794526637022,
+          "news_count": 0.436836526975524,
+          "age": 0.4358970486290099,
+          "full": 0.4791375735434711
+        },
+        "net_gain_pp": -0.022158120879768872,
+        "count_gain_pp": 0.020142925688178215,
+        "age_gain_pp": 0.0009394783465140888,
+        "content_gain_pp": -0.043240524914461176,
+        "full_wins": 6,
+        "appearances": 101,
+        "groups": {
+          "trained": 43,
+          "carried": 27,
+          "first": 31
+        },
+        "first_only_sign_flips": 5,
+        "first_only_mean_abs_shift_pp": 0.1517994672937642
+      },
+      "WTI": {
+        "mae_pp": {
+          "zero": 0.26315555474864527,
+          "market": 0.2868373595747066,
+          "news_count": 0.280379701537126,
+          "age": 0.2905636683587533,
+          "full": 0.41571452144305676
+        },
+        "net_gain_pp": -0.1288771618683502,
+        "count_gain_pp": 0.0064576580375805825,
+        "age_gain_pp": -0.01018396682162731,
+        "content_gain_pp": -0.12515085308430346,
+        "full_wins": 3,
+        "appearances": 76,
+        "groups": {
+          "trained": 31,
+          "carried": 22,
+          "first": 23
+        },
+        "first_only_sign_flips": 3,
+        "first_only_mean_abs_shift_pp": 0.16064334677291178
+      }
+    }
   }
 }
