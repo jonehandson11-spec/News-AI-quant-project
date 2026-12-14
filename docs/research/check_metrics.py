@@ -56,6 +56,19 @@ def verify(data):
     hourly=data['hourly_sources']
     keys=hourly['monthly_columns']
     for asset, study in hourly['assets'].items():
+        s=study['strata']
+        check(sum(v['n'] for v in s.values())==hourly['hours'],'Partition coverage')
+        check(s['both']['n']+s['added']['n']==hourly['coverage']['both']['hours']==study['on_news']['n'],'Wire subset')
+        check(s['both']['n']+s['old']['n']==hourly['coverage']['prior']['hours'],'Prior subset')
+        for keys2,metric in [(list(s),'increment'),(['both','added'],'on_news')]:
+            base=fsum(s[k]['base'] for k in keys2)
+            new=fsum(s[k]['new'] for k in keys2)
+            check(isclose(gain(base,new),study[metric]['gain_pct'],abs_tol=1e-8),'Exposure partition')
+        for v in s.values():
+            check(isclose(gain(v['base'],v['new']),v['gain'],abs_tol=1e-8),'Stratum change')
+        check(isclose(fsum(v['contribution'] for v in s.values()),study['increment']['gain_pct'],abs_tol=1e-8),'Contributions')
+        f=hourly['forward_example'][asset]
+        check(f['available_6h']==f['recent']+f['old']+f['unknown'],'Availability and freshness')
         months=study['monthly']
         check(len({r[0] for r in months})==len(months)==hourly['months'], 'New monthly folds')
         check(sum(m[1] for m in months)==hourly['hours'], 'New test hours')
