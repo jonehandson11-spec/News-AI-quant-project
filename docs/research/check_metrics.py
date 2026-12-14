@@ -68,6 +68,10 @@ def verify(data):
             check(isclose(gain(v['base'],v['new']),v['gain'],abs_tol=1e-8),'Stratum change')
         check(isclose(fsum(v['contribution'] for v in s.values()),study['increment']['gain_pct'],abs_tol=1e-8),'Contributions')
         f=hourly['forward_example'][asset]
+        q=hourly['second_window'][asset]
+        check(q['available_6h']==q['recent']+q['old']+q['unknown'],'Second window clock counts')
+        check(q['strict_recent']==q['recent']-q['whole_recent']>=0,'Conservative time filter')
+        check(0<=q['flagged']<=q['total']<=q['recent'],'Directional evidence review')
         check(f['available_6h']==f['recent']+f['old']+f['unknown'],'Availability and freshness')
         months=study['monthly']
         check(len({r[0] for r in months})==len(months)==hourly['months'], 'New monthly folds')
