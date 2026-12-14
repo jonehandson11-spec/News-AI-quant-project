@@ -119,7 +119,41 @@ def check_terminal(t):
                 check(lo <= hi, "Interval order")
 
 
+def check_supplement(t, g, new):
+    check(g["rows"] == 100 * g["pages"] == 3200, "Supplement pages")
+    check(g["added_titles"] + g["excluded"] == g["retained"] <= g["rows"], "Supplement selection")
+    check(g["uncovered"] == t["days"] - t["coverage"]["days"] == g["pages"] + g["skipped"], "Uncovered days")
+    for k in ("titles", "hours", "days"):
+        check(g["coverage"][k] == t["coverage"][k] + g["added_" + k], "Net addition " + k)
+    check(t["days"] - g["coverage"]["days"] == g["remaining"], "Remaining days")
+    check(new["hours"] == t["hours"] and new["folds"] == t["folds"], "Refit sample")
+    def rows(values, n, days):
+        for r in values:
+            check(r["n"] == n and r["days"] == days, "Comparison size")
+            check(isclose(gain(r["base_mae"], r["mae"]), r["gain_pct"], abs_tol=1e-8), "MAE change")
+            l, h = r["ci"]
+            check(l <= h, "Interval order")
+    for a in ("Brent","WTI"):
+        s = g["assets"][a]
+        extra = g["sensitivity"][a]
+        check(sum(extra[k] for k in ("better","worse","equal")) == t["days"], "Paired days")
+        rows([extra["affected"]], g["added_hours"], g["added_days"])
+        check(extra["leave_one_day_range"][0] <= extra["leave_one_day_range"][1], "Omitted day range")
+        check(set(s) == {"market","both","count"}, "Three comparators")
+        rows(s.values(), t["hours"], t["days"])
+        check(len({r["mae"] for r in s.values()}) == 1, "Candidate predictions")
+        check(isclose(s["both"]["base_mae"], t["assets"][a]["market"]["mae"], abs_tol=1e-10), "Prior study")
+        check(isclose(s["market"]["base_mae"], t["assets"][a]["market"]["base_mae"], abs_tol=1e-10), "Price reference")
+        for k, n, days in [("full", t["hours"], t["days"]), ("arrival", t["exposure"]["arrival"], 358)]:
+            r = new["assets"][a][k]
+            rows(r.values(), n, days)
+            check(r["mask"]["mae"] == r["value"]["base_mae"], "Matching masks")
+            check(r["combined"]["mae"] == r["value"]["mae"] and
+                  r["combined"]["base_mae"] == r["mask"]["base_mae"], "Matching counts")
+
+
 def verify(data):
+    check_supplement(data["wire_terminal"], data["gap_supplement"], data["arrival_control"])
     check_terminal(data["wire_terminal"])
     check_world(data["bbc_world"])
     hourly=data['hourly_sources']
