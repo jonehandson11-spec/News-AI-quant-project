@@ -194,7 +194,56 @@ def check_second(t, previous, current, december=False):
                 check(isclose(ref["base_mae"], p["market"]["base_mae"], abs_tol=1e-10), "Price reference")
 
 
+def check_refinery(data):
+    p = data['dec_supplement']
+    raw = data['edge_supplement']
+    c = data['refinery_control']
+    v = data['refinery_value']['assets']
+    check(raw['rows'] == raw['pages'] * 100 == 500 and raw['retained'] == raw['added_titles'] + 1 == 16,
+          'Supplement candidates')
+    check(raw['first_version_proven'] == 0 and raw['added_titles'] - c['batch_entered'] == 13,
+          'Provenance and topic exclusions')
+    for k in ('titles', 'hours', 'days'):
+        check(p['coverage'][k] + raw['added_'+k] == raw['coverage'][k] == c['coverage']['original'][k],
+              'Reconciled '+k)
+    orig, batch, clean = (c['coverage'][k] for k in ('original','batch','all'))
+    check(orig['titles'] - c['entered'] == clean['titles'] and orig['titles'] - c['batch_entered'] == batch['titles']
+          and c['batch_entered'] <= c['entered'] <= c['identified'], 'Filtered titles')
+    check(orig['hours'] == batch['hours'] == clean['hours'] + c['lost_hours'] and
+          clean['hours'] + c['no_news_hours'] == 7903 and orig['days'] == batch['days'] == clean['days'] + 1,
+          'Clock coverage after correcting terminology')
+    def paired(r, n, days):
+        check(r['n'] == n and r['days'] == days and r['ci'][0] <= r['ci'][1] and
+              isclose(gain(r['base_mae'], r['mae']), r['gain_pct'], abs_tol=1e-8), 'Paired test')
+    def same(x,y):
+        check(isclose(x,y,rel_tol=0,abs_tol=1e-10),'Prior result or common forecast')
+    for a in ('Brent','WTI'):
+        for part,n,days in [('full',7903,404),('new',23,4),('mineral',c['affected_hours'],c['affected_days'])]:
+            runs=c['stats'][a][part]
+            for name,r in runs.items():
+                paired(r,n,days)
+                if name.startswith('all_'):
+                    same(r['mae'],runs['all_vs_market']['mae'])
+            if part == 'full':
+                same(runs['all_vs_market']['base_mae'],p['assets'][a]['all']['market']['base_mae'])
+                same(runs['all_vs_both']['base_mae'],p['assets'][a]['all']['market']['mae'])
+                same(runs['all_vs_expanded']['base_mae'],raw['assets'][a]['all']['market']['mae'])
+        for sample,n,days in [('all',7903,404),('new_hours',23,4)]:
+            for r in raw['assets'][a][sample].values():
+                paired(r,n,days)
+        for z,ref,n,days in [(v[a],c['stats'][a]['full']['all_vs_all_count'],7903,404),
+                (data['dec_value']['assets'][a]['all'],p['assets'][a]['all']['count'],7903,404),
+                (data['dec_value']['assets'][a]['new_hours'],p['assets'][a]['new_hours']['count'],22,3)]:
+            for r in z.values():
+                paired(r,n,days)
+            same(z['values_vs_mask']['mae'],ref['mae'])
+            same(z['mask_vs_counts']['base_mae'],ref['base_mae'])
+            same(z['mask_vs_counts']['mae'],z['values_vs_mask']['base_mae'])
+            same(z['values_vs_counts']['gain_pct'],ref['gain_pct'])
+
+
 def verify(data):
+    check_refinery(data)
     check_second(data["wire_terminal"], data["second_supplement"], data["dec_supplement"], december=True)
     check_second(data["wire_terminal"], data["gap_supplement"], data["second_supplement"])
     check_supplement(data["wire_terminal"], data["gap_supplement"], data["arrival_control"])
