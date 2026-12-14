@@ -38,13 +38,32 @@ def verify_months(row):
     return [r["month"] for r in data if r["omitting_pct"] <= 0]
 
 
+def check_days(session, asset):
+    row=session[asset]
+    days=row["daily_errors"]
+    check(len({d[0] for d in days}) == len(days) == session["days"], "Session count")
+    check(sum(d[1] for d in days) == session["hours"], "Hours on paired sessions")
+    total=[fsum(d[i] for d in days) for i in (2,3,4)]
+    for amount,key in zip(total,("baseline_mae","gated_mae","guard_mae")):
+        check(isclose(amount/session["hours"],row[key]),"Paired daily totals")
+    verify_mae(row, "guard_mae", "guard_gain_pct")
+    check(0 <= row["guard_hours"] <= row["active_hours"],"Trigger subset")
+    omitted=[gain(total[0]-d[2], total[1]-d[3]) for d in days]
+    print(session["period"], asset, "best original gate gain after omitting a day", round(max(omitted),3))
+
+
 def verify(data):
     sessions = data["crude"]["sessions"]
     check(all(a["end"] <= b["start"] for a, b in zip(sessions, sessions[1:])), "Overlapping periods")
     check(sum(s["titles"] for s in sessions) <= data["crude"]["retained_titles"], "Used titles")
     for session in sessions:
+        if "review" in session:
+            for stage in session["review"].values():
+                check(stage["n"] == sum(stage[k] for k in ("supported","unsupported","uncertain")), "Trigger counts")
         for asset in ("Brent", "WTI"):
             row = session[asset]
+            if "review" in session:
+                check_days(session,asset)
             verify_mae(row, "v2_mae", "v2_gain_pct")
             verify_mae(row, "gated_mae", "gated_gain_pct")
             check(0 <= row["active_hours"] <= session["news_hours"] <= session["hours"], "Exposure")
@@ -64,6 +83,9 @@ def verify(data):
     for row in data["daily"]["targets"].values():
         verify_mae(row)
     archive = data["DHT"]
+    dist = archive["distribution"]
+    check(sum(dist["channels"].values()) == dist["matches"] == sum(dist["sessions"].values()), "Time evidence")
+    check(dist["added_to_training"] == 0 and not archive["included_in_replay"], "Archive isolation")
     check(sum(archive["counts"].values()) == archive["articles"], "Issuer release categories")
     print("Aggregate checks passed for", data["edition"])
 
