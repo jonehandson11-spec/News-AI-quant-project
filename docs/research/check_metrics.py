@@ -87,7 +87,40 @@ def check_world(study):
                 check(low <= high, "Interval order")
 
 
+def check_terminal(t):
+    c, e, scan = t["coverage"], t["exposure"], t["scan"]
+    check((t["hours"], t["days"], t["folds"]) == (7903, 404, 22), "Time folds")
+    check(scan["pages"] * 100 == scan["rows"] == 114000, "Scan size")
+    check(c["novel"] <= c["history"] <= scan["retained"] <= scan["rows"], "History counts")
+    check(c["titles"] == c["sina"] + c["bbc"] == c["history"] + c["archive"], "Source counts")
+    check(0 <= c["observed"] <= c["titles"] and 0 <= c["proxies"] <= c["titles"], "Evidence counts")
+    check(c["hours"] == e["arrival"] + e["delayed_first"] + e["only_reused"], "Reuse")
+    check(c["hours"] + e["empty"] == t["hours"] and c["days"] <= t["days"], "Coverage")
+    all_new, group = (t["new_days"][k] for k in ("all", "expectation"))
+    check(0 < group["n"] <= all_new["n"] <= c["hours"], "Subset hours")
+    check(0 < group["days"] <= all_new["days"] <= t["days"] - t["baseline_days"], "Subset days")
+    check(group["titles"] <= all_new["titles"] <= c["titles"], "Subset titles")
+    for asset in ("Brent", "WTI"):
+        r = t["assets"][asset]
+        check(r["market"]["mae"] == r["content"]["mae"], "Candidate MAE")
+        check(r["market"]["base_mae"] == r["prior"]["base_mae"] == r["expanded"]["base_mae"], "Market MAE")
+        check(r["increment"]["base_mae"] == r["prior"]["mae"] and
+              r["increment"]["mae"] == r["expanded"]["mae"], "Expanded MAE")
+        for sample in (t, all_new, group):
+            scores = sample["assets"][asset]
+            expected = {"increment", "content"}
+            if sample is t:
+                expected.update(["market", "prior", "expanded"])
+            check(set(scores) == expected, "Comparison models")
+            for name, row in scores.items():
+                check(row["n"] == sample.get("n", t["hours"]) and row["days"] == sample["days"], "Paired size")
+                check(isclose(gain(row["base_mae"], row["mae"]), row["gain_pct"], abs_tol=1e-8), name)
+                lo, hi = row["ci"]
+                check(lo <= hi, "Interval order")
+
+
 def verify(data):
+    check_terminal(data["wire_terminal"])
     check_world(data["bbc_world"])
     hourly=data['hourly_sources']
     keys=hourly['monthly_columns']
