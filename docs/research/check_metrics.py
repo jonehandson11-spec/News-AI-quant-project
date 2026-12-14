@@ -52,7 +52,43 @@ def check_days(session, asset):
     print(session["period"], asset, "best original gate gain after omitting a day", round(max(omitted),3))
 
 
+def check_world(study):
+    """Reconcile the archived headline counts and time-matched errors."""
+    counts = study["archive"]
+    check(sum(counts["decisions"].values()) == counts["candidates"], "RSS screening")
+    check(counts["decisions"]["verified_pair"] == counts["previously_observed"],
+          "Prior first-display coverage")
+    check(set(study["coverage"]) == {"bbc", "both"}, "World source groups")
+    for group, row in study["coverage"].items():
+        old, new, change = row["before"], row["after"], row["change"]
+        check(old["titles"] + change["entered"] == new["titles"], "Paired titles")
+        for key in ["hours", "days"]:
+            check(new[key] - old[key] == change["extra_"+key] >= 0, "Net coverage")
+            check(change["extra_"+key] <= change["covered_"+key] <= new[key] <= study[key],
+                  "Coverage bounds")
+        check(change["entered"] + counts["outside_test_windows"] == counts["previously_observed"],
+              "Matched publication windows")
+    for phase in ("before", "after"):
+        check(study["coverage"]["both"][phase]["titles"] ==
+              study["sina_titles"] + study["coverage"]["bbc"][phase]["titles"], "Source reconciliation")
+    check(set(study["assets"]) == {"Brent", "WTI"}, "Paired assets")
+    for asset, groups in study["assets"].items():
+        check(set(groups) == {"bbc", "both"}, "Asset coverage")
+        check(groups["bbc"]["market"]["base_mae"] == groups["both"]["market"]["base_mae"],
+              "Different market errors")
+        for row in groups.values():
+            check(set(row) == {"market", "existing", "counts"}, "Reference models")
+            for name, result in row.items():
+                check(result["n"] == study["hours"] and result["days"] == study["days"], "Matched sample")
+                check(result["mae"] == row["market"]["mae"], "Changed candidate")
+                check(isclose(gain(result["base_mae"], result["mae"]), result["gain_pct"], abs_tol=1e-8),
+                      f"{asset} {name} MAE change")
+                low, high = result["ci"]
+                check(low <= high, "Interval order")
+
+
 def verify(data):
+    check_world(data["bbc_world"])
     hourly=data['hourly_sources']
     keys=hourly['monthly_columns']
     for asset, study in hourly['assets'].items():
