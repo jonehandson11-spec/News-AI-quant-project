@@ -53,6 +53,23 @@ def check_days(session, asset):
 
 
 def verify(data):
+    hourly=data['hourly_sources']
+    keys=hourly['monthly_columns']
+    for asset, study in hourly['assets'].items():
+        months=study['monthly']
+        check(len({r[0] for r in months})==len(months)==hourly['months'], 'New monthly folds')
+        check(sum(m[1] for m in months)==hourly['hours'], 'New test hours')
+        loss={k:fsum(m[i+2] for m in months) for i,k in enumerate(keys)}
+        for key,row in study['full'].items():
+            check(isclose(loss[key]/hourly['hours'],row['mae']), 'New MAE')
+            check(isclose(gain(loss['market'],loss[key]),row['gain_pct'],abs_tol=1e-8), 'Paired monthly losses')
+            covered=study['covered'][key]
+            if covered:
+                check(covered['n']==hourly['coverage'][key]['hours'], 'Title hours')
+                check(isclose(gain(covered['base_mae'],covered['mae']),covered['gain_pct'],abs_tol=1e-8),'Exposure gains')
+        for group,base,key in [('content','both_counts','both'),('increment','prior','expanded'),('zero','market','zero')]:
+            check(isclose(gain(loss[base],loss[key]),study[group]['gain_pct'],abs_tol=1e-8),group)
+        print(asset, 'source comparison on paired hours',hourly['hours'])
     sessions = data["crude"]["sessions"]
     check(all(a["end"] <= b["start"] for a, b in zip(sessions, sessions[1:])), "Overlapping periods")
     check(sum(s["titles"] for s in sessions) <= data["crude"]["retained_titles"], "Used titles")
