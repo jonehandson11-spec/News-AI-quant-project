@@ -433,6 +433,15 @@ def check_tree_study(data):
               isclose(m["ridge_market"]["mae"], original["base_mae"]), "Matched reference")
         obs = close["mae_pp"][asset]
         check(round(obs["full"] - obs["market"], 6) == delta, "Forward delta")
+        extra = close["additional_model"]
+        check(extra["model"] == "pooled_xgb" and extra["sessions"] == close["sessions"]
+              and extra["same_hours"] == close["hours"] == extra["verified_forecasts"] // 4
+              and extra["verified_forecasts"] == 44, "XGBoost sample")
+        check(extra["features"] == {"historical_full": 20, "forward_full": 23}, "Separate feature sets")
+        x = extra["assets"][asset]
+        check(0 <= x["winning_hours"] <= extra["same_hours"] and
+              isclose(x["market_mae_pp"] - x["full_mae_pp"], x["net_gain_pp"], abs_tol=1e-10),
+              "XGBoost gain")
 
 
 def verify(data):

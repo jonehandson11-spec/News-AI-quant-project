@@ -7354,6 +7354,30 @@
         "age": 0.2654317234843851,
         "full": 0.410100223097248
       }
+    },
+    "additional_model": {
+      "model": "pooled_xgb",
+      "same_hours": 11,
+      "sessions": 1,
+      "verified_forecasts": 44,
+      "features": {
+        "historical_full": 20,
+        "forward_full": 23
+      },
+      "assets": {
+        "Brent": {
+          "full_mae_pp": 0.3753476534027389,
+          "market_mae_pp": 0.36531052975378114,
+          "net_gain_pp": -0.010037123648957758,
+          "winning_hours": 5
+        },
+        "WTI": {
+          "full_mae_pp": 0.2619629463673626,
+          "market_mae_pp": 0.25467835877954004,
+          "net_gain_pp": -0.007284587587822577,
+          "winning_hours": 5
+        }
+      }
     }
   }
 }
