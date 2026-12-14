@@ -340,7 +340,35 @@ def check_field_trial(data):
           all(0 <= v <= m["hours"] for v in m.values()), "Historical volume partition")
 
 
+def check_six_window(data):
+    p = data["six_window"]
+    s = p["batch"]
+    old, new = p["previous"], p["coverage"]
+    check(p["hours"] == 7903 and p["days"] == 404 and p["folds"] == 22, "Test calendar")
+    check(s["pages"] == 6 and s["rows"] == 600 and s["entered"] == s["retained"] == 27
+          and s["first_version_proven"] == 0 and s["modified"] == 5
+          and sum(s["types"].values()) == s["retained"], "New pages")
+    check(old == dict(titles=2855, hours=3658, days=402) and
+          new == dict(titles=old["titles"] + s["entered"], hours=old["hours"] + s["added_hours"],
+                      days=old["days"] + s["added_days"]), "News coverage")
+    check(s["affected_hours"] == s["added_hours"] + s["overlap_hours"] == 29
+          and new["hours"] + p["uncovered"] == p["hours"] and p["uncovered"] == 4219
+          and new["days"] == p["days"], "Hours counted twice or missed")
+    check(set(p["results"]) == {"Brent", "WTI"}, "Asset pair")
+    for comparisons in p["results"].values():
+        check(set(comparisons) == {"base", "counts", "masked", "market"}, "Matched comparisons")
+        for label, row in comparisons.items():
+            check(0 < row["mae"] == comparisons["base"]["mae"] and row["base_mae"] > 0, label)
+            check(isclose(gain(row["base_mae"], row["mae"]), row["gain_pct"], abs_tol=1e-9), label)
+            lo, hi = row["ci"]
+            check(lo <= row["gain_pct"] <= hi and row["n"] == p["hours"]
+                  and row["days"] == p["days"], "Paired days")
+
+
 def verify(data):
+    if "six_window" in data or data["edition"] == "2026-12-14 · 14":
+        check_six_window(data)
+        check_field_trial(data)
     if "field_trial" in data or data["edition"] == "2026-12-14 · 13":
         check_field_trial(data)
     if 'risk' in data or data['edition']=='2026-12-14 · 12':
