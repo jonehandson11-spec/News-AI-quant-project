@@ -242,7 +242,52 @@ def check_refinery(data):
             same(z['values_vs_counts']['gain_pct'],ref['gain_pct'])
 
 
+def check_scenario(data):
+    s=data['scenario']
+    raw=s['scan']
+    p=data['refinery_control']
+    check(raw['rows']==100*raw['pages']==400 and raw['retained']==raw['added_titles']==9,'Page scan')
+    check(raw['first_version_proven']==0 and raw['added_days']==2 and raw['added_hours']==9,'Time evidence')
+    for k in ('titles','hours','days'):
+        check(p['coverage']['all'][k]+raw['added_'+k]==s['coverage'][k],'Supplement reconciliation')
+        check(p['coverage']['all'][k]+s['subset_delta'][k]==s['subset'][k]<=s['coverage'][k],'Nested subgroup')
+    check(s['scope']['entered']<=s['scope']['eligible']==14 and s['scope']['trained']<=14,'Flagged sample')
+    def same(a,b):
+        check(isclose(a,b,abs_tol=1e-10,rel_tol=0),'Common denominator or estimate')
+    for a in ('Brent','WTI'):
+        affected=s['scope']['by_asset'][a]
+        check(affected['articles']<=s['scope']['entered'] and
+              0<=affected['lost_direction']<=affected['hours'],'Active direction count')
+        for k,n,days in [('full',7903,404),('affected',affected['hours'],affected['days'])]:
+            runs=s['stats'][a][k]
+            row=runs['primary_vs_baseline']
+            for name,r in runs.items():
+                check(r['n']==n and r['days']==days and r['ci'][0]<=r['ci'][1],'Scenario sample')
+                same(gain(r['base_mae'],r['mae']),r['gain_pct'])
+                if name.endswith('_vs_baseline'):
+                    same(r['base_mae'],row['base_mae'])
+                if name.startswith('primary_vs_'):
+                    same(r['mae'],row['mae'])
+            if k=='full':
+                same(runs['primary_vs_market']['base_mae'],p['stats'][a]['full']['all_vs_market']['base_mae'])
+                prior=s['increment'][a]
+                same(prior['base_mae'],p['stats'][a]['full']['all_vs_market']['mae'])
+                same(prior['mae'],row['base_mae'])
+                same(prior['gain_pct'],gain(prior['base_mae'],prior['mae']))
+            z=s['attribution'][a][k]
+            same(z['inputs_pct']+z['fit_pct'],row['gain_pct'])
+            same(z['old_sum']/n,row['base_mae'])
+            same(z['new_sum']/n,row['mae'])
+        parts=s['attribution'][a]
+        for key in ('n','old_sum','new_sum'):
+            same(parts['affected'][key],parts['missing'][key]+parts['retained'][key])
+            same(parts['full'][key],parts['affected'][key]+parts['other'][key])
+        check(parts['missing']['n']==affected['lost_direction'],'Missing direction row count')
+        same(parts['other']['inputs_pct'],0)
+
+
 def verify(data):
+    check_scenario(data)
     check_refinery(data)
     check_second(data["wire_terminal"], data["second_supplement"], data["dec_supplement"], december=True)
     check_second(data["wire_terminal"], data["gap_supplement"], data["second_supplement"])
