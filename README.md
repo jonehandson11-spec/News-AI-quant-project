@@ -1,5 +1,7 @@
 # 时政新闻与行情研究
 
+**[查看研究进度与样本外结果](docs/research-progress.md)** · [汇总数据](docs/research/metrics.json) · [复核脚本](docs/research/check_metrics.py)
+
 [打开团队行情查询](https://news-price-query-en.onrender.com/) · [下载新闻 SQLite](data/news.sqlite3) · [下载新闻 CSV](data/news.csv)
 
 ## 新闻价格查询页面（入口）

@@ -1,0 +1,72 @@
+"""Verify the public aggregate results with Python 3. No downloads or private data."""
+import json
+from math import fsum, isclose
+from pathlib import Path
+
+
+def check(ok, label):
+    if not ok:
+        raise ValueError(label)
+
+
+def gain(base, model):
+    return 100 * (1 - model / base)
+
+
+def verify_mae(row, key="candidate_mae", result="gain_pct"):
+    expected = gain(row["baseline_mae"], row[key])
+    check(isclose(expected, row[result], abs_tol=1e-8), f"Incorrect {result}")
+
+
+def verify_months(row):
+    verify_mae(row)
+    data = row["monthly"]
+    check(len({r["month"] for r in data}) == row["months"] == len(data), "Month count")
+    check(sum(r["n"] for r in data) == row["n"], "Case observations")
+    b = fsum(r["control_abs_sum"] for r in data)
+    m = fsum(r["model_abs_sum"] for r in data)
+    check(isclose(b / row["n"], row["baseline_mae"]), "Baseline error")
+    check(isclose(m / row["n"], row["candidate_mae"]), "Candidate error")
+    check(sum(r["model_abs_sum"] < r["control_abs_sum"] for r in data) == row["wins"], "Wins")
+    for r in data:
+        reduced = gain(b - r["control_abs_sum"], m - r["model_abs_sum"])
+        check(isclose(reduced, r["omitting_pct"], abs_tol=1e-8), "Omitted month")
+    for year, item in row["matched_months"].items():
+        sample = [r for r in data if r["month"][:4] == year and r["month"][5:] in item["months"]]
+        change = gain(fsum(r["control_abs_sum"] for r in sample), fsum(r["model_abs_sum"] for r in sample))
+        check(isclose(change, item["gain_pct"], abs_tol=1e-8), "Matched months")
+    return [r["month"] for r in data if r["omitting_pct"] <= 0]
+
+
+def verify(data):
+    sessions = data["crude"]["sessions"]
+    check(all(a["end"] <= b["start"] for a, b in zip(sessions, sessions[1:])), "Overlapping periods")
+    check(sum(s["titles"] for s in sessions) <= data["crude"]["retained_titles"], "Used titles")
+    for session in sessions:
+        for asset in ("Brent", "WTI"):
+            row = session[asset]
+            verify_mae(row, "v2_mae", "v2_gain_pct")
+            verify_mae(row, "gated_mae", "gated_gain_pct")
+            check(0 <= row["active_hours"] <= session["news_hours"] <= session["hours"], "Exposure")
+            if not row["active_hours"]:
+                check(isclose(row["gated_mae"], row["baseline_mae"]), "Inactive gate")
+    print("Paired hours per crude:", sum(s["hours"] for s in sessions))
+    print("Titles in test windows:", sum(s["titles"] for s in sessions))
+    equities = data["equities"]
+    universe = equities["crude_vs_base"]
+    check(sum(v["n"] for v in universe.values()) == equities["asset_hours"], "Equity sample size")
+    for row in universe.values():
+        verify_mae(row)
+    for k in ("same_times_US_CA", "MPC_margin_only_vs_base", "MPC_both_vs_base"):
+        verify_mae(equities[k])
+    for key in ("PAA_crude_vs_base", "MPC_margin_vs_crude"):
+        print(key, "nonpositive after omitting one month:", verify_months(equities[key]))
+    for row in data["daily"]["targets"].values():
+        verify_mae(row)
+    archive = data["DHT"]
+    check(sum(archive["counts"].values()) == archive["articles"], "Issuer release categories")
+    print("Aggregate checks passed for", data["edition"])
+
+
+if __name__ == "__main__":
+    verify(json.loads(Path(__file__).with_name("metrics.json").read_text(encoding="utf-8")))
