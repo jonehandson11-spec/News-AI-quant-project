@@ -311,7 +311,38 @@ def check_risk_values(data):
             check(isclose(gain(r['base_mae'],r['mae']),r['gain_pct'],abs_tol=1e-9,rel_tol=0),'Risk comparison')
 
 
+def check_field_trial(data):
+    s = data["field_trial"]
+    check((s["planned"], s["paired"], s["skipped"], s["sessions"]) == (9, 7, 2, 1),
+          "Short prospective sample")
+    check(s["planned"] == s["paired"] + s["skipped"] and s["settled"] == s["paired"],
+          "Unmatched paired predictions")
+    check(s["settlement_batches"] == 6 and s["date_utc"] == "2026-12-14",
+          "Settlement batches or day")
+    check(set(s["errors_pp"]) == {"Brent", "WTI"}, "Crude coverage")
+    for r in s["errors_pp"].values():
+        for key in ("original", "fresh"):
+            m = r[key]
+            check(set(m) == {"news_count", "age", "full"} and
+                  all(0 <= v < 100 for v in m.values()), "MAE layers")
+            check(isclose(r[key + "_content_gain"], m["age"] - m["full"], abs_tol=1e-10),
+                  "Conditional content difference")
+        check(isclose(r["filter_gain"], r["original"]["full"] - r["fresh"]["full"], abs_tol=1e-10),
+              "Paired MAE difference")
+        lo, hi = r["without_one_batch"]
+        check(lo <= r["filter_gain"] <= hi and r["market"] > 0 and r["zero"] > 0, "Sensitivity")
+    m = s["market_coverage"]
+    check(m["hours"] == 7903 and m["days"] == 404 and m["observable_pairs"] == 0,
+          "Historical market coverage")
+    check(m["both_positive"] + m["only_brent"] == m["brent_positive"] and
+          m["both_positive"] + m["only_wti"] == m["wti_positive"] and
+          m["both_positive"] + m["only_brent"] + m["only_wti"] + m["neither"] == m["hours"] and
+          all(0 <= v <= m["hours"] for v in m.values()), "Historical volume partition")
+
+
 def verify(data):
+    if "field_trial" in data or data["edition"] == "2026-12-14 · 13":
+        check_field_trial(data)
     if 'risk' in data or data['edition']=='2026-12-14 · 12':
         check_risk_values(data)
     check_scenario(data)

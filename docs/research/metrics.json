@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-14 · 12",
+  "edition": "2026-12-14 · 13",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -6653,6 +6653,70 @@
           ]
         }
       }
+    }
+  },
+  "field_trial": {
+    "date_utc": "2026-12-14",
+    "planned": 9,
+    "paired": 7,
+    "settled": 7,
+    "sessions": 1,
+    "skipped": 2,
+    "settlement_batches": 6,
+    "errors_pp": {
+      "Brent": {
+        "zero": 0.4587236848629859,
+        "market": 0.584178489241449,
+        "original": {
+          "news_count": 0.5536083134861962,
+          "age": 0.4748018679367018,
+          "full": 0.5232854561700643
+        },
+        "original_content_gain": -0.04848358823336246,
+        "fresh": {
+          "news_count": 0.4602332619765813,
+          "age": 0.42514716356576504,
+          "full": 0.5447642137205991
+        },
+        "fresh_content_gain": -0.11961705015483409,
+        "filter_gain": -0.021478757550534855,
+        "without_one_batch": [
+          -0.07535875594107057,
+          0.04535125626841961
+        ]
+      },
+      "WTI": {
+        "zero": 0.22369881542659206,
+        "market": 0.27035704317900605,
+        "original": {
+          "news_count": 0.26158040950701783,
+          "age": 0.2622582250687206,
+          "full": 0.3463310091254123
+        },
+        "original_content_gain": -0.08407278405669172,
+        "fresh": {
+          "news_count": 0.24940931398152752,
+          "age": 0.23056163554160594,
+          "full": 0.3684710211565557
+        },
+        "fresh_content_gain": -0.13790938561494978,
+        "filter_gain": -0.022140012031143408,
+        "without_one_batch": [
+          -0.08793549747434377,
+          0.020799628272700557
+        ]
+      }
+    },
+    "market_coverage": {
+      "hours": 7903,
+      "days": 404,
+      "brent_positive": 7734,
+      "wti_positive": 7881,
+      "both_positive": 7715,
+      "only_brent": 19,
+      "only_wti": 166,
+      "neither": 3,
+      "observable_pairs": 0
     }
   }
 }
