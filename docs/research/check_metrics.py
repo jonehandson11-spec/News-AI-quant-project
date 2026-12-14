@@ -286,7 +286,34 @@ def check_scenario(data):
         same(parts['other']['inputs_pct'],0)
 
 
+def check_risk_values(data):
+    s=data['risk']
+    check(s['coverage']==data['scenario']['coverage'] and s['folds']==22,'Risk reference')
+    t=s['text']
+    check(t['candidates']==4006 and t['active']==t['excluded']+t['reviewed']==82 and
+          t['reviewed']==t['all']['articles']==73,'Screened evidence')
+    for r in [t['all'],*t['entered'].values()]:
+        check(r['votes']==sum(r[k] for k in ('same','opposite','none','unclear','disagree')),'Direction partition')
+        check(r['proxy']<=r['articles']<=r['votes'] and r['modified']<=r['articles'],'Version subset')
+    x=t['entered']
+    for k in ('votes','same','opposite','none','unclear','disagree'):
+        check(x['original'][k]==x['guard'][k]+x['removed'][k],'Direction count')
+    check(x['original']['articles']<=t['reviewed'] and x['original']['hours']<=s['coverage']['hours'],'Review scope')
+    for asset in ('Brent','WTI'):
+        z=s['support'][asset]
+        check(z['net_change']<=z['active_hours']<=z['hours']<=s['coverage']['hours'] and
+              z['active_titles']<=z['titles']<=s['coverage']['titles'],'Topic scope')
+        stats=s['stats'][asset]
+        check(set(stats)=={'risk_neutral','risk_topics_zero','all_zero'},'Controls')
+        for r in stats.values():
+            check((r['n'],r['days'])==(7903,404) and r['ci'][0]<=r['ci'][1],'Risk panel')
+            check(isclose(r['mae'],data['scenario']['increment'][asset]['mae'],abs_tol=1e-10,rel_tol=0),'Original forecast')
+            check(isclose(gain(r['base_mae'],r['mae']),r['gain_pct'],abs_tol=1e-9,rel_tol=0),'Risk comparison')
+
+
 def verify(data):
+    if 'risk' in data or data['edition']=='2026-12-14 · 12':
+        check_risk_values(data)
     check_scenario(data)
     check_refinery(data)
     check_second(data["wire_terminal"], data["second_supplement"], data["dec_supplement"], december=True)

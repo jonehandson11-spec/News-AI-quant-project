@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-14 · 11",
+  "edition": "2026-12-14 · 12",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -6493,6 +6493,165 @@
           -0.011997789148560183,
           0.0003319805017933157
         ]
+      }
+    }
+  },
+  "risk": {
+    "checked_utc": "2026-12-14T11:44:11.612397+00:00",
+    "folds": 22,
+    "coverage": {
+      "hours": 3658,
+      "titles": 2855,
+      "days": 402
+    },
+    "text": {
+      "candidates": 4006,
+      "active": 82,
+      "excluded": 9,
+      "reviewed": 73,
+      "all": {
+        "articles": 73,
+        "votes": 75,
+        "same": 19,
+        "opposite": 10,
+        "none": 43,
+        "unclear": 0,
+        "disagree": 3,
+        "hours": 215,
+        "days": 38,
+        "proxy": 50,
+        "modified": 18
+      },
+      "entered": {
+        "original": {
+          "articles": 52,
+          "votes": 53,
+          "same": 13,
+          "opposite": 6,
+          "none": 33,
+          "unclear": 0,
+          "disagree": 1,
+          "hours": 215,
+          "days": 38,
+          "proxy": 36,
+          "modified": 8
+        },
+        "guard": {
+          "articles": 42,
+          "votes": 43,
+          "same": 12,
+          "opposite": 5,
+          "none": 25,
+          "unclear": 0,
+          "disagree": 1,
+          "hours": 179,
+          "days": 34,
+          "proxy": 29,
+          "modified": 7
+        },
+        "removed": {
+          "articles": 10,
+          "votes": 10,
+          "same": 1,
+          "opposite": 1,
+          "none": 8,
+          "unclear": 0,
+          "disagree": 0,
+          "hours": 57,
+          "days": 9,
+          "proxy": 7,
+          "modified": 1
+        }
+      }
+    },
+    "support": {
+      "Brent": {
+        "titles": 59,
+        "hours": 235,
+        "days": 42,
+        "active_titles": 58,
+        "active_hours": 231,
+        "net_change": 231
+      },
+      "WTI": {
+        "titles": 56,
+        "hours": 224,
+        "days": 40,
+        "active_titles": 55,
+        "active_hours": 220,
+        "net_change": 220
+      }
+    },
+    "stats": {
+      "Brent": {
+        "risk_neutral": {
+          "n": 7903,
+          "days": 404,
+          "base_mae": 0.4418743338241433,
+          "mae": 0.4417507463909961,
+          "gain_pct": 0.027968909639455343,
+          "ci": [
+            -0.04977906995320888,
+            0.11754902001707683
+          ]
+        },
+        "risk_topics_zero": {
+          "n": 7903,
+          "days": 404,
+          "base_mae": 0.4416310957778068,
+          "mae": 0.4417507463909961,
+          "gain_pct": -0.027092886876234575,
+          "ci": [
+            -0.10038896958491648,
+            0.03718914634041549
+          ]
+        },
+        "all_zero": {
+          "n": 7903,
+          "days": 404,
+          "base_mae": 0.4412359975692055,
+          "mae": 0.4417507463909961,
+          "gain_pct": -0.11666065883709002,
+          "ci": [
+            -0.2596049690842059,
+            0.015116492786154323
+          ]
+        }
+      },
+      "WTI": {
+        "risk_neutral": {
+          "n": 7903,
+          "days": 404,
+          "base_mae": 0.405808303082478,
+          "mae": 0.40587249548543797,
+          "gain_pct": -0.0158184055063387,
+          "ci": [
+            -0.09804140619818139,
+            0.06844728185176721
+          ]
+        },
+        "risk_topics_zero": {
+          "n": 7903,
+          "days": 404,
+          "base_mae": 0.40572345089968187,
+          "mae": 0.40587249548543797,
+          "gain_pct": -0.03673551169537253,
+          "ci": [
+            -0.12031343996458944,
+            0.03806374451782314
+          ]
+        },
+        "all_zero": {
+          "n": 7903,
+          "days": 404,
+          "base_mae": 0.4050880796252729,
+          "mae": 0.40587249548543797,
+          "gain_pct": -0.19364081532360278,
+          "ci": [
+            -0.3371952182246974,
+            -0.0722383457801541
+          ]
+        }
       }
     }
   }
