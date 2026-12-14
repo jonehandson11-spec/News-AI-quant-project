@@ -152,14 +152,18 @@ def check_supplement(t, g, new):
                   r["combined"]["base_mae"] == r["mask"]["base_mae"], "Matching counts")
 
 
-def check_second(t, previous, current):
+def check_second(t, previous, current, december=False):
     s = current
-    check(s["pages"] * 100 == s["rows"] == 1200, "Second scan")
+    check(s["pages"] * 100 == s["rows"] == (500 if december else 1200), "Supplement scan")
     check(s["retained"] == s["expired"] + s["eligible"] and
           s["eligible"] == s["added_titles"] + s["outside"], "Candidate exclusions")
     check(s["first_version_proven"] == 0 and
           max(s["modified"], s["proxy"]) <= s["added_titles"], "Version evidence")
-    check(s["bbc_leads"] == 2 and s["bbc_added"] == 0, "Cross-source review")
+    if december:
+        check(s["added_titles"] == 27 and s["added_hours"] == 22 and s["added_days"] == 3, "December net")
+        check(s["eia_entered"] == 11 and s["eia_hours"] == 3, "EIA release")
+    else:
+        check(s["bbc_leads"] == 2 and s["bbc_added"] == 0, "Cross-source review")
     for k in ("titles", "hours", "days"):
         check(previous["coverage"][k] + s["added_" + k] == s["coverage"][k], "Additional " + k)
     check(s["coverage"]["days"] + s["remaining"] == t["days"], "Uncovered days")
@@ -178,13 +182,20 @@ def check_second(t, previous, current):
                 check(lo <= hi, "Interval order")
             check(p["better"] + p["worse"] + p["equal"] == days, "Paired day count")
             check(p["leave_one_day_range"][0] <= p["leave_one_day_range"][1], "Omitted-day range")
+            if december:
+                check(isclose(gain(p["both"]["base_mae"], p["without_eia_mae"]),
+                              p["without_eia_vs_08"], abs_tol=1e-8), "Drop EIA, prior reference")
+                check(isclose(gain(p["market"]["mae"], p["without_eia_mae"]),
+                              p["without_eia_vs_full"], abs_tol=1e-8), "Drop EIA, original model")
+                check(-100 < p["without_eia_vs_count"] < 100, "Rebuilt count comparison")
             if part == "all":
-                ref = previous["assets"][a]["market"]
+                ref = (previous["assets"][a]["all"] if december else previous["assets"][a])["market"]
                 check(isclose(ref["mae"], p["both"]["base_mae"], abs_tol=1e-10), "Prior edition reference")
                 check(isclose(ref["base_mae"], p["market"]["base_mae"], abs_tol=1e-10), "Price reference")
 
 
 def verify(data):
+    check_second(data["wire_terminal"], data["second_supplement"], data["dec_supplement"], december=True)
     check_second(data["wire_terminal"], data["gap_supplement"], data["second_supplement"])
     check_supplement(data["wire_terminal"], data["gap_supplement"], data["arrival_control"])
     check_terminal(data["wire_terminal"])
