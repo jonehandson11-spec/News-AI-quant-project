@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-14 · 16",
+  "edition": "2026-12-14 · 17",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -6929,6 +6929,430 @@
         },
         "first_only_sign_flips": 3,
         "first_only_mean_abs_shift_pp": 0.16064334677291178
+      }
+    }
+  },
+  "tree_study": {
+    "hours": 7903,
+    "days": 404,
+    "folds": 22,
+    "trees": 96,
+    "first_session": "2025-03-04",
+    "last_session": "2026-12-11",
+    "replicates": 5000,
+    "seed": 42,
+    "assets": {
+      "Brent": {
+        "metrics": {
+          "ridge_market": {
+            "mae": 0.44059735547331785,
+            "rmse": 0.7598441188244391
+          },
+          "ridge_full": {
+            "mae": 0.4417668200311897,
+            "rmse": 0.7605488820858497
+          },
+          "tree_market": {
+            "mae": 0.453107266374958,
+            "rmse": 0.780871779609489
+          },
+          "tree_full": {
+            "mae": 0.45269478653041717,
+            "rmse": 0.7793296483229704
+          },
+          "forest_market": {
+            "mae": 0.44234816458983756,
+            "rmse": 0.7636947760759568
+          },
+          "forest_timing": {
+            "mae": 0.4421976423363602,
+            "rmse": 0.7637204930238621
+          },
+          "forest_full": {
+            "mae": 0.44266074276896755,
+            "rmse": 0.764259289225506
+          },
+          "xgb_market": {
+            "mae": 0.4426733726541923,
+            "rmse": 0.7646087288236671
+          },
+          "xgb_full": {
+            "mae": 0.4427110024749131,
+            "rmse": 0.7651564173257117
+          },
+          "hgb_market": {
+            "mae": 0.44540419646003626,
+            "rmse": 0.7665080297245815
+          },
+          "hgb_full": {
+            "mae": 0.4452154325942529,
+            "rmse": 0.7665054737582675
+          },
+          "zero": {
+            "mae": 0.4391965026480417,
+            "rmse": 0.7591010595010315
+          }
+        },
+        "comparisons": {
+          "forest_full_vs_tree_full": {
+            "mae_reduction_pct": 2.2165140973575914,
+            "ci95_pct": [
+              1.5332960037441787,
+              2.920388548773891
+            ],
+            "days_lower_mae": 241,
+            "days_equal_mae": 0,
+            "days_higher_mae": 163
+          },
+          "forest_full_vs_forest_market": {
+            "mae_reduction_pct": -0.07066338331478406,
+            "ci95_pct": [
+              -0.17918010590590727,
+              0.0354444295397499
+            ],
+            "days_lower_mae": 188,
+            "days_equal_mae": 0,
+            "days_higher_mae": 216
+          },
+          "forest_full_vs_forest_timing": {
+            "mae_reduction_pct": -0.10472702435964099,
+            "ci95_pct": [
+              -0.20260320059257708,
+              -0.005373694399197243
+            ],
+            "days_lower_mae": 200,
+            "days_equal_mae": 0,
+            "days_higher_mae": 204
+          },
+          "forest_full_vs_ridge_full": {
+            "mae_reduction_pct": -0.20235171525890827,
+            "ci95_pct": [
+              -0.570554130945406,
+              0.17006500716358916
+            ],
+            "days_lower_mae": 206,
+            "days_equal_mae": 0,
+            "days_higher_mae": 198
+          },
+          "forest_full_vs_xgb_full": {
+            "mae_reduction_pct": 0.011352712190237924,
+            "ci95_pct": [
+              -0.39083566636693484,
+              0.4526324051073872
+            ],
+            "days_lower_mae": 176,
+            "days_equal_mae": 0,
+            "days_higher_mae": 228
+          },
+          "forest_full_vs_hgb_full": {
+            "mae_reduction_pct": 0.5738098094217547,
+            "ci95_pct": [
+              0.288152183149252,
+              0.8458789020036225
+            ],
+            "days_lower_mae": 240,
+            "days_equal_mae": 0,
+            "days_higher_mae": 164
+          },
+          "forest_full_vs_zero": {
+            "mae_reduction_pct": -0.7887676928297171,
+            "ci95_pct": [
+              -1.1069626495965323,
+              -0.48285209577944854
+            ],
+            "days_lower_mae": 172,
+            "days_equal_mae": 0,
+            "days_higher_mae": 232
+          },
+          "ridge_full_vs_ridge_market": {
+            "mae_reduction_pct": -0.2654270488336552,
+            "ci95_pct": [
+              -0.46800241505421725,
+              -0.07713180190820298
+            ],
+            "days_lower_mae": 197,
+            "days_equal_mae": 0,
+            "days_higher_mae": 207
+          },
+          "xgb_full_vs_xgb_market": {
+            "mae_reduction_pct": -0.008500583736270606,
+            "ci95_pct": [
+              -0.08855700815923906,
+              0.06859252366199552
+            ],
+            "days_lower_mae": 198,
+            "days_equal_mae": 18,
+            "days_higher_mae": 188
+          },
+          "hgb_full_vs_hgb_market": {
+            "mae_reduction_pct": 0.04238035188793843,
+            "ci95_pct": [
+              -0.18735475829069093,
+              0.2540526313740645
+            ],
+            "days_lower_mae": 202,
+            "days_equal_mae": 0,
+            "days_higher_mae": 202
+          },
+          "hgb_full_vs_ridge_full": {
+            "mae_reduction_pct": -0.7806409188493735,
+            "ci95_pct": [
+              -1.2580869062446303,
+              -0.3003834388191187
+            ],
+            "days_lower_mae": 181,
+            "days_equal_mae": 0,
+            "days_higher_mae": 223
+          },
+          "hgb_full_vs_zero": {
+            "mae_reduction_pct": -1.3704412284527123,
+            "ci95_pct": [
+              -1.83441616494375,
+              -0.9032332733236471
+            ],
+            "days_lower_mae": 156,
+            "days_equal_mae": 0,
+            "days_higher_mae": 248
+          },
+          "xgb_full_vs_ridge_full": {
+            "mae_reduction_pct": -0.21372869145235285,
+            "ci95_pct": [
+              -0.7575400573723051,
+              0.29840543780363843
+            ],
+            "days_lower_mae": 214,
+            "days_equal_mae": 0,
+            "days_higher_mae": 190
+          },
+          "xgb_full_vs_zero": {
+            "mae_reduction_pct": -0.800211250700178,
+            "ci95_pct": [
+              -1.2699522425598564,
+              -0.39028930034902043
+            ],
+            "days_lower_mae": 184,
+            "days_equal_mae": 0,
+            "days_higher_mae": 220
+          }
+        }
+      },
+      "WTI": {
+        "metrics": {
+          "ridge_market": {
+            "mae": 0.4045024799432927,
+            "rmse": 0.648096455843454
+          },
+          "ridge_full": {
+            "mae": 0.4058919979049924,
+            "rmse": 0.6492738985342787
+          },
+          "tree_market": {
+            "mae": 0.4153838467454299,
+            "rmse": 0.6659264953643571
+          },
+          "tree_full": {
+            "mae": 0.41679155771336,
+            "rmse": 0.6675767102132394
+          },
+          "forest_market": {
+            "mae": 0.4075957638238539,
+            "rmse": 0.652202278360314
+          },
+          "forest_timing": {
+            "mae": 0.40747370575341263,
+            "rmse": 0.6518496597272455
+          },
+          "forest_full": {
+            "mae": 0.40791497634572144,
+            "rmse": 0.6525078540288863
+          },
+          "xgb_market": {
+            "mae": 0.4067984639114421,
+            "rmse": 0.6527423722246212
+          },
+          "xgb_full": {
+            "mae": 0.4068959548113514,
+            "rmse": 0.6529735916752655
+          },
+          "hgb_market": {
+            "mae": 0.4103724500716947,
+            "rmse": 0.655872629132671
+          },
+          "hgb_full": {
+            "mae": 0.41001994704558803,
+            "rmse": 0.6548673210526966
+          },
+          "zero": {
+            "mae": 0.4040950107531923,
+            "rmse": 0.6465835723738109
+          }
+        },
+        "comparisons": {
+          "forest_full_vs_tree_full": {
+            "mae_reduction_pct": 2.129741162786014,
+            "ci95_pct": [
+              1.5286380963861088,
+              2.7397360435407787
+            ],
+            "days_lower_mae": 241,
+            "days_equal_mae": 0,
+            "days_higher_mae": 163
+          },
+          "forest_full_vs_forest_market": {
+            "mae_reduction_pct": -0.07831595669025582,
+            "ci95_pct": [
+              -0.1855449184929392,
+              0.024146338075301196
+            ],
+            "days_lower_mae": 189,
+            "days_equal_mae": 0,
+            "days_higher_mae": 215
+          },
+          "forest_full_vs_forest_timing": {
+            "mae_reduction_pct": -0.10829424968488155,
+            "ci95_pct": [
+              -0.1945026361529245,
+              -0.023602075507083767
+            ],
+            "days_lower_mae": 178,
+            "days_equal_mae": 0,
+            "days_higher_mae": 226
+          },
+          "forest_full_vs_ridge_full": {
+            "mae_reduction_pct": -0.4984031346197071,
+            "ci95_pct": [
+              -0.8401217406265277,
+              -0.14092834122593395
+            ],
+            "days_lower_mae": 185,
+            "days_equal_mae": 0,
+            "days_higher_mae": 219
+          },
+          "forest_full_vs_xgb_full": {
+            "mae_reduction_pct": -0.2504378631246196,
+            "ci95_pct": [
+              -0.7397702878434759,
+              0.313767661796164
+            ],
+            "days_lower_mae": 163,
+            "days_equal_mae": 0,
+            "days_higher_mae": 241
+          },
+          "forest_full_vs_hgb_full": {
+            "mae_reduction_pct": 0.5133825110300028,
+            "ci95_pct": [
+              0.23705386700658027,
+              0.7737801742534378
+            ],
+            "days_lower_mae": 233,
+            "days_equal_mae": 0,
+            "days_higher_mae": 171
+          },
+          "forest_full_vs_zero": {
+            "mae_reduction_pct": -0.9453137234753717,
+            "ci95_pct": [
+              -1.282246881693998,
+              -0.615229086999446
+            ],
+            "days_lower_mae": 154,
+            "days_equal_mae": 0,
+            "days_higher_mae": 250
+          },
+          "ridge_full_vs_ridge_market": {
+            "mae_reduction_pct": -0.343512841230198,
+            "ci95_pct": [
+              -0.5401694841877741,
+              -0.16155532716735924
+            ],
+            "days_lower_mae": 192,
+            "days_equal_mae": 0,
+            "days_higher_mae": 212
+          },
+          "xgb_full_vs_xgb_market": {
+            "mae_reduction_pct": -0.023965405122683414,
+            "ci95_pct": [
+              -0.10014329068641636,
+              0.04820625585336939
+            ],
+            "days_lower_mae": 199,
+            "days_equal_mae": 18,
+            "days_higher_mae": 187
+          },
+          "hgb_full_vs_hgb_market": {
+            "mae_reduction_pct": 0.0858983165281213,
+            "ci95_pct": [
+              -0.10228801940396604,
+              0.27877300194134086
+            ],
+            "days_lower_mae": 211,
+            "days_equal_mae": 0,
+            "days_higher_mae": 193
+          },
+          "hgb_full_vs_ridge_full": {
+            "mae_reduction_pct": -1.0170067805972849,
+            "ci95_pct": [
+              -1.4848762824037636,
+              -0.538951418163478
+            ],
+            "days_lower_mae": 183,
+            "days_equal_mae": 0,
+            "days_higher_mae": 221
+          },
+          "hgb_full_vs_zero": {
+            "mae_reduction_pct": -1.4662235698857717,
+            "ci95_pct": [
+              -1.9662083379724782,
+              -0.9700052601316693
+            ],
+            "days_lower_mae": 160,
+            "days_equal_mae": 0,
+            "days_higher_mae": 244
+          },
+          "xgb_full_vs_ridge_full": {
+            "mae_reduction_pct": -0.24734582389920323,
+            "ci95_pct": [
+              -0.8599401024052672,
+              0.3002562409532283
+            ],
+            "days_lower_mae": 206,
+            "days_equal_mae": 0,
+            "days_higher_mae": 198
+          },
+          "xgb_full_vs_zero": {
+            "mae_reduction_pct": -0.6931399754078971,
+            "ci95_pct": [
+              -1.2960697216298178,
+              -0.18542600891122216
+            ],
+            "days_lower_mae": 171,
+            "days_equal_mae": 1,
+            "days_higher_mae": 232
+          }
+        }
+      }
+    },
+    "notes": "Paired historical simulations. forest_timing adds only 1h and 6h counts. Positive relative MAE reduction favours the first model. Pointwise day resampling intervals."
+  },
+  "forward_close": {
+    "hours": 11,
+    "sessions": 1,
+    "fresh_subset": 7,
+    "distinct_ids": 32,
+    "appearances": 179,
+    "mae_pp": {
+      "Brent": {
+        "zero": 0.3773533281943459,
+        "market": 0.4158781807412971,
+        "count": 0.39977633951952707,
+        "age": 0.40072106135840707,
+        "full": 0.47622178410232363
+      },
+      "WTI": {
+        "zero": 0.25097616578892273,
+        "market": 0.26576036271895276,
+        "count": 0.26057269919144965,
+        "age": 0.2654317234843851,
+        "full": 0.410100223097248
       }
     }
   }

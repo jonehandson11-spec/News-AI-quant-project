@@ -408,7 +408,36 @@ def check_forward_reuse(data):
               and 0 <= v["first_only_sign_flips"] <= p["hours"], "Sensitivity scope")
 
 
+def check_tree_study(data):
+    p = data["tree_study"]
+    ref = data["six_window"]
+    check((p["hours"], p["days"], p["folds"]) == (ref["hours"], ref["days"], ref["folds"]) == (7903, 404, 22), "Test cohort")
+    check((p["trees"], p["replicates"]) == (96, 5000), "Parameters")
+    close = data["forward_close"]
+    check((close["hours"], close["sessions"], close["fresh_subset"]) == (11, 1, 7), "Forward sample")
+    check(close["distinct_ids"] == data["forward_reuse"]["distinct_ids"] == 32 and
+          close["appearances"] == data["forward_reuse"]["article_appearances"] + 2 == 179, "Reused story")
+    for asset, delta in (("Brent", 0.060344), ("WTI", 0.144340)):
+        m = p["assets"][asset]["metrics"]
+        q = p["assets"][asset]["comparisons"]
+        check(len(m) == 12 and len(q) == 14 and all(x["rmse"] >= x["mae"] > 0 for x in m.values()), "Errors")
+        for key, result in q.items():
+            candidate, base = key.split("_vs_")
+            value = gain(m[base]["mae"], m[candidate]["mae"])
+            check(isclose(value, result["mae_reduction_pct"], abs_tol=1e-8), key)
+            check(sum(result["days_" + word + "_mae"] for word in ("lower","equal","higher")) == p["days"], "Daily pairs")
+            lo, hi = result["ci95_pct"]
+            check(lo <= hi, "Interval order")
+        original = ref["results"][asset]["market"]
+        check(isclose(m["ridge_full"]["mae"], original["mae"]) and
+              isclose(m["ridge_market"]["mae"], original["base_mae"]), "Matched reference")
+        obs = close["mae_pp"][asset]
+        check(round(obs["full"] - obs["market"], 6) == delta, "Forward delta")
+
+
 def verify(data):
+    if "tree_study" in data or data["edition"] == "2026-12-14 · 17":
+        check_tree_study(data)
     if "forward_reuse" in data or data["edition"] == "2026-12-14 · 16":
         check_forward_reuse(data)
     if "weekly_positions" in data or data["edition"] == "2026-12-14 · 15":
