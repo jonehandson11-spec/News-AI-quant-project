@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-15 · 31",
+  "edition": "2026-12-15 · 32",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -12520,5 +12520,249 @@
     "strict_unresolved": 1,
     "broad_including_discordant": 30,
     "single_direction_only": 25
+  },
+  "fixed_session": {
+    "day": "2026-12-15",
+    "start_utc": [
+      10,
+      21
+    ],
+    "settled_pairs": 12,
+    "sessions": 1,
+    "training_pairs": 248,
+    "training_sessions": 14,
+    "training_rows": 496,
+    "coverage": {
+      "both_polled": 0,
+      "partial": 12
+    },
+    "columns": {
+      "age": 12,
+      "full": 23,
+      "market": 7,
+      "volume": 9
+    },
+    "predictions": 384,
+    "references_per_asset": 305,
+    "unique_stories": 67,
+    "repeated_stories": 60,
+    "selected_stories": 0,
+    "rows_with_news": 0,
+    "content_columns_missing_per_row": 11,
+    "age_columns_missing_per_row": 3,
+    "live_rules_changed": false,
+    "scope": "Fixed fits, matched hours, partial sources only. A difference between fitted specifications does not identify a contribution from fresh news.",
+    "assets": {
+      "Brent": {
+        "zero_mae_pp": 0.2875896193253356,
+        "models": {
+          "forest": {
+            "mae_pp": {
+              "age": 0.279933830955029,
+              "full": 0.27933734833907703,
+              "market": 0.2750011068323897,
+              "volume": 0.27888820188653646
+            },
+            "delta_pp": {
+              "age": -0.0010456290684925373,
+              "all_news": -0.004336241506687322,
+              "content": 0.0005964826159519654,
+              "counts": -0.0038870950541467497
+            },
+            "wins_ties_losses": [
+              6,
+              0,
+              6
+            ],
+            "equal_predictions": 0,
+            "omit_one_sign_changes": 6,
+            "omit_range_pp": [
+              -0.003321194647439956,
+              0.004355597342525579
+            ]
+          },
+          "hgb": {
+            "mae_pp": {
+              "age": 0.32962261150361594,
+              "full": 0.32725873716420734,
+              "market": 0.32348688637835427,
+              "volume": 0.33760662456888885
+            },
+            "delta_pp": {
+              "age": 0.00798401306527291,
+              "all_news": -0.0037718507858530703,
+              "content": 0.0023638743394086004,
+              "counts": -0.014119738190534581
+            },
+            "wins_ties_losses": [
+              7,
+              0,
+              5
+            ],
+            "equal_predictions": 0,
+            "omit_one_sign_changes": 5,
+            "omit_range_pp": [
+              -0.002111730703747966,
+              0.009392988856083464
+            ]
+          },
+          "ridge": {
+            "mae_pp": {
+              "age": 0.2735640310085713,
+              "full": 0.2739054354302873,
+              "market": 0.281669570007576,
+              "volume": 0.2755169065776874
+            },
+            "delta_pp": {
+              "age": 0.0019528755691161082,
+              "all_news": 0.007764134577288695,
+              "content": -0.00034140442171598506,
+              "counts": 0.006152663429888572
+            },
+            "wins_ties_losses": [
+              5,
+              0,
+              7
+            ],
+            "equal_predictions": 0,
+            "omit_one_sign_changes": 4,
+            "omit_range_pp": [
+              -0.001377834163567606,
+              0.0008243212386213339
+            ]
+          },
+          "xgb": {
+            "mae_pp": {
+              "age": 0.28556892744043366,
+              "full": 0.28556892744043366,
+              "market": 0.28556892744043366,
+              "volume": 0.28556892744043366
+            },
+            "delta_pp": {
+              "age": 0.0,
+              "all_news": 0.0,
+              "content": 0.0,
+              "counts": 0.0
+            },
+            "wins_ties_losses": [
+              0,
+              12,
+              0
+            ],
+            "equal_predictions": 12,
+            "omit_one_sign_changes": 0,
+            "omit_range_pp": [
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "WTI": {
+        "zero_mae_pp": 0.35045464746221633,
+        "models": {
+          "forest": {
+            "mae_pp": {
+              "age": 0.3194659973784406,
+              "full": 0.3281562317871932,
+              "market": 0.3255475016157311,
+              "volume": 0.3375534520039203
+            },
+            "delta_pp": {
+              "age": 0.01808745462547967,
+              "all_news": -0.002608730171462126,
+              "content": -0.008690234408752606,
+              "counts": -0.01200595038818919
+            },
+            "wins_ties_losses": [
+              5,
+              0,
+              7
+            ],
+            "equal_predictions": 0,
+            "omit_one_sign_changes": 0,
+            "omit_range_pp": [
+              -0.011552769605884538,
+              -0.005659874953086363
+            ]
+          },
+          "hgb": {
+            "mae_pp": {
+              "age": 0.3359284904723192,
+              "full": 0.3067780166295148,
+              "market": 0.3348491554881165,
+              "volume": 0.35111167669035964
+            },
+            "delta_pp": {
+              "age": 0.015183186218040434,
+              "all_news": 0.028071138858601685,
+              "content": 0.029150473842804392,
+              "counts": -0.01626252120224314
+            },
+            "wins_ties_losses": [
+              9,
+              0,
+              3
+            ],
+            "equal_predictions": 0,
+            "omit_one_sign_changes": 0,
+            "omit_range_pp": [
+              0.021151147073522378,
+              0.03380795087945368
+            ]
+          },
+          "ridge": {
+            "mae_pp": {
+              "age": 0.3373486495405422,
+              "full": 0.33793426255606035,
+              "market": 0.33779306487877164,
+              "volume": 0.33651632293519357
+            },
+            "delta_pp": {
+              "age": -0.0008323266053486544,
+              "all_news": -0.0001411976772887069,
+              "content": -0.0005856130155181272,
+              "counts": 0.0012767419435780747
+            },
+            "wins_ties_losses": [
+              7,
+              0,
+              5
+            ],
+            "equal_predictions": 0,
+            "omit_one_sign_changes": 1,
+            "omit_range_pp": [
+              -0.0010323705283769352,
+              7.085046197212578e-05
+            ]
+          },
+          "xgb": {
+            "mae_pp": {
+              "age": 0.3466982429182999,
+              "full": 0.3466982429182999,
+              "market": 0.3476462600709471,
+              "volume": 0.3476462600709471
+            },
+            "delta_pp": {
+              "age": 0.0009480171526471959,
+              "all_news": 0.0009480171526471959,
+              "content": 0.0,
+              "counts": 0.0
+            },
+            "wins_ties_losses": [
+              0,
+              12,
+              0
+            ],
+            "equal_predictions": 12,
+            "omit_one_sign_changes": 0,
+            "omit_range_pp": [
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    }
   }
 }

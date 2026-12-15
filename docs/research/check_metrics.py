@@ -1170,7 +1170,43 @@ def verify_score_review(data):
             check(row["cells"]["none|none"] == 50, "Shared absence")
 
 
+def verify_fixed_session(data):
+    q = data["fixed_session"]
+    n = q["settled_pairs"]
+    check(q["day"] == "2026-12-15" and q["start_utc"] == [10, 21] and
+          n == 12 and q["sessions"] == 1 and q["training_sessions"] == 14 and
+          q["training_rows"] == 2*q["training_pairs"] == 496, "Fixed session population")
+    check(q["coverage"] == {"partial": n, "both_polled": 0} and
+          q["columns"] == {"market": 7, "volume": 9, "age": 12, "full": 23}, "Coverage and layers")
+    check(q["references_per_asset"] == 305 and q["unique_stories"] == 67 and
+          q["repeated_stories"] == 60 and q["selected_stories"] == q["rows_with_news"] == 0 and
+          q["content_columns_missing_per_row"] == 11 and q["age_columns_missing_per_row"] == 3 and
+          q["live_rules_changed"] is False, "Unobserved news values")
+    check(set(q["assets"]) == {"Brent", "WTI"} and q["predictions"] == 2*4*4*n, "Fixed predictions")
+    for oil, asset in q["assets"].items():
+        check(set(asset["models"]) == {"ridge", "forest", "xgb", "hgb"} and asset["zero_mae_pp"] > 0,
+              "Model set")
+        for model, result in asset["models"].items():
+            v, delta = result["mae_pp"], result["delta_pp"]
+            check(set(v) == set(q["columns"]) and all(x >= 0 for x in v.values()), "MAE values")
+            for key, i, j in (("content","age","full"), ("counts","market","volume"),
+                              ("age","volume","age"), ("all_news","market","full")):
+                check(isclose(delta[key], v[i]-v[j], abs_tol=1e-12), "Matched MAE difference")
+            wins, ties, losses = result["wins_ties_losses"]
+            check(wins+ties+losses == n and 0 <= result["equal_predictions"] <= ties, "Paired hours")
+            lo, hi = result["omit_range_pp"]
+            flips = result["omit_one_sign_changes"]
+            check(lo-1e-12 <= delta["content"] <= hi+1e-12 and 0 <= flips <= n and
+                  (lo < 0 < hi) == (flips > 0), "Leave-one-hour sensitivity")
+            if model == "xgb":
+                check(ties == n == result["equal_predictions"] and delta["content"] == 0, "Identical XGB")
+    check(q["assets"]["WTI"]["models"]["forest"]["delta_pp"]["content"] < 0 <
+          q["assets"]["WTI"]["models"]["hgb"]["delta_pp"]["content"], "Opposite signs")
+
+
 def verify(data):
+    if "fixed_session" in data or data["edition"] == "2026-12-15 · 32":
+        verify_fixed_session(data)
     if "score_review" in data or data["edition"] == "2026-12-15 · 31":
         verify_score_review(data)
     if "gold_clock" in data or data["edition"] == "2026-12-15 · 30":
