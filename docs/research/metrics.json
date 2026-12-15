@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-15 · 24",
+  "edition": "2026-12-15 · 25",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -8876,6 +8876,208 @@
             ],
             "mae": 0.40586934772957106,
             "worse_days": 215
+          }
+        }
+      }
+    }
+  },
+  "local_exposure": {
+    "scope": "historical_sensitivity_on_reused_sample",
+    "coverage": {
+      "days": 404,
+      "hours": 3684,
+      "titles": 2882
+    },
+    "hours": 7903,
+    "folds": 22,
+    "boot": 4000,
+    "feature": "local_exposure",
+    "pressure": "equal_weight",
+    "mask": "zero_observed_keep_missing",
+    "primary": "F0_to_F",
+    "secondary": "S0_to_S",
+    "strata_base": "full_sample_F0",
+    "differences": {
+      "unequal_any_column": 682,
+      "local_exposure_only": 558,
+      "local_exposure_and_other": 122,
+      "only_other_columns": 2
+    },
+    "titles": {
+      "Brent": {
+        "total": 185,
+        "physical_or_outlook": 5,
+        "external_event": 24,
+        "price_view": 17,
+        "market_activity": 10,
+        "price_recap": 127,
+        "other": 1,
+        "disagreement": 1
+      },
+      "WTI": {
+        "total": 100,
+        "physical_or_outlook": 41,
+        "external_event": 7,
+        "price_view": 4,
+        "market_activity": 1,
+        "price_recap": 42,
+        "other": 5,
+        "disagreement": 0
+      },
+      "both": {
+        "total": 6,
+        "physical_or_outlook": 1,
+        "external_event": 3,
+        "price_view": 2,
+        "market_activity": 0,
+        "price_recap": 0,
+        "other": 0,
+        "disagreement": 0
+      },
+      "union": {
+        "total": 279,
+        "physical_or_outlook": 45,
+        "external_event": 28,
+        "price_view": 19,
+        "market_activity": 11,
+        "price_recap": 169,
+        "other": 6,
+        "disagreement": 1
+      }
+    },
+    "controls_excluded": 21,
+    "assets": {
+      "Brent": {
+        "primary": {
+          "base_mae": 0.44166647784297547,
+          "ci": [
+            -0.03779850430288177,
+            0.009914998804990471
+          ],
+          "gain_pct": -0.013831426823007753,
+          "leave_one_day_range": [
+            -0.01831089516992303,
+            -0.011247811040448308
+          ],
+          "mae": 0.4417275666186601,
+          "worse_days": 211
+        },
+        "secondary": {
+          "base_mae": 0.44137265692776007,
+          "ci": [
+            -0.03228645485215593,
+            0.01043907641119512
+          ],
+          "gain_pct": -0.010608706850523397,
+          "leave_one_day_range": [
+            -0.014332630202602701,
+            -0.008273814875629627
+          ],
+          "mae": 0.4414194808590519,
+          "worse_days": 203
+        },
+        "strata": {
+          "all_pp": {
+            "hours": 432,
+            "days": 96,
+            "pp": -0.011121105623783363,
+            "base_mae": 0.4401005532738765,
+            "mae": 0.4409991206328626
+          },
+          "empty": {
+            "hours": 4219,
+            "days": 402,
+            "pp": -0.0002965513698091206,
+            "base_mae": 0.4034121732404813,
+            "mae": 0.4034146266883185
+          },
+          "mixed": {
+            "hours": 42,
+            "days": 11,
+            "pp": 0.0008972040839930067,
+            "base_mae": 0.6322251140879347,
+            "mae": 0.631479475507077
+          },
+          "no_local": {
+            "hours": 3036,
+            "days": 382,
+            "pp": -0.005439050754974839,
+            "base_mae": 0.4892568895270674,
+            "mae": 0.4893194223110538
+          },
+          "no_pp": {
+            "hours": 174,
+            "days": 38,
+            "pp": 0.002128076841574636,
+            "base_mae": 0.49674370736356205,
+            "mae": 0.49631680901265
+          }
+        }
+      },
+      "WTI": {
+        "primary": {
+          "base_mae": 0.4057710493879732,
+          "ci": [
+            -0.05618099095972523,
+            0.0033763774940068674
+          ],
+          "gain_pct": -0.02422507513686334,
+          "leave_one_day_range": [
+            -0.027023215301537888,
+            -0.016476575271889934
+          ],
+          "mae": 0.40586934772957106,
+          "worse_days": 196
+        },
+        "secondary": {
+          "base_mae": 0.40542312831182065,
+          "ci": [
+            -0.0626478360556514,
+            -0.0011967174790656994
+          ],
+          "gain_pct": -0.028725348500335812,
+          "leave_one_day_range": [
+            -0.031106183715955457,
+            -0.01993095619899558
+          ],
+          "mae": 0.4055395875183292,
+          "worse_days": 200
+        },
+        "strata": {
+          "all_pp": {
+            "hours": 47,
+            "days": 32,
+            "pp": -0.013334918294182195,
+            "base_mae": 0.2715183981915856,
+            "mae": 0.28061680898100294
+          },
+          "empty": {
+            "hours": 4219,
+            "days": 402,
+            "pp": 1.1362538699488428e-05,
+            "base_mae": 0.3613221887798158,
+            "mae": 0.36132210241459456
+          },
+          "mixed": {
+            "hours": 15,
+            "days": 7,
+            "pp": 0.002578602892822181,
+            "base_mae": 0.4132183722217832,
+            "mae": 0.407705648260963
+          },
+          "no_local": {
+            "hours": 3519,
+            "days": 403,
+            "pp": 0.003209752732775977,
+            "base_mae": 0.455940478230612,
+            "mae": 0.4559112282656277
+          },
+          "no_pp": {
+            "hours": 103,
+            "days": 22,
+            "pp": -0.01668987500696629,
+            "base_mae": 0.5725835500898533,
+            "mae": 0.5777797864743739
           }
         }
       }

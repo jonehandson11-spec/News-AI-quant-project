@@ -758,7 +758,73 @@ def verify_bundles(data):
                   scores["combined"], "Common-denominator reconciliation")
 
 
+def verify_local_exposure(data):
+    q, prev = data["local_exposure"], data["bundles"]
+    check(q["scope"] == "historical_sensitivity_on_reused_sample", "Prior sample")
+    check(q["coverage"] == prev["coverage"] == dict(days=404, hours=3684, titles=2882), "News coverage")
+    check((q["hours"], q["folds"], q["boot"]) == (7903, 22, 4000), "Paired design")
+    check(q["feature"] == "local_exposure" and q["feature"] in prev["features"]["static"], "Single column")
+    check(q["pressure"] == prev["pressure"] == "equal_weight" and
+          q["mask"] == "zero_observed_keep_missing", "Unchanged direction rule and missing values")
+    check(q["primary"] == "F0_to_F" and q["secondary"] == "S0_to_S" and
+          q["strata_base"] == "full_sample_F0", "Restoration comparisons and denominator")
+    gap = q["differences"]
+    check(gap["local_exposure_only"] + gap["local_exposure_and_other"] == 680 and
+          gap["local_exposure_only"] == 558 and gap["only_other_columns"] == 2 and
+          680 + gap["only_other_columns"] == gap["unequal_any_column"] == 682, "Static differences")
+    titles = q["titles"]
+    check(set(titles) == {"Brent", "WTI", "both", "union"} and q["controls_excluded"] == 21,
+          "Double reading without controls")
+    expected = dict(total=279, physical_or_outlook=45, external_event=28, price_view=19,
+                    market_activity=11, price_recap=169, other=6, disagreement=1)
+    check(titles["union"] == expected, "Union of tagged stories")
+    for k in expected:
+        check(titles["Brent"][k] + titles["WTI"][k] - titles["both"][k] == expected[k], "Title overlap")
+    for key, n, recaps in (("Brent", 185, 127), ("WTI", 100, 42), ("both", 6, 0), ("union", 279, 169)):
+        t = titles[key]
+        check(set(t) == set(expected) and min(t.values()) >= 0 and
+              sum(t.values()) == 2 * t["total"] == 2 * n and t["price_recap"] == recaps, "Title counts")
+
+    def equal(x, y, label):
+        check(isclose(x, y, rel_tol=0, abs_tol=1e-10), label)
+
+    check(set(q["assets"]) == {"Brent", "WTI"}, "Asset set")
+    counts = {"Brent": [(4219, 402), (3036, 382), (432, 96), (42, 11), (174, 38)],
+              "WTI": [(4219, 402), (3519, 403), (47, 32), (15, 7), (103, 22)]}
+    for asset, scores in q["assets"].items():
+        old = prev["assets"][asset]["mae"]
+        for key, version, days in (("primary", "F", 211 if asset == "Brent" else 196),
+                                   ("secondary", "S", 203 if asset == "Brent" else 200)):
+            r = scores[key]
+            check(r["base_mae"] > 0 and r["worse_days"] == days, "Baseline and negative sessions")
+            equal(r["mae"], old[version], "Issue 24 MAE")
+            equal(r["gain_pct"], gain(r["base_mae"], r["mae"]), "Restoration gain")
+            lo, hi = r["ci"]
+            below = asset == "WTI" and key == "secondary"
+            check(lo < r["gain_pct"] < hi and (-0.002 < hi < 0 if below else lo < 0 < hi), "Paired interval")
+            lo, hi = r["leave_one_day_range"]
+            check(lo <= r["gain_pct"] <= hi < 0, "Omitted sessions")
+        main, groups = scores["primary"], scores["strata"]
+        names = ("empty", "no_local", "all_pp", "mixed", "no_pp")
+        check(set(groups) == set(names) and sum(g["hours"] for g in groups.values()) == q["hours"],
+              "Five disjoint groups")
+        check(groups["empty"]["hours"] + q["coverage"]["hours"] == q["hours"], "Hours without news")
+        for name, pair in zip(names, counts[asset]):
+            g = groups[name]
+            check((g["hours"], g["days"]) == pair and min(g["base_mae"], g["mae"]) > 0, "Group coverage")
+            diff = g["hours"] * (g["base_mae"] - g["mae"])
+            equal(g["pp"], 100 * diff / (q["hours"] * main["base_mae"]), "Full-sample F0 denominator")
+        for metric in ("base_mae", "mae"):
+            equal(fsum(g["hours"] * g[metric] for g in groups.values()) / q["hours"], main[metric],
+                  "Reconstructed full-sample MAE")
+        equal(fsum(g["pp"] for g in groups.values()), main["gain_pct"], "Primary gain across groups")
+        check(groups["all_pp"]["pp"] < 0 and (asset != "WTI" or groups["no_pp"]["pp"] < groups["all_pp"]["pp"]),
+              "Descriptive contributions")
+
+
 def verify(data):
+    if "local_exposure" in data or data["edition"] == "2026-12-15 · 25":
+        verify_local_exposure(data)
     if "bundles" in data or data["edition"] == "2026-12-15 · 24":
         verify_bundles(data)
     if "decay" in data or data["edition"] == "2026-12-15 · 23":
