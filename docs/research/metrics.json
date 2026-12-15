@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-14 · 17",
+  "edition": "2026-12-15 · 18",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -7378,6 +7378,95 @@
           "winning_hours": 5
         }
       }
+    }
+  },
+  "pressure_review": {
+    "mode": "archived_input_review",
+    "first": "2026-09-16",
+    "last": "2026-10-06",
+    "sessions": 13,
+    "paired_hours": 237,
+    "checked_values": 948,
+    "outer_days": 10,
+    "outer_days_1h_observed_in_train_and_test": 2,
+    "pressure_1h": {
+      "hours": 4,
+      "days": 3,
+      "articles": 4,
+      "hour_article_pairs": 4,
+      "breakdown": {
+        "Brent": {
+          "empty_article_ids": 198,
+          "no_arrival_in_horizon": 31,
+          "unknown_timing": 0,
+          "all_known_publications_stale": 4,
+          "fresh_but_no_direction": 0,
+          "fresh_but_only_inactive_direction": 0,
+          "present": 4
+        },
+        "WTI": {
+          "empty_article_ids": 198,
+          "no_arrival_in_horizon": 31,
+          "unknown_timing": 0,
+          "all_known_publications_stale": 4,
+          "fresh_but_no_direction": 0,
+          "fresh_but_only_inactive_direction": 0,
+          "present": 4
+        }
+      }
+    },
+    "pressure_6h": {
+      "hours": 30,
+      "days": 5,
+      "articles": 38,
+      "hour_article_pairs": 123,
+      "breakdown": {
+        "Brent": {
+          "empty_article_ids": 198,
+          "no_arrival_in_horizon": 0,
+          "unknown_timing": 0,
+          "all_known_publications_stale": 6,
+          "fresh_but_no_direction": 3,
+          "fresh_but_only_inactive_direction": 0,
+          "present": 30
+        },
+        "WTI": {
+          "empty_article_ids": 198,
+          "no_arrival_in_horizon": 0,
+          "unknown_timing": 0,
+          "all_known_publications_stale": 9,
+          "fresh_but_no_direction": 0,
+          "fresh_but_only_inactive_direction": 0,
+          "present": 30
+        }
+      }
+    },
+    "direction_review": {
+      "sentences": 57,
+      "checks": 62,
+      "supported": 9,
+      "unsupported_here": 53,
+      "by_channel": {
+        "risk_down": {
+          "checks": 4,
+          "supported": 0
+        },
+        "risk_up": {
+          "checks": 19,
+          "supported": 1
+        },
+        "supply_ease": {
+          "checks": 22,
+          "supported": 6
+        },
+        "supply_tight": {
+          "checks": 17,
+          "supported": 2
+        }
+      },
+      "any_reviewed_sentence": 11,
+      "stories_with_direct_support": 9,
+      "articles": 38
     }
   }
 }

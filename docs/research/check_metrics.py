@@ -444,7 +444,34 @@ def check_tree_study(data):
               "XGBoost gain")
 
 
+def verify_pressure(data):
+    q = data["pressure_review"]
+    check(q["mode"] == "archived_input_review" and q["sessions"] == 13, "Separate replay cohort")
+    check(q["checked_values"] == 4 * q["paired_hours"] == 948, "Two assets and two horizons")
+    check(q["outer_days_1h_observed_in_train_and_test"] == 2 <= q["outer_days"] == 10, "Fold support")
+    for key in ("pressure_1h", "pressure_6h"):
+        row = q[key]
+        check(0 < row["days"] <= q["sessions"] and row["days"] <= row["hours"], "Days")
+        check(row["articles"] <= row["hour_article_pairs"] >= row["hours"], "Article reuse")
+        for asset in ("Brent", "WTI"):
+            counts = row["breakdown"][asset]
+            check(min(counts.values()) >= 0 and sum(counts.values()) == q["paired_hours"], "Missing windows")
+            check(counts["present"] == row["hours"], "Coverage")
+    short, long = q["pressure_1h"], q["pressure_6h"]
+    check(short["articles"] == short["hours"] == 4 and long["hours"] == 30, "Paired inputs")
+    check(long["hour_article_pairs"] - long["articles"] == 85, "Repeated contributions")
+    d = q["direction_review"]
+    check(d["articles"] == long["articles"] == 38 and d["sentences"] == 57, "Text sample")
+    rows = list(d["by_channel"].values())
+    check(all(0 <= v["supported"] <= v["checks"] for v in rows), "Evidence counts")
+    check(sum(v["checks"] for v in rows) == d["checks"] == d["supported"] + d["unsupported_here"] == 62, "Votes")
+    check(sum(v["supported"] for v in rows) == d["supported"] == 9, "Direct support")
+    check(d["stories_with_direct_support"] <= d["supported"] <= d["any_reviewed_sentence"] == 11, "Reviewed context")
+
+
 def verify(data):
+    if "pressure_review" in data or data["edition"] == "2026-12-15 · 18":
+        verify_pressure(data)
     if "tree_study" in data or data["edition"] == "2026-12-14 · 17":
         check_tree_study(data)
     if "forward_reuse" in data or data["edition"] == "2026-12-14 · 16":
