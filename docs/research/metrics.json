@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-15 · 32",
+  "edition": "2026-12-15 · 33",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -12764,5 +12764,85 @@
         }
       }
     }
+  },
+  "supply_editions": {
+    "issues": 12,
+    "countries": 3,
+    "excluded": 3,
+    "year": 2026,
+    "price_test": false,
+    "rule": "Compare the signs of changes in the last two observed months within each edition. OPEC secondary estimates and the IEA crude table.",
+    "stats": {
+      "IEA": {
+        "n": 33,
+        "new_zero": 0,
+        "opposite": 1,
+        "revised": 18,
+        "same": 32,
+        "zero": 0
+      },
+      "Kazakhstan": {
+        "n": 11,
+        "opposite": 4,
+        "same": 7,
+        "zero": 0
+      },
+      "OPEC": {
+        "n": 30,
+        "new_zero": 1,
+        "opposite": 2,
+        "revised": 27,
+        "same": 27,
+        "zero": 1
+      },
+      "Russia": {
+        "n": 11,
+        "opposite": 3,
+        "same": 8,
+        "zero": 0
+      },
+      "Saudi Arabia": {
+        "n": 11,
+        "opposite": 3,
+        "same": 8,
+        "zero": 0
+      },
+      "all": {
+        "n": 33,
+        "opposite": 10,
+        "same": 23,
+        "zero": 0
+      },
+      "direct": {
+        "n": 9,
+        "opposite": 2,
+        "same": 7,
+        "zero": 0
+      },
+      "stable": {
+        "n": 32,
+        "opposite": 9,
+        "same": 23,
+        "zero": 0
+      }
+    },
+    "pdf_check": {
+      "n": 36,
+      "opposite": 10,
+      "same": 26,
+      "zero": 0
+    },
+    "unmatched_issue": "2026-03",
+    "rounding_bounds_kbd": {
+      "OPEC": 1,
+      "IEA": 10
+    },
+    "rounding_differences": 7,
+    "cross_issue": {
+      "matched": 63,
+      "reversed": 3,
+      "to_zero": 1
+    },
+    "limits": "Three countries chosen after reading recent news. No accuracy or trading inference. First-release timestamps unverified."
   }
 }

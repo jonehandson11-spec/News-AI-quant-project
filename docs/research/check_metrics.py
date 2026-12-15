@@ -1204,7 +1204,29 @@ def verify_fixed_session(data):
           q["assets"]["WTI"]["models"]["hgb"]["delta_pp"]["content"], "Opposite signs")
 
 
+def verify_supply_editions(data):
+    q = data["supply_editions"]
+    check((q["year"], q["issues"], q["countries"], q["excluded"]) == (2026, 12, 3, 3), "Issue coverage")
+    check(q["price_test"] is False and q["unmatched_issue"] == "2026-03", "Scope")
+    stats = q["stats"]
+    countries = ["Saudi Arabia", "Kazakhstan", "Russia"]
+    for row in list(stats.values()) + [q["pdf_check"]]:
+        check(row["same"] + row["opposite"] + row["zero"] == row["n"], "Direction counts")
+    for field in ("same", "opposite", "zero", "n"):
+        check(sum(stats[c][field] for c in countries) == stats["all"][field], "Country totals")
+    check([stats[c]["opposite"] for c in countries] == [3, 4, 3], "Opposite by country")
+    check(stats["all"]["n"] + q["excluded"] == q["issues"] * q["countries"] == q["pdf_check"]["n"], "Denominators")
+    check(stats["all"]["opposite"] == q["pdf_check"]["opposite"] == 10, "PDF sensitivity")
+    check(q["rounding_bounds_kbd"] == {"OPEC": 1, "IEA": 10} and q["rounding_differences"] == 7, "Rounding")
+    check((stats["stable"]["n"], stats["stable"]["opposite"]) == (32, 9), "Precision sensitivity")
+    check((stats["direct"]["n"], stats["direct"]["opposite"]) == (9, 2), "Saudi footnotes")
+    for label, field, target in (("matched", "n", 63), ("reversed", "opposite", 3), ("to_zero", "new_zero", 1)):
+        check(sum(stats[k][field] for k in ("OPEC", "IEA")) == q["cross_issue"][label] == target, "Adjacent editions")
+
+
 def verify(data):
+    if "supply_editions" in data or data["edition"] == "2026-12-15 · 33":
+        verify_supply_editions(data)
     if "fixed_session" in data or data["edition"] == "2026-12-15 · 32":
         verify_fixed_session(data)
     if "score_review" in data or data["edition"] == "2026-12-15 · 31":
