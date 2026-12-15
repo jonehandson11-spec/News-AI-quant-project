@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-15 · 25",
+  "edition": "2026-12-15 · 26",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -9080,6 +9080,217 @@
             "mae": 0.5777797864743739
           }
         }
+      }
+    }
+  },
+  "eia_editions": {
+    "scope": "historical_source_comparison",
+    "first_visibility_verified": false,
+    "added_to_training": 0,
+    "annual": {
+      "year": 2026,
+      "issue_dates": [
+        "2026-11-10",
+        "2026-12-08"
+      ],
+      "december_index_date": "2026-12-07",
+      "displayed_values_only": true,
+      "stories_with_direction": {
+        "Brent": 0,
+        "WTI": 0
+      },
+      "matched_changes": 3,
+      "comparisons": {
+        "US_crude_and_lease_condensate": {
+          "unit": "million bbl/d",
+          "table": "4a",
+          "pages": [
+            40,
+            39
+          ],
+          "news": [
+            "13.86",
+            "13.87",
+            "0.01"
+          ],
+          "news_prior_inferred": false,
+          "archive": [
+            "13.86",
+            "13.87",
+            "0.01"
+          ]
+        },
+        "world_liquids_production": {
+          "unit": "million bbl/d",
+          "table": "3a",
+          "pages": [
+            35,
+            34
+          ],
+          "news": [
+            "101.7",
+            "101.9",
+            "0.2"
+          ],
+          "news_prior_inferred": false,
+          "archive": [
+            "101.69",
+            "101.88",
+            "0.19"
+          ]
+        },
+        "US_liquids_consumption": {
+          "unit": "million bbl/d",
+          "table": "3a",
+          "pages": [
+            35,
+            34
+          ],
+          "news": [
+            "20.6",
+            "20.6",
+            "0"
+          ],
+          "news_prior_inferred": true,
+          "archive": [
+            "20.60",
+            "20.61",
+            "0.01"
+          ]
+        },
+        "world_liquids_consumption": {
+          "unit": "million bbl/d",
+          "table": "3a",
+          "pages": [
+            35,
+            34
+          ],
+          "news": [
+            "102.4",
+            "102.5",
+            "0.1"
+          ],
+          "news_prior_inferred": false,
+          "archive": [
+            "102.38",
+            "102.45",
+            "0.07"
+          ]
+        },
+        "Brent_spot": {
+          "unit": "USD/bbl",
+          "table": "2",
+          "pages": [
+            34,
+            33
+          ],
+          "news": [
+            "97.44",
+            "96.44",
+            "-1.00"
+          ],
+          "news_prior_inferred": false,
+          "archive": [
+            "97.44",
+            "96.44",
+            "-1.00"
+          ]
+        },
+        "WTI_spot": {
+          "unit": "USD/bbl",
+          "table": "2",
+          "pages": [
+            34,
+            33
+          ],
+          "news": [
+            "88.29",
+            "87",
+            "-1.29"
+          ],
+          "news_prior_inferred": false,
+          "archive": [
+            "88.29",
+            "87.00",
+            "-1.29"
+          ]
+        }
+      }
+    },
+    "monthly": {
+      "unit": "thousand bbl/d",
+      "measure": "US_crude_and_lease_condensate",
+      "evidence": "contemporaneous_cross_check",
+      "complete_first_editions": false,
+      "rows": {
+        "2025-09-30": {
+          "prior_month": "2025-06",
+          "current_month": "2025-07",
+          "prior_earlier": 13580,
+          "prior_updated": 13533,
+          "current": 13642,
+          "revision": -47,
+          "month_change": 109
+        },
+        "2025-12-31": {
+          "prior_month": "2025-09",
+          "current_month": "2025-10",
+          "prior_earlier": 13844,
+          "prior_updated": 13839,
+          "current": 13870,
+          "revision": -5,
+          "month_change": 31
+        }
+      }
+    },
+    "windows": {
+      "asset": "WTI",
+      "selection": "local_exposure_and_EIA_mention",
+      "date_basis": "publication_UTC",
+      "local_stories": 100,
+      "hours": 7903,
+      "coverage": {
+        "days": 404,
+        "hours": 3684,
+        "titles": 2882
+      },
+      "by_date": {
+        "2025-09-30": {
+          "stories": 2,
+          "appearances": 8,
+          "hours": 4,
+          "first_hours": 1,
+          "reuse_only_hours": 3,
+          "mixed_hours": 0,
+          "days": 1
+        },
+        "2025-12-31": {
+          "stories": 14,
+          "appearances": 26,
+          "hours": 2,
+          "first_hours": 2,
+          "reuse_only_hours": 0,
+          "mixed_hours": 1,
+          "days": 1
+        },
+        "2026-12-08": {
+          "stories": 11,
+          "appearances": 33,
+          "hours": 3,
+          "first_hours": 1,
+          "reuse_only_hours": 2,
+          "mixed_hours": 0,
+          "days": 1
+        }
+      },
+      "total": {
+        "stories": 27,
+        "appearances": 67,
+        "hours": 9,
+        "first_hours": 4,
+        "reuse_only_hours": 5,
+        "mixed_hours": 1,
+        "days": 3
       }
     }
   }

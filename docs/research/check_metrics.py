@@ -822,7 +822,78 @@ def verify_local_exposure(data):
               "Descriptive contributions")
 
 
+def verify_eia_editions(data):
+    from decimal import Decimal
+
+    q, prev = data["eia_editions"], data["local_exposure"]
+    check(q["scope"] == "historical_source_comparison" and q["added_to_training"] == 0 and
+          q["first_visibility_verified"] is False, "Source review only")
+    forecast, monthly, windows = q["annual"], q["monthly"], q["windows"]
+    check(forecast["year"] == 2026 and forecast["issue_dates"] == ["2026-11-10", "2026-12-08"] and
+          forecast["december_index_date"] == "2026-12-07" and forecast["displayed_values_only"] is True,
+          "Forecast vintage and index discrepancy")
+    expected = {
+        "US_crude_and_lease_condensate": ("4a", "13.86", "13.87", "13.86", "13.87"),
+        "world_liquids_production": ("3a", "101.7", "101.9", "101.69", "101.88"),
+        "US_liquids_consumption": ("3a", "20.6", "20.6", "20.60", "20.61"),
+        "world_liquids_consumption": ("3a", "102.4", "102.5", "102.38", "102.45"),
+        "Brent_spot": ("2", "97.44", "96.44", "97.44", "96.44"),
+        "WTI_spot": ("2", "88.29", "87", "88.29", "87.00"),
+    }
+    pairs = forecast["comparisons"]
+    check(set(pairs) == set(expected), "Six separate annual metrics")
+    check(forecast["stories_with_direction"] == {"Brent": 0, "WTI": 0}, "No direct direction votes")
+    for key, row in pairs.items():
+        table, x, y, a, b = expected[key]
+        pages = {"4a": [40, 39], "3a": [35, 34], "2": [34, 33]}[table]
+        check(row["table"] == table and row["pages"] == pages, "Archive tables and pages")
+        check(row["unit"] == ("USD/bbl" if table == "2" else "million bbl/d"), "Units")
+        check(row["news_prior_inferred"] == (key == "US_liquids_consumption"), "Unchanged prior")
+        for side, prior, current in (("news", x, y), ("archive", a, b)):
+            before, after, change = row[side]
+            check(before == prior and after == current, "Displayed pair")
+            check(Decimal(after) - Decimal(before) == Decimal(change), "Edition difference")
+    matched = sum(Decimal(r["news"][2]) == Decimal(r["archive"][2]) for r in pairs.values())
+    check(matched == forecast["matched_changes"] == 3, "Matching changes")
+    u, v, diff = map(Decimal, pairs["US_liquids_consumption"]["archive"])
+    check(diff * 1_000_000 == 10_000 and round(u, 1) == round(v, 1) == Decimal("20.6"),
+          "One-decimal illustration only")
+    check(monthly["unit"] == "thousand bbl/d" and monthly["measure"] == "US_crude_and_lease_condensate" and
+          monthly["evidence"] == "contemporaneous_cross_check" and monthly["complete_first_editions"] is False,
+          "Monthly scope")
+    levels = {"2025-09-30": ("2025-06", "2025-07", 13580, 13533, 13642),
+              "2025-12-31": ("2025-09", "2025-10", 13844, 13839, 13870)}
+    check(set(monthly["rows"]) == set(levels), "Two monthly comparisons")
+    for date, r in monthly["rows"].items():
+        check((r["prior_month"], r["current_month"], r["prior_earlier"], r["prior_updated"], r["current"])
+              == levels[date], "Matched months")
+        check(r["revision"] == r["prior_updated"] - r["prior_earlier"], "Same month across releases")
+        check(r["month_change"] == r["current"] - r["prior_updated"], "Adjacent months in one release")
+    check(windows["asset"] == "WTI" and windows["selection"] == "local_exposure_and_EIA_mention" and
+          windows["date_basis"] == "publication_UTC", "WTI subset only")
+    check(windows["local_stories"] == prev["titles"]["WTI"]["total"] == 100 and
+          windows["hours"] == prev["hours"] == 7903 and windows["coverage"] == prev["coverage"] and
+          windows["coverage"]["titles"] == 2882, "Historical sample")
+    by_date, total = windows["by_date"], windows["total"]
+    counts = {"2025-09-30": (2, 8, 4, 1, 3, 0, 1), "2025-12-31": (14, 26, 2, 2, 0, 1, 1),
+              "2026-12-08": (11, 33, 3, 1, 2, 0, 1)}
+    columns = ("stories", "appearances", "hours", "first_hours", "reuse_only_hours", "mixed_hours", "days")
+    check(set(by_date) == set(counts) and set(total) == set(columns), "Three selected dates")
+    for date, row in by_date.items():
+        check(set(row) == set(columns) and tuple(row[k] for k in columns) == counts[date], "Daily counts")
+        check(row["first_hours"] + row["reuse_only_hours"] == row["hours"] and
+              0 <= row["mixed_hours"] <= row["first_hours"] <= row["stories"] <= row["appearances"],
+              "First and reused appearances")
+    check(tuple(total[k] for k in columns) == (27, 67, 9, 4, 5, 1, 3), "Full selection")
+    check(all(sum(day[k] for day in by_date.values()) == total[k] for k in columns),
+          "Disjoint windows on selected dates")
+    check(len(pairs) <= by_date["2026-12-08"]["stories"] and total["stories"] <= windows["local_stories"],
+          "Nested story counts")
+
+
 def verify(data):
+    if "eia_editions" in data or data["edition"] == "2026-12-15 · 26":
+        verify_eia_editions(data)
     if "local_exposure" in data or data["edition"] == "2026-12-15 · 25":
         verify_local_exposure(data)
     if "bundles" in data or data["edition"] == "2026-12-15 · 24":
