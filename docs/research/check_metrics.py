@@ -469,7 +469,33 @@ def verify_pressure(data):
     check(d["stories_with_direct_support"] <= d["supported"] <= d["any_reviewed_sentence"] == 11, "Reviewed context")
 
 
+def verify_denominator(data):
+    q = data["static_denominator"]
+    base = data["six_window"]
+    check(q["coverage"] == base["coverage"], "Article panel")
+    check((q["hours"], q["days"], q["folds"], q["boot"]) == (7903, 404, 22, 4000), "Same test hours")
+    check(set(q["assets"]) == {"Brent", "WTI"}, "Asset pair")
+    for a, record in q["assets"].items():
+        kinds = record["hour_types"]
+        check(sum(kinds.values()) == q["hours"] and kinds["empty"] == base["uncovered"], "Coverage")
+        check(kinds["mixed"] == {"Brent": 1281, "WTI": 971}[a], "Changed input hours")
+        scores = record["contrasts"]
+        check(set(scores) == {"full", "counts", "masked"}, "Three comparisons")
+        for name, result in scores.items():
+            previous = base["results"][a]
+            expected = previous["counts"]["mae"] if name == "full" else previous[name]["base_mae"]
+            check(isclose(expected, result["base_mae"], abs_tol=1e-10), "Prior reference")
+            check(result["mae"] == scores["full"]["mae"], "Candidate MAE")
+            check(isclose(gain(result["base_mae"], result["mae"]), result["gain_pct"], abs_tol=1e-8), "Reduction")
+            check(result["ci"][0] <= result["gain_pct"] <= result["ci"][1], "Reported interval")
+    inv = q["inventory"]
+    check((inv["entered"], inv["reviewed"], inv["hours"]) == (5, 6, 24), "Inventory articles")
+    check(inv["changed_hours"] == {"Brent": 12, "WTI": 24}, "Inventory input checks")
+
+
 def verify(data):
+    if "static_denominator" in data or data["edition"] == "2026-12-15 · 19":
+        verify_denominator(data)
     if "pressure_review" in data or data["edition"] == "2026-12-15 · 18":
         verify_pressure(data)
     if "tree_study" in data or data["edition"] == "2026-12-14 · 17":
