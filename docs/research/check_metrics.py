@@ -1080,7 +1080,65 @@ def verify_opec_editions(data):
           and round(D(levels["growth_change"])*1_000_000) == 199951, "Base-year contribution to April-May revision")
 
 
+def verify_gold_clock(data):
+    q, old = data["gold_clock"], data["daily"]
+    c = q["counts"]
+    check(q["first"] == old["first_test"] == "2023-01-03" and q["last"] == "2026-12-10"
+          and old["last_target"] == data["through"] == "2026-12-11", "Daily window")
+    check(q["model"] == "single_ridge" and q["alpha"] == 48 and q["clip_z"] == 6
+          and q["first_train_n"] == 250 and q["cutoff"] == "09:00 America/New_York"
+          and q["prior_sessions"] == 6 and q["max_gap_days"] == 4 and q["rate_lag_days"] == [7, 12],
+          "Training and prior information")
+    check(q["bootstrap"] == dict(unit="month", paired=True, draws=4000, seed=42), "Paired month resampling")
+    check(c["candidates"] == 991 and c["incomplete_history"] == 54
+          and c["forecasts"] == c["candidates"] - c["incomplete_history"] == 937, "Prior history eligibility")
+    check(c["missing_current"] == c["missing_next"] == 9
+          and c["forecasts"] - c["missing_current"] - c["missing_next"] == c["original_dates"] == old["test_n"] == 919,
+          "Seven-market coverage")
+    check(q["changed_first_day_original_then_new"] == [["2025-11-12", "2025-11-03"], ["2026-04-14", "2026-04-01"],
+                                                      ["2026-07-14", "2026-07-01"]], "Earlier training dates")
+    months = q["monthly"]
+    check(q["monthly_columns"] == ["month", "forecasts", "original_dates"] and q["loss_order"] == ["own", "joint"]
+          and len(months) == old["test_months"] == 48 and [r[0] for r in months] ==
+          [f"{y}-{m:02}" for y in range(2023, 2027) for m in range(1, 13)], "Ordered months")
+    check(sum(r[1] for r in months) == c["forecasts"] and sum(r[2] for r in months) == c["original_dates"],
+          "Monthly forecast counts")
+    # Published relative gains and percentile endpoints, rounded to six places.
+    expected = {
+        "GC=F": (923, [-0.327454, -0.966937, 0.253035], [-0.333161, -0.977218, 0.249916]),
+        "GLD": (933, [-0.344164, -0.948988, 0.222534], [-0.282474, -0.890487, 0.271767]),
+        "BZ=F": (923, [-0.240417, -0.944183, 0.543687], [-0.240151, -0.948014, 0.557537]),
+        "CL=F": (923, [-0.029204, -0.861244, 0.853611], [-0.016485, -0.851608, 0.870646]),
+    }
+    check(expected.keys() == q["targets"].keys() == old["targets"].keys(), "Same daily targets")
+    for asset, (n, full, common) in expected.items():
+        item = q["targets"][asset]
+        counts = item["scored_by_month"]
+        check(len(counts) == len(months) and sum(counts) == n == c["forecasts"] - item["unavailable"]
+              and all(0 < row[2] <= k <= row[1] for k, row in zip(counts, months)), "Target availability")
+        for key, size, ref in [("assessable", n, full), ("paired", old["test_n"], common)]:
+            row = item[key]
+            totals = row["monthly_abs_sums_pp"]
+            check(len(totals) == len(months) and row["n"] == size and all(a > 0 and b > 0 for a,b in totals),
+                  "Monthly loss coverage")
+            a, b = [fsum(v[j] for v in totals) for j in (0, 1)]
+            check(isclose(a / size, row["own_mae_pp"], rel_tol=1e-11)
+                  and isclose(b / size, row["joint_mae_pp"], rel_tol=1e-11)
+                  and isclose(gain(a, b), row["gain_pct"], abs_tol=1e-10)
+                  and sum(x > y for x,y in totals) == row["better_months"], "Daily MAE, gain and monthly wins")
+            lo, hi = row["paired_month_95_pct"]
+            check(lo < row["gain_pct"] < 0 < hi and [round(x, 6) for x in (row["gain_pct"], lo, hi)] == ref,
+                  "Gain and paired month interval")
+        for i, count in enumerate(counts):
+            larger = item["assessable"]["monthly_abs_sums_pp"][i]
+            smaller = item["paired"]["monthly_abs_sums_pp"][i]
+            check(larger == smaller if count == months[i][2] else all(x >= y for x,y in zip(larger, smaller)),
+                  "Same forecasts on common dates")
+
+
 def verify(data):
+    if "gold_clock" in data or data["edition"] == "2026-12-15 · 30":
+        verify_gold_clock(data)
     if "opec_editions" in data or data["edition"] == "2026-12-15 · 29":
         verify_opec_editions(data)
     if "forecast_revisions" in data or data["edition"] == "2026-12-15 · 28":
