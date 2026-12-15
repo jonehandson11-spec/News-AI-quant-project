@@ -515,7 +515,62 @@ def verify_qualifiers(data):
         check(isclose(record["refit_changed"] + record["refit_unchanged"], v["refit"], abs_tol=1e-10), "Refit partition")
 
 
+def verify_mask_weight(data):
+    q, prev = data["mask_weight"], data["six_window"]
+    check(q["scope"] == "historical_sensitivity_on_reused_sample", "Historical scope")
+    check(q["coverage"] == prev["coverage"] and q["hours"] == prev["hours"], "Matched panel")
+    check((q["folds"], q["boot"], q["hours"]) == (22, 4000, 7903), "Time folds and draws")
+    check((q["original_copies"], q["merged_copies"]) == ([9, 2], [1, 1]), "Flag counts")
+    check(q["primary"] == ["masked_one", "full_one"], "Primary comparison")
+    check(q["secondary"] == [["masked", "full"], ["full", "full_one"], ["masked", "masked_one"]],
+          "Reference and flag comparisons")
+    check(set(q["assets"]) == {"Brent", "WTI"}, "Paired assets")
+    groups = {"with_news": (3684, 404), "without_news": (4219, 402)}
+
+    def equal(x, y, label):
+        check(isclose(x, y, rel_tol=0, abs_tol=1e-10), label)
+
+    for asset, scores in q["assets"].items():
+        ref = prev["results"][asset]["masked"]
+        old = scores["full_vs_masked"]
+        for key in ("base_mae", "mae", "gain_pct"):
+            equal(old[key], ref[key], "Original content comparison")
+        for x, y in zip(old["ci"], ref["ci"]):
+            equal(x, y, "Original interval")
+        check(len(scores) == 4, "Four paired contrasts")
+        errors = {}
+        for base, model in [q["primary"], *q["secondary"]]:
+            r = scores[model + "_vs_" + base]
+            split = r["groups"]
+            check(set(split) == set(groups), "News partition")
+            check(0 <= r["worse_days"] <= prev["days"], "Loss days")
+            for key in ("ci", "leave_one_day_range"):
+                low, high = r[key]
+                check(low <= r["gain_pct"] <= high, "Reported sensitivity range")
+            for name, row in [("all", r), *split.items()]:
+                if name != "all":
+                    check((row["hours"], row["days"]) == groups[name], "Group size")
+                    part = 100 * row["hours"] * (row["base_mae"] - row["mae"]) / (q["hours"] * r["base_mae"])
+                    equal(part, row["contribution_pp"], "Shared full-period denominator")
+                equal(gain(row["base_mae"], row["mae"]), row["gain_pct"], "Within-sample gain")
+                for version, key in ((base, "base_mae"), (model, "mae")):
+                    check(row[key] > 0, "Positive MAE")
+                    equal(errors.setdefault((version, name), row[key]), row[key], "Same model and hours")
+            for key in ("base_mae", "mae"):
+                equal(fsum(g[key]*g["hours"] for g in split.values()) / q["hours"], r[key], "Pooled MAE")
+            equal(fsum(g["contribution_pp"] for g in split.values()), r["gain_pct"], "Contribution sum")
+        main = scores["full_one_vs_masked_one"]
+        check(main["worse_days"] == 214 and main["leave_one_day_range"][1] < 0, "Content sensitivity")
+        lo, hi = main["ci"]
+        check(lo < 0 and (hi > 0 if asset == "Brent" else hi < 0), "Content interval")
+        for key in ("full_one_vs_full", "masked_one_vs_masked"):
+            lo, hi = scores[key]["ci"]
+            check(hi > 0 and (lo > 0 if asset == "Brent" else lo < 0), "Flag interval")
+
+
 def verify(data):
+    if "mask_weight" in data or data["edition"] == "2026-12-15 · 21":
+        verify_mask_weight(data)
     if "supply_qualifiers" in data or data["edition"] == "2026-12-15 · 20":
         verify_qualifiers(data)
     if "static_denominator" in data or data["edition"] == "2026-12-15 · 19":
