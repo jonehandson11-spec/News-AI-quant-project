@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-15 · 22",
+  "edition": "2026-12-15 · 23",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -8184,6 +8184,315 @@
           }
         },
         "reuse_vote_share_pct": 56.68200943484642
+      }
+    }
+  },
+  "decay": {
+    "scope": "historical_sensitivity_on_reused_sample",
+    "coverage": {
+      "days": 404,
+      "hours": 3684,
+      "titles": 2882
+    },
+    "hours": 7903,
+    "folds": 22,
+    "boot": 4000,
+    "half_life_seconds": 3600,
+    "age_from": "simulated_availability",
+    "denominator": "directional_article_count",
+    "changed_feature": "net_pressure",
+    "primary": [
+      "full_one",
+      "decay_one"
+    ],
+    "secondary": [
+      "masked_one",
+      "decay_one"
+    ],
+    "pressure": {
+      "Brent": {
+        "active": 809,
+        "changed": 768,
+        "decreased_abs": 714,
+        "increased_abs": 54,
+        "missing": 7094,
+        "new_zero": 41,
+        "old_zero": 94,
+        "sign_flip": 0,
+        "zero_to_nonzero": 53
+      },
+      "WTI": {
+        "active": 830,
+        "changed": 786,
+        "decreased_abs": 738,
+        "increased_abs": 48,
+        "missing": 7073,
+        "new_zero": 44,
+        "old_zero": 91,
+        "sign_flip": 0,
+        "zero_to_nonzero": 47
+      }
+    },
+    "assets": {
+      "Brent": {
+        "full_one": {
+          "base_mae": 0.4417275666186601,
+          "ci": [
+            -0.09161763926921168,
+            0.04863656171407923
+          ],
+          "gain_pct": -0.018075773961911956,
+          "groups": {
+            "with_news": {
+              "base_mae": 0.48560441069198,
+              "contribution_pp": -0.01973107559087734,
+              "days": 404,
+              "gain_pct": -0.03850303826424817,
+              "hours": 3684,
+              "mae": 0.4857913831440416
+            },
+            "without_news": {
+              "base_mae": 0.4034146266883185,
+              "contribution_pp": 0.0016553016289493237,
+              "days": 402,
+              "gain_pct": 0.003395177322018661,
+              "hours": 4219,
+              "mae": 0.4034009300463995
+            }
+          },
+          "leave_one_day_range": [
+            -0.0274272709439666,
+            -0.007401756551323818
+          ],
+          "mae": 0.4418074122951295,
+          "strata": {
+            "empty": {
+              "contribution_pp": 0.0016553016289466138,
+              "days": 402,
+              "hours": 4219
+            },
+            "first_no_vote": {
+              "contribution_pp": 0.001500490554690012,
+              "days": 363,
+              "hours": 762
+            },
+            "first_old_vote": {
+              "contribution_pp": 0.007531348508497418,
+              "days": 49,
+              "hours": 61
+            },
+            "first_vote": {
+              "contribution_pp": -0.0021499766915450374,
+              "days": 138,
+              "hours": 178
+            },
+            "reuse_no_vote": {
+              "contribution_pp": -0.0015757899173364752,
+              "days": 352,
+              "hours": 2113
+            },
+            "reuse_vote": {
+              "contribution_pp": -0.025037148045180938,
+              "days": 127,
+              "hours": 570
+            }
+          },
+          "worse_days": 204
+        },
+        "masked_one": {
+          "base_mae": 0.4412131798258933,
+          "ci": [
+            -0.2771643482966818,
+            -0.0032405440767093205
+          ],
+          "gain_pct": -0.1346814865029078,
+          "groups": {
+            "with_news": {
+              "base_mae": 0.48457383800445486,
+              "contribution_pp": -0.12863650554456824,
+              "days": 404,
+              "gain_pct": -0.25126101413166513,
+              "hours": 3684,
+              "mae": 0.4857913831440416
+            },
+            "without_news": {
+              "base_mae": 0.4033509696505386,
+              "contribution_pp": -0.006044980958343376,
+              "days": 402,
+              "gain_pct": -0.012386333396974258,
+              "hours": 4219,
+              "mae": 0.4034009300463995
+            }
+          },
+          "leave_one_day_range": [
+            -0.15352364912205937,
+            -0.10952751958567593
+          ],
+          "mae": 0.4418074122951295,
+          "strata": {
+            "empty": {
+              "contribution_pp": -0.006044980958340546,
+              "days": 402,
+              "hours": 4219
+            },
+            "first_no_vote": {
+              "contribution_pp": -0.0030388460108599883,
+              "days": 363,
+              "hours": 762
+            },
+            "first_old_vote": {
+              "contribution_pp": -0.010105095472358673,
+              "days": 49,
+              "hours": 61
+            },
+            "first_vote": {
+              "contribution_pp": 0.006214144065150187,
+              "days": 138,
+              "hours": 178
+            },
+            "reuse_no_vote": {
+              "contribution_pp": -0.017198724335190842,
+              "days": 352,
+              "hours": 2113
+            },
+            "reuse_vote": {
+              "contribution_pp": -0.104507983791304,
+              "days": 127,
+              "hours": 570
+            }
+          },
+          "worse_days": 203
+        }
+      },
+      "WTI": {
+        "full_one": {
+          "base_mae": 0.40586934772957106,
+          "ci": [
+            -0.06404891550882959,
+            0.03283241889500957
+          ],
+          "gain_pct": -0.015613574705408695,
+          "groups": {
+            "with_news": {
+              "base_mae": 0.4568858591258485,
+              "contribution_pp": -0.017472246280081132,
+              "days": 404,
+              "gain_pct": -0.033296580921926555,
+              "hours": 3684,
+              "mae": 0.45703798649565314
+            },
+            "without_news": {
+              "base_mae": 0.36132210241459456,
+              "contribution_pp": 0.001858671574681965,
+              "days": 402,
+              "gain_pct": 0.0039109011465199295,
+              "hours": 4219,
+              "mae": 0.36130797146434857
+            }
+          },
+          "leave_one_day_range": [
+            -0.02038264652780681,
+            -0.007765698273290408
+          ],
+          "mae": 0.40593271844338513,
+          "strata": {
+            "empty": {
+              "contribution_pp": 0.0018586715746757292,
+              "days": 402,
+              "hours": 4219
+            },
+            "first_no_vote": {
+              "contribution_pp": 0.0019686247118369323,
+              "days": 361,
+              "hours": 753
+            },
+            "first_old_vote": {
+              "contribution_pp": -0.0017207828396363827,
+              "days": 52,
+              "hours": 64
+            },
+            "first_vote": {
+              "contribution_pp": 0.014410335940451794,
+              "days": 143,
+              "hours": 184
+            },
+            "reuse_no_vote": {
+              "contribution_pp": -0.006980086671354474,
+              "days": 352,
+              "hours": 2101
+            },
+            "reuse_vote": {
+              "contribution_pp": -0.025150337421376057,
+              "days": 129,
+              "hours": 582
+            }
+          },
+          "worse_days": 196
+        },
+        "masked_one": {
+          "base_mae": 0.40510794139416617,
+          "ci": [
+            -0.3448569748170203,
+            -0.08270225819548951
+          ],
+          "gain_pct": -0.20359439175161587,
+          "groups": {
+            "with_news": {
+              "base_mae": 0.4552583187694944,
+              "contribution_pp": -0.2047838989701977,
+              "days": 404,
+              "gain_pct": -0.39091382909135497,
+              "hours": 3684,
+              "mae": 0.45703798649565314
+            },
+            "without_news": {
+              "base_mae": 0.36131699798323713,
+              "contribution_pp": 0.0011895072185600455,
+              "days": 402,
+              "gain_pct": 0.002498227024727573,
+              "hours": 4219,
+              "mae": 0.36130797146434857
+            }
+          },
+          "leave_one_day_range": [
+            -0.21552007819713467,
+            -0.17593835268284105
+          ],
+          "mae": 0.40593271844338513,
+          "strata": {
+            "empty": {
+              "contribution_pp": 0.0011895072185626628,
+              "days": 402,
+              "hours": 4219
+            },
+            "first_no_vote": {
+              "contribution_pp": -0.02539080006796209,
+              "days": 361,
+              "hours": 753
+            },
+            "first_old_vote": {
+              "contribution_pp": -0.014510031245436653,
+              "days": 52,
+              "hours": 64
+            },
+            "first_vote": {
+              "contribution_pp": 0.0010206514332053657,
+              "days": 143,
+              "hours": 184
+            },
+            "reuse_no_vote": {
+              "contribution_pp": -0.0341714406559854,
+              "days": 352,
+              "hours": 2101
+            },
+            "reuse_vote": {
+              "contribution_pp": -0.1317322784340101,
+              "days": 129,
+              "hours": 582
+            }
+          },
+          "worse_days": 201
+        }
       }
     }
   }

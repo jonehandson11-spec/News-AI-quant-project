@@ -621,7 +621,72 @@ def verify_reuse_hours(data):
         check(round(share, 2) == {"Brent": 68.14, "WTI": 56.68}[asset], "Reported share")
 
 
+def verify_decay(data):
+    q, prev, split = data["decay"], data["mask_weight"], data["reuse_hours"]
+    check(q["scope"] == "historical_sensitivity_on_reused_sample", "Prior sample")
+    check(q["coverage"] == prev["coverage"] == split["coverage"], "Matched news coverage")
+    check((q["hours"], q["folds"], q["boot"]) == (7903, 22, 4000), "Paired design")
+    check(q["changed_feature"] == "net_pressure" and q["half_life_seconds"] == 3600, "Decay rule")
+    check(q["age_from"] == "simulated_availability" and q["denominator"] == "directional_article_count",
+          "Clock and denominator")
+    check(q["primary"] == ["full_one", "decay_one"] and q["secondary"] == ["masked_one", "decay_one"],
+          "Reference models")
+    check(set(q["assets"]) == set(q["pressure"]) == {"Brent", "WTI"}, "Asset set")
+
+    def equal(x, y, label):
+        check(isclose(x, y, rel_tol=0, abs_tol=1e-10), label)
+
+    for asset, scores in q["assets"].items():
+        old = prev["assets"][asset]["full_one_vs_masked_one"]
+        strata = split["assets"][asset]["groups"]
+        p = q["pressure"][asset]
+        check(p["active"] == sum(strata[k]["n"] for k in ("first_vote", "first_old_vote", "reuse_vote")),
+              "Hours with votes")
+        check(p["active"] + p["missing"] == q["hours"], "Pressure coverage")
+        check(p["increased_abs"] + p["decreased_abs"] == p["changed"] <= p["active"], "Input changes")
+        check(p["old_zero"] - p["zero_to_nonzero"] == p["new_zero"] == p["active"] - p["changed"],
+              "Offsetting votes")
+        check(p["sign_flip"] == 0 and p["increased_abs"] == {"Brent": 54, "WTI": 48}[asset], "Pressure size")
+        check(set(scores) == {"full_one", "masked_one"}, "Two comparisons")
+        equal(scores["full_one"]["mae"], scores["masked_one"]["mae"], "Same candidate MAE")
+        for idx, (model, prior_key, total_key) in enumerate((("full_one", "mae", "full"),
+                                                            ("masked_one", "base_mae", "base"))):
+            r = scores[model]
+            equal(r["base_mae"], old[prior_key], "Issue 21 reference")
+            equal(gain(r["base_mae"], r["mae"]), r["gain_pct"], "Paired MAE change")
+            check(r["worse_days"] == {"Brent": (204, 203), "WTI": (196, 201)}[asset][idx], "Loss days")
+            lo, hi = r["ci"]
+            check(lo < r["gain_pct"] < hi and (hi > 0 if idx == 0 else hi < 0), "Resampled interval")
+            low, high = r["leave_one_day_range"]
+            check(low <= r["gain_pct"] <= high < 0, "Omitted sessions")
+            denom = q["hours"] * r["base_mae"]
+            check(set(r["strata"]) == set(strata), "Six groups")
+            check(set(r["groups"]) == {"with_news", "without_news"}, "Coverage strata")
+            for key, g in r["groups"].items():
+                ref = old["groups"][key]
+                check((g["days"], g["hours"]) == (ref["days"], ref["hours"]), "Matched hours")
+                equal(g["base_mae"], ref[prior_key], "Matched group baseline")
+                equal(g["mae"], scores["full_one"]["groups"][key]["mae"], "Same group candidate")
+                equal(gain(g["base_mae"], g["mae"]), g["gain_pct"], "Within-group change")
+                equal(100 * g["hours"] * (g["base_mae"] - g["mae"]) / denom,
+                      g["contribution_pp"], "Pooled denominator")
+                parts = [v for k, v in r["strata"].items() if (k == "empty") == (key == "without_news")]
+                check(sum(v["hours"] for v in parts) == g["hours"], "Group hours")
+                equal(fsum(v["contribution_pp"] for v in parts), g["contribution_pp"], "Group contributions")
+            equal(fsum(v["contribution_pp"] for v in r["strata"].values()), r["gain_pct"], "Pooled change")
+            for k, v in r["strata"].items():
+                ref = strata[k]
+                check((v["hours"], v["days"]) == (ref["n"], ref["days"]), "Issue 22 support")
+                loss = ref[total_key] - v["contribution_pp"] * denom / 100
+                primary = scores["full_one"]
+                ref_loss = ref["full"] - primary["strata"][k]["contribution_pp"] * primary["base_mae"] * q["hours"] / 100
+                equal(loss, ref_loss, "Identical decay losses under both comparisons")
+        check(scores["full_one"]["strata"]["reuse_vote"]["contribution_pp"] < 0, "Reused voting hours")
+
+
 def verify(data):
+    if "decay" in data or data["edition"] == "2026-12-15 · 23":
+        verify_decay(data)
     if "reuse_hours" in data or data["edition"] == "2026-12-15 · 22":
         verify_reuse_hours(data)
     if "mask_weight" in data or data["edition"] == "2026-12-15 · 21":
