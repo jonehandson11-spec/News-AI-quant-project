@@ -493,7 +493,31 @@ def verify_denominator(data):
     check(inv["changed_hours"] == {"Brent": 12, "WTI": 24}, "Inventory input checks")
 
 
+def verify_qualifiers(data):
+    q = data["supply_qualifiers"]
+    prev = data["six_window"]
+    check(q["coverage"] == prev["coverage"], "Historical panel")
+    check((q["cases"], q["hours"], q["folds"], q["boot"]) == (4, 7903, 22, 4000), "Paired design")
+    check(set(q["assets"]) == {"Brent", "WTI"}, "Asset set")
+    for a, record in q["assets"].items():
+        n = {"Brent": 3, "WTI": 4}[a]
+        check(record["titles"] == record["changed_days"] == n, "Story support")
+        check(record["lost_hours"] == 12 and record["changed_hours"] == 6*n, "Pressure support")
+        check(0 <= record["unchanged_pred_shift"] <= q["hours"]-record["changed_hours"], "Refit scope")
+        for key in ("refit", "fixed"):
+            r = record[key]
+            check(isclose(r["base_mae"], prev["results"][a]["counts"]["mae"], abs_tol=1e-10), "Prior MAE")
+            check(isclose(gain(r["base_mae"], r["mae"]), r["gain_pct"], abs_tol=1e-10), "Gain")
+            check(r["ci"][0] < 0 < r["ci"][1], "Reported interval")
+        v = record["components"]
+        check(isclose(v["numeric"] + v["mask"], record["fixed"]["gain_pct"], abs_tol=1e-10), "Frozen inputs")
+        check(isclose(sum(v.values()), record["refit"]["gain_pct"], abs_tol=1e-10), "Two-order sum")
+        check(isclose(record["refit_changed"] + record["refit_unchanged"], v["refit"], abs_tol=1e-10), "Refit partition")
+
+
 def verify(data):
+    if "supply_qualifiers" in data or data["edition"] == "2026-12-15 · 20":
+        verify_qualifiers(data)
     if "static_denominator" in data or data["edition"] == "2026-12-15 · 19":
         verify_denominator(data)
     if "pressure_review" in data or data["edition"] == "2026-12-15 · 18":
