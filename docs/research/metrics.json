@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-15 · 28",
+  "edition": "2026-12-15 · 29",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -10100,6 +10100,158 @@
         -10
       ],
       "same_scope": false
+    }
+  },
+  "opec_editions": {
+    "scope": "OPEC_MOMR_2026_world_oil_demand",
+    "unit": "million_bbl_per_day",
+    "fields": [
+      "2025",
+      "2026",
+      "2027",
+      "2026/25",
+      "2027/26"
+    ],
+    "excel_decimals": 1,
+    "comparison_decimals": 2,
+    "pdf_unchecked": [
+      12
+    ],
+    "web_single_read": [
+      11
+    ],
+    "counts": {
+      "calendar_months": 12,
+      "matched_pdf_fields": 55,
+      "matched_web_fields": 56,
+      "web_fields": 60,
+      "annual_checks": 24,
+      "changed_by_rounding": 5,
+      "adjacent_months": 11,
+      "year_comparisons": 22,
+      "withheld_year_comparisons": 4,
+      "verified_first_release_times": 0,
+      "model_inputs_added": 0
+    },
+    "matched_table_11_2_fields": 55,
+    "june": {
+      "pdf": [
+        "105.16",
+        "106.13",
+        "107.86",
+        "0.97",
+        "1.73"
+      ],
+      "web": [
+        "105.16",
+        "106.26",
+        "107.87",
+        "1.10",
+        "1.61"
+      ]
+    },
+    "adjacent_growth": {
+      "may": [
+        "1.17",
+        "1.54"
+      ],
+      "july": [
+        "0.78",
+        "1.94"
+      ]
+    },
+    "july_table_11_2_growth_changes": [
+      "-0.2",
+      "0.2"
+    ],
+    "withheld": [
+      {
+        "start": 5,
+        "end": 6,
+        "year": 2026,
+        "annex": "-0.20",
+        "web": "-0.07",
+        "web_minus_annex_bpd": 130000
+      },
+      {
+        "start": 5,
+        "end": 6,
+        "year": 2027,
+        "annex": "0.19",
+        "web": "0.07",
+        "web_minus_annex_bpd": -120000
+      },
+      {
+        "start": 6,
+        "end": 7,
+        "year": 2026,
+        "annex": "-0.19",
+        "web": "-0.32",
+        "web_minus_annex_bpd": -130000
+      },
+      {
+        "start": 6,
+        "end": 7,
+        "year": 2027,
+        "annex": "0.21",
+        "web": "0.33",
+        "web_minus_annex_bpd": 120000
+      }
+    ],
+    "rounding_exceptions": [
+      {
+        "month": 2,
+        "year": 2026,
+        "base": "105.13",
+        "target": "106.52",
+        "growth": "1.38",
+        "difference_minus_growth": "0.01"
+      },
+      {
+        "month": 9,
+        "year": 2027,
+        "base": "105.84",
+        "target": "108.19",
+        "growth": "2.36",
+        "difference_minus_growth": "-0.01"
+      },
+      {
+        "month": 10,
+        "year": 2027,
+        "base": "105.72",
+        "target": "108.28",
+        "growth": "2.55",
+        "difference_minus_growth": "0.01"
+      },
+      {
+        "month": 11,
+        "year": 2027,
+        "base": "105.72",
+        "target": "108.28",
+        "growth": "2.55",
+        "difference_minus_growth": "0.01"
+      },
+      {
+        "month": 12,
+        "year": 2027,
+        "base": "105.64",
+        "target": "108.20",
+        "growth": "2.55",
+        "difference_minus_growth": "0.01"
+      }
+    ],
+    "april_may_levels": {
+      "april": [
+        "106.53058615167726",
+        "107.8723595839928"
+      ],
+      "may": [
+        "106.33110401298683",
+        "107.8728281302339"
+      ],
+      "change_2026": "-0.19948213869043",
+      "change_2027": "0.0004685462411",
+      "growth_change": "0.19995068493153"
     }
   }
 }

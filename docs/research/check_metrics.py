@@ -1017,7 +1017,72 @@ def verify_forecast_revisions(data):
           and new-old == -10, "Separate petroleum and other liquids comparison")
 
 
+def verify_opec_editions(data):
+    from decimal import Decimal as D, ROUND_HALF_UP
+
+    q = data["opec_editions"]
+    c = q["counts"]
+    check(q["scope"] == "OPEC_MOMR_2026_world_oil_demand" and q["unit"] == "million_bbl_per_day"
+          and q["fields"] == ["2025", "2026", "2027", "2026/25", "2027/26"]
+          and c["verified_first_release_times"] == c["model_inputs_added"] == 0, "OPEC archive scope")
+    check(q["excel_decimals"] == 1 and q["comparison_decimals"] == 2, "Annex display and comparison precision")
+    months, fields = c["calendar_months"], len(q["fields"])
+    check(months == 12 and q["pdf_unchecked"] == [12] and q["web_single_read"] == [11], "Source coverage")
+    check(c["matched_pdf_fields"] == fields * (months - len(q["pdf_unchecked"])) == 55
+          and q["matched_table_11_2_fields"] == fields * (months - 1) == 55, "Different 11-month windows")
+    june = q["june"]
+    check(june["pdf"] == ["105.16", "106.13", "107.86", "0.97", "1.73"]
+          and june["web"] == ["105.16", "106.26", "107.87", "1.10", "1.61"], "June formats")
+    conflicts = [i for i, (a, b) in enumerate(zip(june["pdf"], june["web"])) if a != b]
+    check(conflicts == [1,2,3,4] and c["web_fields"] == months * fields == 60
+          and c["matched_web_fields"] == c["web_fields"] - len(conflicts) == 56, "Field agreement")
+    years = (2026, 2027)
+    adjacent = q["adjacent_growth"]
+    check(adjacent == dict(may=["1.17", "1.54"], july=["0.78", "1.94"]), "Shared May and July anchors")
+    check(c["adjacent_months"] == months - 1 and c["year_comparisons"] == (months-1) * len(years) == 22,
+          "Adjacent issues by target year")
+    withheld = []
+    for end in range(2, months + 1):
+        if 6 not in (end - 1, end):
+            continue
+        for i, year in enumerate(years):
+            a, b = [D(adjacent[m][i]) for m in ("may", "july")]
+            x, y = [D(june[k][i+3]) for k in ("pdf", "web")]
+            annex, web = (x-a, y-a) if end == 6 else (b-x, b-y)
+            withheld.append(dict(start=end-1, end=end, year=year, annex=str(annex), web=str(web),
+                                 web_minus_annex_bpd=int((web-annex)*1_000_000)))
+    check(q["withheld"] == withheld and c["withheld_year_comparisons"] == len(withheld) == 4
+          and c["year_comparisons"]-len(withheld) == 18, "Both sides of the June conflict")
+    check([r["web_minus_annex_bpd"] for r in withheld] == [130000, -120000, -130000, 120000]
+          and [100*D(withheld[0][k]) for k in ("annex", "web")] == [-20, -7], "Growth revisions by source")
+    july = [D(r["annex"]).quantize(D("0.1"), rounding=ROUND_HALF_UP) for r in withheld if r["end"] == 7]
+    check(list(map(str, july)) == q["july_table_11_2_growth_changes"] == ["-0.2", "0.2"], "July Table 11-2")
+    cases = q["rounding_exceptions"]
+    check(c["annual_checks"] == months * len(years) == 24 and c["changed_by_rounding"] == len(cases) == 5,
+          "Rounding order counts")
+    gaps = []
+    for r in cases:
+        diff = D(r["target"]) - D(r["base"]) - D(r["growth"])
+        check(diff == D(r["difference_minus_growth"]), "Rounded levels minus printed growth")
+        gaps.append((r["month"], r["year"], int(diff*100)))
+    check(gaps == [(2,2026,1), (9,2027,-1), (10,2027,1), (11,2027,1), (12,2027,1)]
+          and [cases[0][k] for k in ("target","base","growth")] == ["106.52","105.13","1.38"],
+          "Five one-unit discrepancies in ten thousand barrels per day")
+    levels = q["april_may_levels"]
+    a, b = map(D, levels["april"])
+    x, y = map(D, levels["may"])
+    check(round(b,2) == round(y,2) == D("107.87") and round(b-a,2) == D("1.34")
+          and round(y-x,2) == D(adjacent["may"][1]), "Published levels and growth")
+    check(D(levels["change_2026"]) == x-a == D("-0.19948213869043")
+          and D(levels["change_2027"]) == y-b == D("0.0004685462411")
+          and D(levels["growth_change"]) == (y-x)-(b-a) == (y-b)-(x-a)
+          and round((y-b)*1_000_000) == 469 and round((x-a)*1_000_000) == -199482
+          and round(D(levels["growth_change"])*1_000_000) == 199951, "Base-year contribution to April-May revision")
+
+
 def verify(data):
+    if "opec_editions" in data or data["edition"] == "2026-12-15 · 29":
+        verify_opec_editions(data)
     if "forecast_revisions" in data or data["edition"] == "2026-12-15 · 28":
         verify_forecast_revisions(data)
     if "cross_direction" in data or data["edition"] == "2026-12-15 · 27":
