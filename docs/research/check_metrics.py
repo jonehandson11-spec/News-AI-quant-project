@@ -684,7 +684,83 @@ def verify_decay(data):
         check(scores["full_one"]["strata"]["reuse_vote"]["contribution_pp"] < 0, "Reused voting hours")
 
 
+def verify_bundles(data):
+    q, prev, split = data["bundles"], data["mask_weight"], data["reuse_hours"]
+    check(q["scope"] == "historical_sensitivity_on_reused_sample", "Prior sample")
+    check(q["coverage"] == prev["coverage"] == split["coverage"], "Matched news coverage")
+    check((q["hours"], q["folds"], q["boot"]) == (7903, 22, 4000), "Paired design")
+    check(q["versions"] == dict(M="masked", S="static_only", D="direction_only", F="full"), "Four versions")
+    check(q["pressure"] == "equal_weight" and q["orders"] == ["MSF", "MDF"] and
+          q["order_weights"] == [0.5, 0.5], "Equal-weight design")
+    check(q["primary_base"] == "M" and q["secondary_base"] == "first_version_in_pair", "Denominators")
+    check(q["features"] == dict(
+        static=["supply_tight", "supply_ease", "demand_up", "demand_down", "risk_up", "risk_down",
+                "local_exposure", "immediate", "outlook"],
+        direction=["net_pressure", "opposing_evidence"]), "Feature membership")
+    check(set(q["inputs"]) == set(q["assets"]) == {"Brent", "WTI"}, "Asset set")
+
+    def equal(x, y, label):
+        check(isclose(x, y, rel_tol=0, abs_tol=1e-10), label)
+
+    def sensitivity(row, value, negative, days):
+        low, high = row["ci"]
+        check(low < value < high and (high < 0 if negative else low < 0 < high), "Paired interval")
+        low, high = row["leave_one_day_range"]
+        check(low <= value <= high < 0, "Omitted sessions")
+        check(row["worse_days"] == days, "Negative sessions")
+
+    for asset, scores in q["assets"].items():
+        old = prev["assets"][asset]["full_one_vs_masked_one"]
+        strata = split["assets"][asset]["groups"]
+        inp = q["inputs"][asset]
+        check(inp["empty"] == strata["empty"]["n"] and
+              inp["static_nonzero"] + inp["static_available_all_zero"] == q["coverage"]["hours"],
+              "Static availability")
+        active = sum(strata[k]["n"] for k in ("first_vote", "first_old_vote", "reuse_vote"))
+        check(active + inp["no_direction"] == q["hours"], "Directional availability")
+        check(active == inp["balanced"] + inp["pressure_nonzero"] ==
+              inp["any_direction_number_nonzero"] + inp["direction_available_both_zero"], "Directional zeros")
+        check(0 <= inp["direction_available_both_zero"] <= inp["conflict_zero"] <= active, "Conflict zeros")
+        mae, parts, steps = scores["mae"], scores["primary"], scores["secondary"]
+        check(set(mae) == set("MSDF") and min(mae.values()) > 0, "MAE versions")
+        m, s, d, f = (mae[k] for k in "MSDF")
+        equal(m, old["base_mae"], "Masked issue 21 MAE")
+        equal(f, old["mae"], "Full issue 21 MAE")
+        equal(scores["combined"], old["gain_pct"], "Prior gain")
+        equal(scores["combined"], gain(m, f), "Combined gain")
+        expected = {"static": 50 * ((m - s) + (d - f)) / m,
+                    "direction": 50 * ((m - d) + (s - f)) / m}
+        days = {"Brent": dict(static=211, direction=209, MS=210, MD=202, SF=205, DF=207),
+                "WTI": dict(static=204, direction=219, MS=203, MD=207, SF=215, DF=205)}[asset]
+        check(set(parts) == set(expected), "Two feature groups")
+        for key, row in parts.items():
+            equal(row["pp"], expected[key], "Two-order contribution")
+            sensitivity(row, row["pp"], asset == "WTI" and key == "static", days[key])
+            groups = row["strata"]
+            check(set(groups) == set(strata), "Six strata")
+            for name, g in groups.items():
+                ref = strata[name]
+                check((g["hours"], g["days"]) == (ref["n"], ref["days"]), "Matched stratum")
+            equal(fsum(v["pp"] for v in groups.values()), row["pp"], "Contribution across strata")
+        equal(fsum(v["pp"] for v in parts.values()), scores["combined"], "Additive attribution")
+        for name, ref in strata.items():
+            equal(fsum(v["strata"][name]["pp"] for v in parts.values()), ref["pp"], "Issue 22 contribution")
+        check(set(steps) == {"MS", "MD", "SF", "DF"}, "Four stepwise comparisons")
+        for edge, row in steps.items():
+            left, right = edge
+            equal(row["base_mae"], mae[left], "Step baseline")
+            equal(row["mae"], mae[right], "Step candidate")
+            equal(row["gain_pct"], gain(mae[left], mae[right]), "Step denominator")
+            sensitivity(row, row["gain_pct"], asset == "WTI" and edge in ("MS", "DF"), days[edge])
+        for route in q["orders"]:
+            first, last = steps[route[:2]], steps[route[1:]]
+            equal(first["gain_pct"] + last["gain_pct"] * last["base_mae"] / m,
+                  scores["combined"], "Common-denominator reconciliation")
+
+
 def verify(data):
+    if "bundles" in data or data["edition"] == "2026-12-15 · 24":
+        verify_bundles(data)
     if "decay" in data or data["edition"] == "2026-12-15 · 23":
         verify_decay(data)
     if "reuse_hours" in data or data["edition"] == "2026-12-15 · 22":
