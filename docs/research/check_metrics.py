@@ -568,7 +568,62 @@ def verify_mask_weight(data):
             check(hi > 0 and (lo > 0 if asset == "Brent" else lo < 0), "Flag interval")
 
 
+def verify_reuse_hours(data):
+    q, prev = data["reuse_hours"], data["mask_weight"]
+    check(q["scope"] == "partition_of_issue_21_fixed_historical_errors", "Fixed predictions")
+    check(q["coverage"] == prev["coverage"] == data["six_window"]["coverage"], "Issue 14 windows")
+    check((q["first_hours"], q["reuse_only_hours"], q["first_without_recent_arrival"]) ==
+          (1001, 2683, 65), "First appearances")
+    check(q["first_hours"] + q["reuse_only_hours"] == q["coverage"]["hours"], "Covered hours")
+    review = q["review"]
+    labels = review["categories"]
+    check((review["voted"], review["agreed"], review["controls"]) == (250, 242, 50), "Title samples")
+    check(labels == dict(supply=75, demand=7, inventories=5, outlook=76, risk=32,
+                         markets=10, other=37, disputed=8), "Reading categories")
+    check(sum(labels.values()) == review["voted"] == review["agreed"] + labels["disputed"], "Agreement")
+    check(set(q["assets"]) == {"Brent", "WTI"}, "Asset set")
+    main = ("empty", "first_vote", "first_old_vote", "first_no_vote", "reuse_vote", "reuse_no_vote")
+    sub = ("first_reported_SD", "first_disputed", "first_remaining")
+    expected = {
+        "Brent": [(4219,402), (178,138), (61,49), (762,363), (570,127), (2113,352), (65,57), (7,7), (106,92)],
+        "WTI": [(4219,402), (184,143), (64,52), (753,361), (582,129), (2101,352), (68,60), (7,7), (109,95)],
+    }
+
+    def equal(x, y, label):
+        check(isclose(x, y, rel_tol=0, abs_tol=1e-10), label)
+
+    for asset, item in q["assets"].items():
+        prior = prev["assets"][asset]["full_one_vs_masked_one"]
+        denom = prior["base_mae"] * prev["hours"]
+        groups, split = item["groups"], item["first_vote_split"]
+        check(set(groups) == set(main) and set(split) == set(sub), "Disjoint groups and nested split")
+        rows = [groups[k] for k in main] + [split[k] for k in sub]
+        check([(r["n"], r["days"]) for r in rows] == expected[asset], "Hours and distinct sessions")
+        for r in rows:
+            check(r["base"] > 0 and r["full"] > 0, "Absolute errors")
+            equal(r["base"]/r["n"], r["base_mae"], "Group baseline")
+            equal(r["full"]/r["n"], r["mae"], "Group MAE")
+            equal(100 * (r["base"] - r["full"]) / denom, r["pp"], "Common denominator")
+        for subset, ref, hours, contribution in (
+            (rows[:6], prior, prev["hours"], prior["gain_pct"]),
+            (rows[:1], prior["groups"]["without_news"], 4219, prior["groups"]["without_news"]["contribution_pp"]),
+            (rows[1:6], prior["groups"]["with_news"], 3684, prior["groups"]["with_news"]["contribution_pp"]),
+            (rows[6:], groups["first_vote"], groups["first_vote"]["n"], groups["first_vote"]["pp"]),
+        ):
+            check(sum(r["n"] for r in subset) == hours, "Paired hours")
+            equal(fsum(r["base"] for r in subset)/hours, ref["base_mae"], "Reference MAE")
+            equal(fsum(r["full"] for r in subset)/hours, ref["mae"], "Full MAE")
+            equal(fsum(r["pp"] for r in subset), contribution, "Reconciled contribution")
+        check(sum(r["n"] for r in rows[1:4]) == q["first_hours"], "First-seen hours")
+        check(sum(r["n"] for r in rows[4:6]) == q["reuse_only_hours"], "Reuse hours")
+        share = 100 * groups["reuse_vote"]["pp"] / prior["gain_pct"]
+        equal(share, item["reuse_vote_share_pct"], "Share of net additional error")
+        check(round(share, 2) == {"Brent": 68.14, "WTI": 56.68}[asset], "Reported share")
+
+
 def verify(data):
+    if "reuse_hours" in data or data["edition"] == "2026-12-15 · 22":
+        verify_reuse_hours(data)
     if "mask_weight" in data or data["edition"] == "2026-12-15 · 21":
         verify_mask_weight(data)
     if "supply_qualifiers" in data or data["edition"] == "2026-12-15 · 20":
