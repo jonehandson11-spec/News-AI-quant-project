@@ -960,7 +960,66 @@ def verify_cross_direction(data):
           "Fold support matches groups")
 
 
+def verify_forecast_revisions(data):
+    q = data["forecast_revisions"]
+    check(q["scope"] == "historical_title_audit" and q["added_to_training"] == q["new_live_hours"] == 0
+          and all(q[k] is False for k in ("first_visibility_verified", "report_backfill", "deployment")),
+          "Historical audit only")
+    labels = q["categories"]
+    check(labels == dict(up=3, down=1, held=1, direction_only=41, level_only=1, other=27, unknown=0, disputed=2)
+          and sum(labels.values()) == q["titles"] == data["reuse_hours"]["review"]["categories"]["outlook"],
+          "Issue 22 outlook titles")
+    check(q["unit"] == "10000_bbl_per_day" and q["values"] == ["prior", "current", "current_minus_prior"],
+          "Comparable daily units")
+    cases = q["cases"]
+    check(len(cases) == sum(labels[k] for k in ("up", "down", "held")) == 5, "Revision cases")
+    for direction in ("up", "down", "held"):
+        check(sum(c["revision"] == direction for c in cases) == labels[direction], "Revision directions")
+    expected = [
+        ("IEA", 2025, "2025-07", "2025-08", 70, 68, 0),
+        ("IEA", 2025, "2025-11", "2025-12", 79, 83, 2),
+        ("IEA", 2026, "2025-11", "2025-12", 77, 86, 2),
+        ("OPEC", 2026, "2025-12", "2026-01", 138, 138, 1),
+        ("IEA", 2026, "2025-08", "2025-09", 298, 333, 0)]
+    for i, (row, (agency, year, m, n, x, y, count)) in enumerate(zip(cases, expected)):
+        check((row["agency"], row["year"], row["editions"]) == (agency, year, [m, n]), "Edition pair")
+        check(row["report"] == [x, y, y-x] and row["revision"] == ("up" if y>x else "down" if y<x else "held"),
+              "Displayed report difference")
+        check(row["title"] == [x if count==2 else None, y if count else None, y-x if count==2 else None],
+              "Missing values stay missing even on a hold")
+        check((row["metric"], row["vote"]) == (("demand_growth", "demand_up") if i<4 else ("surplus", "supply_ease")),
+              "Historical votes on both oils")
+    balances = q["iea_2026_supply_minus_demand"]
+    check(balances == [[10742,10444],[10790,10457]] and [s-d for s,d in balances] == cases[-1]["report"][:2],
+          "Implied annual surplus by edition")
+    check(q["hours_per_asset"] == data["cross_direction"]["hours"] == 7903, "Same prediction clock")
+    groups = q["per_asset"]
+    for k, count, sessions, overlap in (("all",5,4,6), ("demand",4,3,6), ("surplus",1,1,0), ("comparable",2,1,6)):
+        g = groups[k]
+        check(g["articles"] == count and g["first_hours"] == g["sessions"] == sessions
+              and g["hours_with_multiple_selected"] == overlap and g["article_hours"] == 6*count
+              and g["unique_hours"] == g["first_hours"] + g["repeat_only_hours"] == 6*count-overlap,
+              "Per-oil title and hour counts")
+    check(groups["comparable"]["unique_hours"] == q["paired_hours_with_other_risk_up"] == 6,
+          "One monthly report in six shared windows")
+    a = q["archive"]
+    check(a["archives"] == 7 and a["rows"] == 4033 and a["candidates"] == 16 and a["overlap"] == 6
+          and a["candidates"] - a["overlap"] == a["additional"] == 10, "Archive screen")
+    check((a["outside_scope"], a["up"], a["mixed_years"]) == (8,1,1) and a["mixed_abstained"] is True
+          and a["accepted"] == a["up"] and (a["numeric_yes"], a["numeric_no"], a["numeric_disputed"]) == (2,7,1),
+          "Class and numeric agreement scored separately")
+    e = q["eia"]
+    check(e["year"] == 2025 and e["editions"] == ["2025-02","2025-03"] and e["same_scope"] is False
+          and e["title_crude_growth"] == [130,139,139-130], "Title scope")
+    pairs = e["report_liquids_2025_minus_2024"]
+    old, new = [a-b for a,b in pairs]
+    check(pairs == [[10414,10277],[10413,10286]] and e["report_liquids_growth"] == [old,new,new-old]
+          and new-old == -10, "Separate petroleum and other liquids comparison")
+
+
 def verify(data):
+    if "forecast_revisions" in data or data["edition"] == "2026-12-15 · 28":
+        verify_forecast_revisions(data)
     if "cross_direction" in data or data["edition"] == "2026-12-15 · 27":
         verify_cross_direction(data)
     if "eia_editions" in data or data["edition"] == "2026-12-15 · 26":

@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-15 · 27",
+  "edition": "2026-12-15 · 28",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -9875,6 +9875,231 @@
           "cross": 98
         }
       }
+    }
+  },
+  "forecast_revisions": {
+    "scope": "historical_title_audit",
+    "first_visibility_verified": false,
+    "report_backfill": false,
+    "deployment": false,
+    "added_to_training": 0,
+    "new_live_hours": 0,
+    "titles": 76,
+    "categories": {
+      "up": 3,
+      "down": 1,
+      "held": 1,
+      "direction_only": 41,
+      "level_only": 1,
+      "other": 27,
+      "unknown": 0,
+      "disputed": 2
+    },
+    "hours_per_asset": 7903,
+    "per_asset": {
+      "all": {
+        "articles": 5,
+        "article_hours": 30,
+        "unique_hours": 24,
+        "sessions": 4,
+        "first_hours": 4,
+        "repeat_only_hours": 20,
+        "hours_with_multiple_selected": 6
+      },
+      "demand": {
+        "articles": 4,
+        "article_hours": 24,
+        "unique_hours": 18,
+        "sessions": 3,
+        "first_hours": 3,
+        "repeat_only_hours": 15,
+        "hours_with_multiple_selected": 6
+      },
+      "surplus": {
+        "articles": 1,
+        "article_hours": 6,
+        "unique_hours": 6,
+        "sessions": 1,
+        "first_hours": 1,
+        "repeat_only_hours": 5,
+        "hours_with_multiple_selected": 0
+      },
+      "comparable": {
+        "articles": 2,
+        "article_hours": 12,
+        "unique_hours": 6,
+        "sessions": 1,
+        "first_hours": 1,
+        "repeat_only_hours": 5,
+        "hours_with_multiple_selected": 6
+      }
+    },
+    "paired_hours_with_other_risk_up": 6,
+    "unit": "10000_bbl_per_day",
+    "values": [
+      "prior",
+      "current",
+      "current_minus_prior"
+    ],
+    "cases": [
+      {
+        "agency": "IEA",
+        "year": 2025,
+        "metric": "demand_growth",
+        "editions": [
+          "2025-07",
+          "2025-08"
+        ],
+        "revision": "down",
+        "vote": "demand_up",
+        "title": [
+          null,
+          null,
+          null
+        ],
+        "report": [
+          70,
+          68,
+          -2
+        ]
+      },
+      {
+        "agency": "IEA",
+        "year": 2025,
+        "metric": "demand_growth",
+        "editions": [
+          "2025-11",
+          "2025-12"
+        ],
+        "revision": "up",
+        "vote": "demand_up",
+        "title": [
+          79,
+          83,
+          4
+        ],
+        "report": [
+          79,
+          83,
+          4
+        ]
+      },
+      {
+        "agency": "IEA",
+        "year": 2026,
+        "metric": "demand_growth",
+        "editions": [
+          "2025-11",
+          "2025-12"
+        ],
+        "revision": "up",
+        "vote": "demand_up",
+        "title": [
+          77,
+          86,
+          9
+        ],
+        "report": [
+          77,
+          86,
+          9
+        ]
+      },
+      {
+        "agency": "OPEC",
+        "year": 2026,
+        "metric": "demand_growth",
+        "editions": [
+          "2025-12",
+          "2026-01"
+        ],
+        "revision": "held",
+        "vote": "demand_up",
+        "title": [
+          null,
+          138,
+          null
+        ],
+        "report": [
+          138,
+          138,
+          0
+        ]
+      },
+      {
+        "agency": "IEA",
+        "year": 2026,
+        "metric": "surplus",
+        "editions": [
+          "2025-08",
+          "2025-09"
+        ],
+        "revision": "up",
+        "vote": "supply_ease",
+        "title": [
+          null,
+          null,
+          null
+        ],
+        "report": [
+          298,
+          333,
+          35
+        ]
+      }
+    ],
+    "iea_2026_supply_minus_demand": [
+      [
+        10742,
+        10444
+      ],
+      [
+        10790,
+        10457
+      ]
+    ],
+    "archive": {
+      "archives": 7,
+      "rows": 4033,
+      "candidates": 16,
+      "overlap": 6,
+      "additional": 10,
+      "accepted": 1,
+      "outside_scope": 8,
+      "up": 1,
+      "mixed_years": 1,
+      "numeric_yes": 2,
+      "numeric_no": 7,
+      "numeric_disputed": 1,
+      "mixed_abstained": true
+    },
+    "eia": {
+      "year": 2025,
+      "editions": [
+        "2025-02",
+        "2025-03"
+      ],
+      "title_crude_growth": [
+        130,
+        139,
+        9
+      ],
+      "report_liquids_2025_minus_2024": [
+        [
+          10414,
+          10277
+        ],
+        [
+          10413,
+          10286
+        ]
+      ],
+      "report_liquids_growth": [
+        137,
+        127,
+        -10
+      ],
+      "same_scope": false
     }
   }
 }
