@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-15 · 30",
+  "edition": "2026-12-15 · 31",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -12403,5 +12403,122 @@
         }
       }
     }
+  },
+  "score_review": {
+    "articles": 38,
+    "sentences": 57,
+    "checks": 62,
+    "new_stories": 0,
+    "returns_used": false,
+    "production_changed": false,
+    "scope": "Same selected first triggers as issue 18. Two model readings with reordered text. No external truth labels.",
+    "votes": {
+      "all": {
+        "checks": 62,
+        "previous": 9,
+        "broad": 28,
+        "mixed": 3,
+        "strict": 5,
+        "retained": 5,
+        "none": 22,
+        "unresolved": 1,
+        "previous_and_strict": 5
+      },
+      "risk_down": {
+        "checks": 4,
+        "previous": 0,
+        "broad": 0,
+        "mixed": 0,
+        "strict": 0,
+        "retained": 0,
+        "none": 0,
+        "unresolved": 0,
+        "previous_and_strict": 0
+      },
+      "risk_up": {
+        "checks": 19,
+        "previous": 1,
+        "broad": 8,
+        "mixed": 0,
+        "strict": 0,
+        "retained": 0,
+        "none": 8,
+        "unresolved": 0,
+        "previous_and_strict": 0
+      },
+      "supply_ease": {
+        "checks": 22,
+        "previous": 6,
+        "broad": 12,
+        "mixed": 0,
+        "strict": 4,
+        "retained": 4,
+        "none": 8,
+        "unresolved": 0,
+        "previous_and_strict": 4
+      },
+      "supply_tight": {
+        "checks": 17,
+        "previous": 2,
+        "broad": 8,
+        "mixed": 3,
+        "strict": 1,
+        "retained": 1,
+        "none": 6,
+        "unresolved": 1,
+        "previous_and_strict": 1
+      }
+    },
+    "agreement": {
+      "broad_risk": {
+        "agree": 52,
+        "cells": {
+          "both|down": 1,
+          "down|down": 6,
+          "none|none": 26,
+          "none|unclear": 1,
+          "none|up": 3,
+          "up|up": 20
+        },
+        "n": 57
+      },
+      "broad_supply": {
+        "agree": 53,
+        "cells": {
+          "both|both": 3,
+          "ease|both": 1,
+          "ease|ease": 14,
+          "none|none": 28,
+          "none|tight": 2,
+          "none|unclear": 1,
+          "tight|tight": 7,
+          "unclear|unclear": 1
+        },
+        "n": 57
+      },
+      "strict_risk": {
+        "agree": 56,
+        "cells": {
+          "down|down": 3,
+          "none|none": 50,
+          "up|none": 1,
+          "up|up": 3
+        },
+        "n": 57
+      },
+      "strict_supply": {
+        "agree": 56,
+        "cells": {
+          "ease|ease": 5,
+          "none|none": 50,
+          "none|unclear": 1,
+          "tight|tight": 1
+        },
+        "n": 57
+      }
+    },
+    "strict_unresolved": 1,
+    "broad_including_discordant": 30,
+    "single_direction_only": 25
   }
 }

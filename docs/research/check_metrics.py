@@ -1136,7 +1136,43 @@ def verify_gold_clock(data):
                   "Same forecasts on common dates")
 
 
+def verify_score_review(data):
+    q = data["score_review"]
+    prior = data["pressure_review"]["direction_review"]
+    check((q["articles"], q["sentences"], q["checks"]) == (38, 57, 62) ==
+          (prior["articles"], prior["sentences"], prior["checks"]), "Reused text population")
+    check(q["new_stories"] == 0 and not q["returns_used"] and not q["production_changed"], "Scope")
+    groups = q["votes"]
+    total = groups["all"]
+    check(set(groups) == set(prior["by_channel"]) | {"all"}, "Trigger channels")
+    for name, old in prior["by_channel"].items():
+        row = groups[name]
+        check((row["checks"], row["previous"]) == (old["checks"], old["supported"]), "Prior triggers")
+        check(row["broad"] == row["retained"] + row["none"] + row["unresolved"] <= row["checks"],
+              "Nested evidence")
+        check(row["previous_and_strict"] == row["strict"] == row["retained"] <= row["previous"],
+              "Same directions retained")
+        check(0 <= row["mixed"] <= row["broad"], "Mixed directions")
+    for key, n in total.items():
+        check(n == sum(groups[name][key] for name in prior["by_channel"]), "Direction totals")
+    check(total["previous"] == 9 and total["broad"] == 28 and total["strict"] == 5 and
+          total["none"] == 22 and total["unresolved"] == q["strict_unresolved"] == 1, "Definition split")
+    check(total["broad"] - total["mixed"] == q["single_direction_only"] == 25 and
+          q["broad_including_discordant"] == total["broad"] + 2, "Two-sided labels")
+    expected = {"broad_supply": 53, "broad_risk": 52, "strict_supply": 56, "strict_risk": 56}
+    check(set(q["agreement"]) == set(expected), "Axes")
+    for k, count in expected.items():
+        row = q["agreement"][k]
+        check(sum(row["cells"].values()) == row["n"] == q["sentences"], "Sentence totals")
+        check(sum(n for key, n in row["cells"].items() if len(set(key.split("|"))) == 1)
+              == row["agree"] == count, "Exact agreement")
+        if k.startswith("strict"):
+            check(row["cells"]["none|none"] == 50, "Shared absence")
+
+
 def verify(data):
+    if "score_review" in data or data["edition"] == "2026-12-15 · 31":
+        verify_score_review(data)
     if "gold_clock" in data or data["edition"] == "2026-12-15 · 30":
         verify_gold_clock(data)
     if "opec_editions" in data or data["edition"] == "2026-12-15 · 29":
