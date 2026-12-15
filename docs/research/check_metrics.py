@@ -891,7 +891,78 @@ def verify_eia_editions(data):
           "Nested story counts")
 
 
+def verify_cross_direction(data):
+    q, prev = data["cross_direction"], data["local_exposure"]
+    check(q["scope"] == prev["scope"] and q["deployment"] is False, "Reused historical sample only")
+    for k in ("coverage", "hours", "folds", "boot", "pressure"):
+        check(q[k] == prev[k], "Same design as issue 25")
+    check(q["window_hours"] == 6 and q["interval"] == [0.025, 0.975] and q["unit"] == "session",
+          "Six-hour features and paired sessions")
+    fields = ["n_votes", "n_signed", "eligible", "cross"]
+    check(q["added_to_F"] == {"B": fields[:3], "C": fields}, "Nested direction features")
+    check(q["primary"] == "B_to_C" and q["secondary"] == ["F_to_B", "F_to_C"] and
+          q["strata_base"] == "full_sample_B", "Conditional and joint comparisons")
+
+    def equal(x, y, label):
+        check(isclose(x, y, rel_tol=0, abs_tol=1e-10), label)
+
+    check(q["support_counts"] == "pooled_asset_hours_eligible_then_cross" and
+          len(q["support"]) == q["folds"] == 22, "Support by fold")
+    total = [0, 0]
+    for i, fold in enumerate(q["support"]):
+        year, month = divmod(i + 2, 12)
+        check(fold["month"] == f"{2025 + year}-{month + 1:02d}", "Monthly tests")
+        check(fold["train"] == total and fold["kept"] == [True, True, i > 0, i > 0],
+              "Constant indicator columns removed only in first fold")
+        eligible, cross = fold["test"]
+        check(0 <= cross <= eligible and (i != 0 or cross == eligible == 8), "Test support")
+        total = [total[0] + eligible, total[1] + cross]
+
+    expected = {"Brent": [(7671, 404), (136, 26), (96, 21)], "WTI": [(7681, 404), (124, 24), (98, 22)]}
+    check(set(q["assets"]) == set(expected), "Paired oils")
+    for asset, scores in q["assets"].items():
+        bc, fb, fc = (scores[k] for k in ("B_to_C", "F_to_B", "F_to_C"))
+        days = (193, 224, 229) if asset == "Brent" else (206, 217, 225)
+        n = q["hours"]
+        equal(fb["base_mae"], prev["assets"][asset]["primary"]["mae"], "Prior full model F")
+        equal(fb["base_mae"], fc["base_mae"], "Common F")
+        equal(fb["mae"], bc["base_mae"], "Common B")
+        equal(fc["mae"], bc["mae"], "Common C")
+        for r, worse in zip((bc, fb, fc), days):
+            check(0 < r["base_mae"] < r["mae"] and r["worse_days"] == worse, "MAE and worse sessions")
+            equal(r["denominator"], n * r["base_mae"], "Baseline total absolute error")
+            equal(r["numerator"], n * (r["base_mae"] - r["mae"]), "Difference in total error")
+            equal(r["gain_pct"], gain(r["base_mae"], r["mae"]), "Full-period improvement")
+            lo, hi = r["ci"]
+            check(lo < r["gain_pct"] < hi and (hi < 0 if r is bc else hi > 0), "Interval vs zero")
+            lo, hi = r["leave_one_day_range"]
+            check(lo <= r["gain_pct"] <= hi < 0, "Omitted sessions")
+        equal(scores["B_to_C_on_F_pp"], 100 * bc["numerator"] / fb["denominator"], "Rebase to F")
+        equal(fc["gain_pct"], fb["gain_pct"] + scores["B_to_C_on_F_pp"], "Joint gain on F")
+        groups = bc["groups"]
+        names = ("insufficient", "same", "cross")
+        check(set(groups) == set(names) and sum(g["hours"] for g in groups.values()) == n, "Partition")
+        for name, pair in zip(names, expected[asset]):
+            g = groups[name]
+            check((g["hours"], g["days"]) == pair and 0 < g["base_mae"] < g["mae"], "Group hours and MAEs")
+            equal(g["numerator"], g["hours"] * (g["base_mae"] - g["mae"]), "Group loss difference")
+            equal(g["contribution_pp"], 100 * g["numerator"] / bc["denominator"], "Full B denominator")
+        for k in ("base_mae", "mae"):
+            equal(fsum(g["hours"] * g[k] for g in groups.values()) / n, bc[k], "Grouped MAE")
+        equal(fsum(g["contribution_pp"] for g in groups.values()), bc["gain_pct"], "Grouped gain")
+        check(groups["cross"]["contribution_pp"] < bc["gain_pct"] / 2, "Over half of net deterioration")
+        active = scores["active_hours"]
+        check(active["n_votes"] == n - data["bundles"]["inputs"][asset]["no_direction"] and
+              active["n_votes"] >= active["n_signed"] >= active["eligible"] and
+              active["eligible"] == groups["same"]["hours"] + groups["cross"]["hours"] and
+              active["cross"] == groups["cross"]["hours"], "Hours with votes and nonzero scores")
+    check(total == [sum(a["active_hours"][k] for a in q["assets"].values()) for k in fields[2:]],
+          "Fold support matches groups")
+
+
 def verify(data):
+    if "cross_direction" in data or data["edition"] == "2026-12-15 · 27":
+        verify_cross_direction(data)
     if "eia_editions" in data or data["edition"] == "2026-12-15 · 26":
         verify_eia_editions(data)
     if "local_exposure" in data or data["edition"] == "2026-12-15 · 25":

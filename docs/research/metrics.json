@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-15 · 26",
+  "edition": "2026-12-15 · 27",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -9291,6 +9291,589 @@
         "reuse_only_hours": 5,
         "mixed_hours": 1,
         "days": 3
+      }
+    }
+  },
+  "cross_direction": {
+    "scope": "historical_sensitivity_on_reused_sample",
+    "deployment": false,
+    "coverage": {
+      "days": 404,
+      "hours": 3684,
+      "titles": 2882
+    },
+    "hours": 7903,
+    "folds": 22,
+    "boot": 4000,
+    "unit": "session",
+    "interval": [
+      0.025,
+      0.975
+    ],
+    "pressure": "equal_weight",
+    "window_hours": 6,
+    "added_to_F": {
+      "B": [
+        "n_votes",
+        "n_signed",
+        "eligible"
+      ],
+      "C": [
+        "n_votes",
+        "n_signed",
+        "eligible",
+        "cross"
+      ]
+    },
+    "primary": "B_to_C",
+    "secondary": [
+      "F_to_B",
+      "F_to_C"
+    ],
+    "strata_base": "full_sample_B",
+    "support_counts": "pooled_asset_hours_eligible_then_cross",
+    "support": [
+      {
+        "month": "2025-03",
+        "train": [
+          0,
+          0
+        ],
+        "test": [
+          8,
+          8
+        ],
+        "kept": [
+          true,
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "month": "2025-04",
+        "train": [
+          8,
+          8
+        ],
+        "test": [
+          2,
+          2
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2025-05",
+        "train": [
+          10,
+          10
+        ],
+        "test": [
+          0,
+          0
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2025-06",
+        "train": [
+          10,
+          10
+        ],
+        "test": [
+          12,
+          0
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2025-07",
+        "train": [
+          22,
+          10
+        ],
+        "test": [
+          0,
+          0
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2025-08",
+        "train": [
+          22,
+          10
+        ],
+        "test": [
+          12,
+          12
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2025-09",
+        "train": [
+          34,
+          22
+        ],
+        "test": [
+          8,
+          0
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2025-10",
+        "train": [
+          42,
+          22
+        ],
+        "test": [
+          0,
+          0
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2025-11",
+        "train": [
+          42,
+          22
+        ],
+        "test": [
+          14,
+          12
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2025-12",
+        "train": [
+          56,
+          34
+        ],
+        "test": [
+          20,
+          8
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-01",
+        "train": [
+          76,
+          42
+        ],
+        "test": [
+          46,
+          24
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-02",
+        "train": [
+          122,
+          66
+        ],
+        "test": [
+          22,
+          0
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-03",
+        "train": [
+          144,
+          66
+        ],
+        "test": [
+          46,
+          2
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-04",
+        "train": [
+          190,
+          68
+        ],
+        "test": [
+          84,
+          36
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-05",
+        "train": [
+          274,
+          104
+        ],
+        "test": [
+          32,
+          12
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-06",
+        "train": [
+          306,
+          116
+        ],
+        "test": [
+          30,
+          18
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-07",
+        "train": [
+          336,
+          134
+        ],
+        "test": [
+          20,
+          0
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-08",
+        "train": [
+          356,
+          134
+        ],
+        "test": [
+          12,
+          0
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-09",
+        "train": [
+          368,
+          134
+        ],
+        "test": [
+          28,
+          24
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-10",
+        "train": [
+          396,
+          158
+        ],
+        "test": [
+          28,
+          18
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-11",
+        "train": [
+          424,
+          176
+        ],
+        "test": [
+          24,
+          12
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "month": "2026-12",
+        "train": [
+          448,
+          188
+        ],
+        "test": [
+          6,
+          6
+        ],
+        "kept": [
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "assets": {
+      "Brent": {
+        "B_to_C": {
+          "base_mae": 0.44177033352855444,
+          "ci": [
+            -0.08070781076671006,
+            -0.009510441257042819
+          ],
+          "denominator": 3491.3109458761655,
+          "gain_pct": -0.04357104126120337,
+          "groups": {
+            "cross": {
+              "contribution_pp": -0.027788476759205816,
+              "days": 21,
+              "hours": 96,
+              "numerator": -0.970182130786407,
+              "base_mae": 0.6316509138047618,
+              "mae": 0.6417569776671201
+            },
+            "insufficient": {
+              "contribution_pp": -0.0033275330642579563,
+              "days": 404,
+              "hours": 7671,
+              "numerator": -0.1161745261000866,
+              "base_mae": 0.43619000636636845,
+              "mae": 0.4362051510054117
+            },
+            "same": {
+              "contribution_pp": -0.012455031437736843,
+              "days": 26,
+              "hours": 136,
+              "numerator": -0.4348438758980239,
+              "base_mae": 0.6224920537830546,
+              "mae": 0.6256894352234812
+            }
+          },
+          "leave_one_day_range": [
+            -0.04801711524277176,
+            -0.03388758519083595
+          ],
+          "mae": 0.44196281746285593,
+          "numerator": -1.5212005327845175,
+          "worse_days": 193
+        },
+        "F_to_B": {
+          "base_mae": 0.4417275666186601,
+          "ci": [
+            -0.05972882725556522,
+            0.04496876968450984
+          ],
+          "denominator": 3490.97295898727,
+          "gain_pct": -0.009681738955458208,
+          "leave_one_day_range": [
+            -0.023598206004867884,
+            -0.004032636382694882
+          ],
+          "mae": 0.44177033352855444,
+          "numerator": -0.33798688889536666,
+          "worse_days": 224
+        },
+        "F_to_C": {
+          "base_mae": 0.4417275666186601,
+          "ci": [
+            -0.1153365962931452,
+            0.005308150721268676
+          ],
+          "denominator": 3490.97295898727,
+          "gain_pct": -0.05325699865115219,
+          "leave_one_day_range": [
+            -0.06275126635832369,
+            -0.03812679820067911
+          ],
+          "mae": 0.44196281746285593,
+          "numerator": -1.8591874216798843,
+          "worse_days": 229
+        },
+        "B_to_C_on_F_pp": -0.043575259695675314,
+        "active_hours": {
+          "n_votes": 809,
+          "n_signed": 768,
+          "eligible": 232,
+          "cross": 96
+        }
+      },
+      "WTI": {
+        "B_to_C": {
+          "base_mae": 0.40594351251641536,
+          "ci": [
+            -0.052877395053141305,
+            -0.000904648275871365
+          ],
+          "denominator": 3208.171579417231,
+          "gain_pct": -0.024887238826409863,
+          "groups": {
+            "cross": {
+              "contribution_pp": -0.013435488202207246,
+              "days": 22,
+              "hours": 98,
+              "numerator": -0.43103351405916795,
+              "base_mae": 0.623348950234187,
+              "mae": 0.6277472513980561
+            },
+            "insufficient": {
+              "contribution_pp": -0.004395015763852703,
+              "days": 404,
+              "hours": 7681,
+              "numerator": -0.14099964664682954,
+              "base_mae": 0.4002295949429214,
+              "mae": 0.4002479518816854
+            },
+            "same": {
+              "contribution_pp": -0.007056734860345015,
+              "days": 24,
+              "hours": 124,
+              "numerator": -0.226392162224417,
+              "base_mae": 0.5880634156266282,
+              "mae": 0.5898891588703734
+            }
+          },
+          "leave_one_day_range": [
+            -0.027342662179550167,
+            -0.017714843232663306
+          ],
+          "mae": 0.40604454064787565,
+          "numerator": -0.7984253229304145,
+          "worse_days": 206
+        },
+        "F_to_B": {
+          "base_mae": 0.40586934772957106,
+          "ci": [
+            -0.05633004543300183,
+            0.01857925164888932
+          ],
+          "denominator": 3207.5854551068,
+          "gain_pct": -0.018273069217755733,
+          "leave_one_day_range": [
+            -0.024410973855850355,
+            -0.009416046337404262
+          ],
+          "mae": 0.40594351251641536,
+          "numerator": -0.5861243104307156,
+          "worse_days": 217
+        },
+        "F_to_C": {
+          "base_mae": 0.40586934772957106,
+          "ci": [
+            -0.09191908098086725,
+            0.0044904624990095635
+          ],
+          "denominator": 3207.5854551068,
+          "gain_pct": -0.0431648557065456,
+          "leave_one_day_range": [
+            -0.051275742243487264,
+            -0.033778958121367435
+          ],
+          "mae": 0.40604454064787565,
+          "numerator": -1.38454963336113,
+          "worse_days": 225
+        },
+        "B_to_C_on_F_pp": -0.02489178648878281,
+        "active_hours": {
+          "n_votes": 830,
+          "n_signed": 786,
+          "eligible": 222,
+          "cross": 98
+        }
       }
     }
   }
