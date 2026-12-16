@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-15 · 33",
+  "edition": "2026-12-16 · 34",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -12844,5 +12844,362 @@
       "to_zero": 1
     },
     "limits": "Three countries chosen after reading recent news. No accuracy or trading inference. First-release timestamps unverified."
+  },
+  "company_automation": {
+    "through": "2026-12-15",
+    "historical_only": true,
+    "positions_used_for_fit": false,
+    "news_used_for_fit": false,
+    "position_measure": "NYMEX combined. Spearman correlation with same-week daily equal-weight mean absolute hourly open-close returns.",
+    "weekly": {
+      "Brent": {
+        "code": "06765T",
+        "n": 94,
+        "start": "2024-12-10",
+        "end": "2026-12-08",
+        "exclude_roll_day": {
+          "n": 94,
+          "abs_net_share_rho": 0.12521041794603185,
+          "oi_change_rho": -0.0552035545280497
+        },
+        "exclude_roll_week": {
+          "n": 77,
+          "abs_net_share_rho": 0.1409905883590094,
+          "oi_change_rho": -0.08609811241390189
+        }
+      },
+      "WTI": {
+        "code": "067651",
+        "n": 94,
+        "start": "2024-12-10",
+        "end": "2026-12-08",
+        "exclude_roll_day": {
+          "n": 94,
+          "abs_net_share_rho": 0.20719575190550157,
+          "oi_change_rho": 0.010916446916880396
+        },
+        "exclude_roll_week": {
+          "n": 75,
+          "abs_net_share_rho": 0.13982930298719773,
+          "oi_change_rho": 0.039231863442389756
+        }
+      }
+    },
+    "volume_target": "Absolute hourly open-close return. MAE difference in percentage points, paired day bootstrap.",
+    "volume": {
+      "Brent": {
+        "test_n": 8057,
+        "test_days": 407,
+        "test_months": 21,
+        "first_test_utc": "2025-04-02T00:00:00Z",
+        "last_test_utc": "2026-12-15T21:00:00Z",
+        "base_mae_pp": 0.31524150466893325,
+        "volume_mae_pp": 0.3144348386623228,
+        "gain_pp": 0.0008066660066094703,
+        "gain_pct": 0.2558882617495484,
+        "ci95_pp": [
+          0.00014172706614556864,
+          0.001504217773899285
+        ]
+      },
+      "WTI": {
+        "test_n": 8077,
+        "test_days": 408,
+        "test_months": 21,
+        "first_test_utc": "2025-04-01T01:00:00Z",
+        "last_test_utc": "2026-12-15T21:00:00Z",
+        "base_mae_pp": 0.2780413427307711,
+        "volume_mae_pp": 0.2781294326523481,
+        "gain_pp": -8.808992157675493e-05,
+        "gain_pct": -0.03168231051966508,
+        "ci95_pp": [
+          -0.00040485448640942224,
+          0.00025479449624069857
+        ]
+      }
+    },
+    "matched_target": "Hourly open-close return. Divide each error by its prior training standard deviation before averaging.",
+    "matched": {
+      "common_n": 73,
+      "common_days": 19,
+      "first_train_days": 7,
+      "first_train_n": 28,
+      "test_n": 45,
+      "test_days": 12,
+      "first_test_utc": "2026-11-27T16:30:00Z",
+      "last_test_utc": "2026-12-15T19:30:00Z",
+      "assets": {
+        "BZ=F": {
+          "mae_pp": 0.38960341473511456,
+          "zero_mae_pp": 0.3598084544445192,
+          "nmae": 0.718464866720367,
+          "gain_pct": -8.280783823324423
+        },
+        "CL=F": {
+          "mae_pp": 0.330481744878547,
+          "zero_mae_pp": 0.3325773665760516,
+          "nmae": 0.6095236530240727,
+          "gain_pct": 0.6301155484750631
+        },
+        "BP": {
+          "mae_pp": 0.19314576225776936,
+          "zero_mae_pp": 0.20047137434528126,
+          "nmae": 0.7616344889002963,
+          "gain_pct": 3.654193578228604
+        },
+        "COP": {
+          "mae_pp": 0.28246342389478973,
+          "zero_mae_pp": 0.29082810553112537,
+          "nmae": 0.8348816805986989,
+          "gain_pct": 2.876159998724892
+        },
+        "CVX": {
+          "mae_pp": 0.2399127637736641,
+          "zero_mae_pp": 0.22803434615345514,
+          "nmae": 0.9141624653205469,
+          "gain_pct": -5.209047593302207
+        },
+        "DHT": {
+          "mae_pp": 0.5716643620118226,
+          "zero_mae_pp": 0.569119751797242,
+          "nmae": 0.8154652176258644,
+          "gain_pct": -0.447113319568504
+        },
+        "EOG": {
+          "mae_pp": 0.28851483338698336,
+          "zero_mae_pp": 0.27748480601815834,
+          "nmae": 0.8928275131036677,
+          "gain_pct": -3.9750022810630004
+        },
+        "EQNR": {
+          "mae_pp": 0.23414725757838112,
+          "zero_mae_pp": 0.22266212722878367,
+          "nmae": 0.7739123348015184,
+          "gain_pct": -5.158097828552832
+        },
+        "HAL": {
+          "mae_pp": 0.39802768713556447,
+          "zero_mae_pp": 0.3910372928494299,
+          "nmae": 0.7885610916634295,
+          "gain_pct": -1.7876541224998377
+        },
+        "KMI": {
+          "mae_pp": 0.27203041161845676,
+          "zero_mae_pp": 0.27314035853297075,
+          "nmae": 0.7389662341440046,
+          "gain_pct": 0.4063650353523296
+        },
+        "MPC": {
+          "mae_pp": 0.3394686040209457,
+          "zero_mae_pp": 0.341404901635221,
+          "nmae": 0.5739243436129127,
+          "gain_pct": 0.5671557745659417
+        },
+        "OXY": {
+          "mae_pp": 0.2656620324635776,
+          "zero_mae_pp": 0.2617932308667541,
+          "nmae": 0.8164240521955046,
+          "gain_pct": -1.4778081098638651
+        },
+        "PAA": {
+          "mae_pp": 0.2556553510226619,
+          "zero_mae_pp": 0.2448304945827442,
+          "nmae": 1.066530613940267,
+          "gain_pct": -4.421367713350466
+        },
+        "PSX": {
+          "mae_pp": 0.35544942535857765,
+          "zero_mae_pp": 0.38442851726535215,
+          "nmae": 0.7502140853655999,
+          "gain_pct": 7.538226381569824
+        },
+        "SHEL": {
+          "mae_pp": 0.16820201824360376,
+          "zero_mae_pp": 0.1714789948710339,
+          "nmae": 0.7715163948963208,
+          "gain_pct": 1.91100760177344
+        },
+        "SLB": {
+          "mae_pp": 0.394009241790818,
+          "zero_mae_pp": 0.3706596501285055,
+          "nmae": 0.7328246836305051,
+          "gain_pct": -6.299469514477041
+        },
+        "STNG": {
+          "mae_pp": 0.3534794774282266,
+          "zero_mae_pp": 0.35375252394518825,
+          "nmae": 0.6527177395150989,
+          "gain_pct": 0.07718574384050214
+        },
+        "TTE": {
+          "mae_pp": 0.19486140517596665,
+          "zero_mae_pp": 0.17659121096185493,
+          "nmae": 0.8590823104448652,
+          "gain_pct": -10.346038239727706
+        },
+        "VLO": {
+          "mae_pp": 0.39454582824791895,
+          "zero_mae_pp": 0.39034869306857545,
+          "nmae": 0.7058071207349865,
+          "gain_pct": -1.0752271632701982
+        },
+        "XOM": {
+          "mae_pp": 0.22986834873216996,
+          "zero_mae_pp": 0.22836622696924713,
+          "nmae": 0.9304474996400156,
+          "gain_pct": -0.6577687878186689
+        }
+      },
+      "lower_mae_both": 11,
+      "lower_nmae_both": 1,
+      "higher_gain_both": 4
+    },
+    "stock_hours": 34461,
+    "stock_crude_vs_base": {
+      "XOM": {
+        "n": 1580,
+        "baseline_mae": 0.27603005739660913,
+        "candidate_mae": 0.27716452497696975,
+        "gain_pct": -0.41099421963695093
+      },
+      "SHEL": {
+        "n": 1580,
+        "baseline_mae": 0.22190207325951744,
+        "candidate_mae": 0.22305156907776977,
+        "gain_pct": -0.5180194134139393
+      },
+      "EOG": {
+        "n": 1580,
+        "baseline_mae": 0.32436856546448944,
+        "candidate_mae": 0.32698363888649545,
+        "gain_pct": -0.8062043306389155
+      },
+      "PAA": {
+        "n": 1580,
+        "baseline_mae": 0.2951934244536306,
+        "candidate_mae": 0.2948039206391359,
+        "gain_pct": 0.1319486757591637
+      },
+      "DHT": {
+        "n": 1580,
+        "baseline_mae": 0.42892797806077565,
+        "candidate_mae": 0.4302260996599516,
+        "gain_pct": -0.3026432561114012
+      },
+      "STNG": {
+        "n": 1580,
+        "baseline_mae": 0.46717146386506736,
+        "candidate_mae": 0.4683771359632784,
+        "gain_pct": -0.25807914041584556
+      },
+      "VLO": {
+        "n": 1580,
+        "baseline_mae": 0.42374847358347983,
+        "candidate_mae": 0.42546078326910897,
+        "gain_pct": -0.40408633714918984
+      },
+      "MPC": {
+        "n": 1580,
+        "baseline_mae": 0.39893542210187677,
+        "candidate_mae": 0.3998030584461621,
+        "gain_pct": -0.21748791814826252
+      },
+      "SLB": {
+        "n": 1580,
+        "baseline_mae": 0.37579552012922335,
+        "candidate_mae": 0.3771261237712368,
+        "gain_pct": -0.35407650457246476
+      },
+      "CVX": {
+        "n": 1578,
+        "baseline_mae": 0.2588062101538004,
+        "candidate_mae": 0.2590281096722301,
+        "gain_pct": -0.08573964214300123
+      },
+      "COP": {
+        "n": 1578,
+        "baseline_mae": 0.3241107787777299,
+        "candidate_mae": 0.32613681785826937,
+        "gain_pct": -0.6251069736649795
+      },
+      "OXY": {
+        "n": 1577,
+        "baseline_mae": 0.3566955573055669,
+        "candidate_mae": 0.3584583185075,
+        "gain_pct": -0.49419208224761313
+      },
+      "PSX": {
+        "n": 1578,
+        "baseline_mae": 0.38109207605457146,
+        "candidate_mae": 0.38341986774507325,
+        "gain_pct": -0.6108213307926214
+      },
+      "KMI": {
+        "n": 1578,
+        "baseline_mae": 0.29181781430375864,
+        "candidate_mae": 0.2946379968134136,
+        "gain_pct": -0.9664188995396339
+      },
+      "HAL": {
+        "n": 1578,
+        "baseline_mae": 0.40332347252020073,
+        "candidate_mae": 0.405547985569202,
+        "gain_pct": -0.5515456452611645
+      },
+      "EQNR": {
+        "n": 1578,
+        "baseline_mae": 0.31220232982181834,
+        "candidate_mae": 0.31432831214261703,
+        "gain_pct": -0.6809629902544412
+      },
+      "TTE": {
+        "n": 1578,
+        "baseline_mae": 0.24011522534303686,
+        "candidate_mae": 0.24096943312214533,
+        "gain_pct": -0.3557491108229893
+      },
+      "BP": {
+        "n": 1578,
+        "baseline_mae": 0.2765206322156127,
+        "candidate_mae": 0.27773313484471573,
+        "gain_pct": -0.438485410433187
+      },
+      "CNQ.TO": {
+        "n": 1552,
+        "baseline_mae": 0.31915685323332876,
+        "candidate_mae": 0.3204435145171301,
+        "gain_pct": -0.4031438682160049
+      },
+      "ATD.TO": {
+        "n": 1552,
+        "baseline_mae": 0.26123977100864215,
+        "candidate_mae": 0.26284528908746546,
+        "gain_pct": -0.6145764378158836
+      },
+      "0883.HK": {
+        "n": 680,
+        "baseline_mae": 0.34106260552203144,
+        "candidate_mae": 0.3429351691018696,
+        "gain_pct": -0.549038079672215
+      },
+      "0386.HK": {
+        "n": 680,
+        "baseline_mae": 0.27864496460170285,
+        "candidate_mae": 0.2791801646983991,
+        "gain_pct": -0.19207240922558544
+      },
+      "0857.HK": {
+        "n": 680,
+        "baseline_mae": 0.3401593222160792,
+        "candidate_mae": 0.3412188424909633,
+        "gain_pct": -0.31147765346588585
+      },
+      "2222.SR": {
+        "n": 896,
+        "baseline_mae": 0.16848368018081541,
+        "candidate_mae": 0.17135765514433107,
+        "gain_pct": -1.7057883353635894
+      }
+    }
   }
 }

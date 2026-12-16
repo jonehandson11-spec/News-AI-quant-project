@@ -1224,7 +1224,50 @@ def verify_supply_editions(data):
         check(sum(stats[k][field] for k in ("OPEC", "IEA")) == q["cross_issue"][label] == target, "Adjacent editions")
 
 
+def verify_company_automation(data):
+    q = data["company_automation"]
+    check(q["through"] == "2026-12-15" and q["historical_only"] is True, "Replay dates")
+    check(q["positions_used_for_fit"] is False and q["news_used_for_fit"] is False, "Predictors")
+    for oil, code, weeks, net, oi, net_ex, n, pct, interval in [
+            ("Brent", "06765T", 77, 0.125, -0.055, 0.141, 8057, 0.256, [0.000142, 0.001504]),
+            ("WTI", "067651", 75, 0.207, 0.011, 0.140, 8077, -0.032, [-0.000405, 0.000255])]:
+        w = q["weekly"][oil]
+        check((w["code"], w["start"], w["end"]) == (code, "2024-12-10", "2026-12-08"), "Report coverage")
+        main, ex = w["exclude_roll_day"], w["exclude_roll_week"]
+        check(w["n"] == main["n"] == 94 and ex["n"] == weeks, "Matched weeks")
+        check((round(main["abs_net_share_rho"], 3), round(main["oi_change_rho"], 3),
+               round(ex["abs_net_share_rho"], 3)) == (net, oi, net_ex), "Weekly correlations")
+        v = q["volume"][oil]
+        check(v["test_n"] == n and v["test_months"] == 21 and v["last_test_utc"][:10] == q["through"], "Volume sample")
+        base, candidate = v["base_mae_pp"], v["volume_mae_pp"]
+        check(isclose(base - candidate, v["gain_pp"]) and isclose(gain(base, candidate), v["gain_pct"]), "Volume MAE")
+        check(round(v["gain_pct"], 3) == pct and [round(x, 6) for x in v["ci95_pp"]] == interval, "Paired days")
+    m = q["matched"]
+    check(m["common_n"] == m["first_train_n"] + m["test_n"] == 73 and m["test_n"] == 45, "Common hours")
+    check(m["common_days"] == m["first_train_days"] + m["test_days"] == 19 and m["test_days"] == 12, "Common days")
+    check((m["first_test_utc"][:10], m["last_test_utc"][:10]) == ("2026-11-27", q["through"]), "Common window")
+    a = m["assets"]
+    oils = ("BZ=F", "CL=F")
+    stocks = set(a).difference(oils)
+    panel = q["stock_crude_vs_base"]
+    check(len(panel) == 24 and len(stocks) == 18 and stocks <= set(panel), "Company universe")
+    check(sum(v["n"] for v in panel.values()) == q["stock_hours"] == 34461, "Company hours")
+    for v in panel.values():
+        verify_mae(v)
+    check([k for k, v in panel.items() if v["gain_pct"] > 0] == ["PAA"] and round(panel["PAA"]["gain_pct"], 3) == 0.132, "Crude driver")
+    for v in a.values():
+        check(isclose(gain(v["zero_mae_pp"], v["mae_pp"]), v["gain_pct"]), "Zero baseline")
+    check([round(a[o]["mae_pp"], 4) for o in oils] == [0.3896, 0.3305], "MAE benchmarks")
+    lower = lambda key: {s for s in stocks if all(a[s][key] < a[o][key] for o in oils)}
+    check(len(lower("mae_pp")) == m["lower_mae_both"] == 11, "Absolute error")
+    check(lower("nmae") == {"MPC"} and m["lower_nmae_both"] == 1, "Scaled error")
+    check(sum(all(a[s]["gain_pct"] > a[o]["gain_pct"] for o in oils) for s in stocks)
+          == m["higher_gain_both"] == 4, "Improvement over zero")
+
+
 def verify(data):
+    if "company_automation" in data or data["edition"] == "2026-12-16 · 34":
+        verify_company_automation(data)
     if "supply_editions" in data or data["edition"] == "2026-12-15 · 33":
         verify_supply_editions(data)
     if "fixed_session" in data or data["edition"] == "2026-12-15 · 32":
