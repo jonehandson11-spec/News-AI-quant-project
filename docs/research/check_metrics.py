@@ -1265,7 +1265,45 @@ def verify_company_automation(data):
           == m["higher_gain_both"] == 4, "Improvement over zero")
 
 
+def verify_rss_increment(data):
+    from datetime import datetime, timedelta
+
+    q = data["rss_increment"]
+    check(q["replay_only"] is True, "RSS scope")
+    fields = ("retained", "matched_titles", "paired_hours", "sessions", "active", "settled_forward")
+    for group, target in [("before", (51, 24, 20, 1, 0, 23)), ("after", (77, 50, 39, 2, 1, 23))]:
+        check(tuple(q[group][k] for k in fields) == target, "RSS sample")
+    check(q["before"]["paired_hours"] == q["shared_hours"] and
+          q["shared_hours"] + q["added_hours"] == q["after"]["paired_hours"], "Nested hours")
+    check((q["changed_hours"], q["added_active"], q["window_titles"]) == (1, 0, [4, 5]), "Only one revised window")
+    times = q["clock_utc"]
+    keys = ("published", "upstream_first_seen", "replay_available", "cutoff", "target", "local_fetch")
+    check([times[k] for k in keys] == ["2026-12-14T15:06:52Z", "2026-12-14T20:11:19Z",
+           "2026-12-14T20:26:19Z", "2026-12-14T20:45:00Z", "2026-12-14T21:00:00Z",
+           "2026-12-16T09:56:16Z"], "RSS timing")
+    pub, seen, available, cut, start, fetched = [datetime.fromisoformat(times[k].replace("Z", "+00:00")) for k in keys]
+    check(available - seen == start - cut == timedelta(minutes=15), "RSS delays")
+    check(cut - timedelta(hours=6) < pub <= seen < available <= cut < start < fetched, "RSS retrospective match")
+    for oil, base, candidate, pct in [("Brent", 0.349294, 0.347289, 0.574), ("WTI", 0.291829, 0.290684, 0.392)]:
+        rows = q["results"][oil]
+        all_hours = rows["all_hours"]
+        for key, n in [("previous", 20), ("repeated", 20), ("added", 19), ("all_hours", 39), ("without_active", 38)]:
+            v = rows[key]
+            check(v["n"] == n and min(v["baseline_mae"], v["candidate_mae"]) > 0, "RSS denominator")
+            verify_mae(v)
+            if key in ("previous", "added", "without_active"):
+                check(v["baseline_mae"] == v["candidate_mae"] and v["gain_pct"] == 0, "RSS unchanged predictions")
+        check(rows["previous"]["baseline_mae"] == rows["repeated"]["baseline_mae"], "Shared control")
+        for metric in ("baseline_mae", "candidate_mae"):
+            total = fsum(rows[key][metric] * rows[key]["n"] for key in ("repeated", "added"))
+            check(isclose(total, all_hours[metric] * all_hours["n"]), "Weighted RSS MAE")
+        check((round(all_hours["baseline_mae"], 6), round(all_hours["candidate_mae"], 6),
+               round(all_hours["gain_pct"], 3)) == (base, candidate, pct), "RSS gate gain")
+
+
 def verify(data):
+    if "rss_increment" in data or data["edition"] == "2026-12-16 · 35":
+        verify_rss_increment(data)
     if "company_automation" in data or data["edition"] == "2026-12-16 · 34":
         verify_company_automation(data)
     if "supply_editions" in data or data["edition"] == "2026-12-15 · 33":

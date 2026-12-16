@@ -1,5 +1,5 @@
 {
-  "edition": "2026-12-16 · 34",
+  "edition": "2026-12-16 · 35",
   "through": "2026-12-11",
   "units": {
     "mae": "return percentage points",
@@ -13199,6 +13199,108 @@
         "baseline_mae": 0.16848368018081541,
         "candidate_mae": 0.17135765514433107,
         "gain_pct": -1.7057883353635894
+      }
+    }
+  },
+  "rss_increment": {
+    "replay_only": true,
+    "before": {
+      "retained": 51,
+      "matched_titles": 24,
+      "paired_hours": 20,
+      "sessions": 1,
+      "active": 0,
+      "settled_forward": 23
+    },
+    "after": {
+      "retained": 77,
+      "matched_titles": 50,
+      "paired_hours": 39,
+      "sessions": 2,
+      "active": 1,
+      "settled_forward": 23
+    },
+    "shared_hours": 20,
+    "changed_hours": 1,
+    "added_hours": 19,
+    "added_active": 0,
+    "window_titles": [
+      4,
+      5
+    ],
+    "clock_utc": {
+      "published": "2026-12-14T15:06:52Z",
+      "upstream_first_seen": "2026-12-14T20:11:19Z",
+      "replay_available": "2026-12-14T20:26:19Z",
+      "cutoff": "2026-12-14T20:45:00Z",
+      "target": "2026-12-14T21:00:00Z",
+      "local_fetch": "2026-12-16T09:56:16Z"
+    },
+    "method": "GVS v3 directional gate vs market. Upstream first observation plus 15 minutes. RSS-matched pairs only.",
+    "results": {
+      "Brent": {
+        "previous": {
+          "n": 20,
+          "baseline_mae": 0.33990715037754793,
+          "candidate_mae": 0.33990715037754793,
+          "gain_pct": 0.0
+        },
+        "repeated": {
+          "n": 20,
+          "baseline_mae": 0.33990715037754793,
+          "candidate_mae": 0.33599700225846346,
+          "gain_pct": 1.1503577123168185
+        },
+        "added": {
+          "n": 19,
+          "baseline_mae": 0.3591753595522918,
+          "candidate_mae": 0.3591753595522918,
+          "gain_pct": 0.0
+        },
+        "all_hours": {
+          "n": 39,
+          "baseline_mae": 0.3492942266421667,
+          "candidate_mae": 0.34728902247853366,
+          "gain_pct": 0.5740730910182679
+        },
+        "without_active": {
+          "n": 38,
+          "baseline_mae": 0.3544027715951245,
+          "candidate_mae": 0.3544027715951245,
+          "gain_pct": 0.0
+        }
+      },
+      "WTI": {
+        "previous": {
+          "n": 20,
+          "baseline_mae": 0.2708261041741879,
+          "candidate_mae": 0.2708261041741879,
+          "gain_pct": 0.0
+        },
+        "repeated": {
+          "n": 20,
+          "baseline_mae": 0.2708261041741879,
+          "candidate_mae": 0.26859266200811094,
+          "gain_pct": 0.8246775815378804
+        },
+        "added": {
+          "n": 19,
+          "baseline_mae": 0.31393785791746603,
+          "candidate_mae": 0.31393785791746603,
+          "gain_pct": 0.0
+        },
+        "all_hours": {
+          "n": 39,
+          "baseline_mae": 0.2918292662542465,
+          "candidate_mae": 0.29068391129728394,
+          "gain_pct": 0.3924743298243105
+        },
+        "without_active": {
+          "n": 38,
+          "baseline_mae": 0.295014674674036,
+          "candidate_mae": 0.295014674674036,
+          "gain_pct": 0.0
+        }
       }
     }
   }
