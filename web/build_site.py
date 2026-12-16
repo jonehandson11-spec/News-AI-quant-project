@@ -1,9 +1,10 @@
-"""Build the GitHub Pages redirect to the hosted price query service."""
+"""Build the price redirect and the public training monitor for GitHub Pages."""
 
 import argparse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MONITOR_FILES = ("index.html", "app.mjs", "style.css", "snapshot.json")
 PRICE_QUERY_URL = "https://news-price-query-en.onrender.com/"
 REDIRECT_PAGE = f"""<!doctype html>
 <html lang="en">
@@ -27,14 +28,26 @@ REDIRECT_PAGE = f"""<!doctype html>
 def build(output: Path) -> Path:
     output.mkdir(parents=True, exist_ok=True)
     page = output / "index.html"
-    entries = tuple(output.iterdir())
+    assets = ROOT / "web" / "monitor"
+    folder = output / "monitor"
+    contents = {page: REDIRECT_PAGE.encode("utf-8")}
+    for name in MONITOR_FILES:
+        source = assets / name
+        if source.is_symlink() or not source.is_file():
+            raise ValueError(f"Missing regular file: {name}")
+        contents[folder / name] = source.read_bytes()
+    entries = set(output.iterdir())
     if entries:
-        if (entries == (page,) and not page.is_symlink() and page.is_file()
-                and page.read_text(encoding="utf-8", errors="replace") == REDIRECT_PAGE):
+        if (entries == {page, folder} and not folder.is_symlink() and folder.is_dir()
+                and set(folder.iterdir()) == set(contents) - {page}
+                and all(not p.is_symlink() and p.is_file() and p.read_bytes() == body
+                        for p, body in contents.items())):
             return page
         raise ValueError("Use a new or empty output directory to avoid publishing stale files.")
-    with page.open("x", encoding="utf-8") as handle:
-        handle.write(REDIRECT_PAGE)
+    folder.mkdir()
+    for p, body in contents.items():
+        with p.open("xb") as handle:
+            handle.write(body)
     return page
 
 

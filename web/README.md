@@ -42,7 +42,7 @@ Brent 页面还显示成品油行业篮子，成分为 RBOB 汽油 `RB=F` 和纽
 
 API 只供同源本机页面使用；不要公开部署。如需团队共享，须先获 Ek 批准并加访问控制。
 
-旧 GitHub Pages 地址通过 `build_site.py` 生成跳转，统一指向 [团队行情站](https://news-price-query-en.onrender.com/)。旧版 CSV 页面保存在 [Git 历史](https://github.com/jonehandson11-spec/News-AI-quant-project/tree/3be6990b84e7d348a43a78737f1366dfdb6b42d8/web/static)。
+GitHub Pages 首页通过 `build_site.py` 跳转到[团队行情站](https://news-price-query-en.onrender.com/)。独立的 [Oil model monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/) 展示两油的训练和前向误差，详见[统计口径](monitor/README.md)。旧版 CSV 页面保存在 [Git 历史](https://github.com/jonehandson11-spec/News-AI-quant-project/tree/3be6990b84e7d348a43a78737f1366dfdb6b42d8/web/static)。
 
 ## 访问码（可选，仅本地或隧道）
 

@@ -1,5 +1,7 @@
 # 时政新闻与行情研究
 
+**[打开 Brent / WTI 训练与预测监控](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/)** · [备用入口](https://news-price-query-en.onrender.com/monitor/) · [统计口径与更新方式](web/monitor/README.md)
+
 **[查看研究进度与样本外结果](docs/research-progress.md)** · [汇总数据](docs/research/metrics.json) · [复核脚本](docs/research/check_metrics.py)
 
 [打开团队行情查询](https://news-price-query-en.onrender.com/) · [下载新闻 SQLite](data/news.sqlite3) · [下载新闻 CSV](data/news.csv)
@@ -13,7 +15,7 @@
 - **GVS Market State and Quality** 显示日频行情指标、缺失原因和质量字段，支持导出 CSV。Q01 可接逐因子证据评级，Q02 采用约定的采集范围。缺数据时留空。M04 依赖买卖报价或盘口。
 - **数据接入**使用 `GET /api/assets`、`GET /api/price` 和 `GET /api/bars`。`/api/price` 加 `market_state=1` 可取得 GVS 与质量字段。 [参数与接入格式](web/README.md) · [石油资产表](news_price_query/data/research_assets.csv)
 
-[网页源码](web/index.html)由 Python 服务运行。团队入口使用 Render，部署配置跟随 `main`。旧 GitHub Pages 地址统一导向团队行情站。
+[网页源码](web/index.html)由 Python 服务运行。团队入口使用 Render，部署配置跟随 `main`。GitHub Pages 首页导向团队行情站，`/monitor/` 单独展示模型误差。
 
 <details>
 <summary>本地运行</summary>

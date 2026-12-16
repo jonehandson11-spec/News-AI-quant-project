@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare training error and settled one-hour forecasts for WTI and Brent, with and without news.">
+  <title>Oil model monitor · WTI &amp; Brent</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap head">
+      <h1><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#132f4b"/><path d="M5 22l7-7 5 4 10-11" stroke="#88d5ed" fill="none" stroke-width="2.3"/><path d="M5 10l7 3 6-5 9 10" stroke="#ffac59" fill="none" stroke-width="2.3"/></svg>Oil model monitor</h1>
+      <nav><a href="https://news-price-query-en.onrender.com/">Price lookup</a><a href="https://github.com/jonehandson11-spec/News-AI-quant-project/tree/main/web/monitor">GitHub ↗</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="tools">
+      <div class="controls">
+        <div class="group" role="group" aria-label="Oil benchmark">
+          <button type="button" data-asset="WTI" aria-pressed="true">WTI</button><button type="button" data-asset="Brent" aria-pressed="false">Brent</button>
+        </div>
+        <select id="model" aria-label="Prediction model"><option value="shared">Shared Heads</option><option value="xgb">Pooled XGBoost</option></select>
+      </div>
+      <div class="update"><span id="status" role="status">Connecting…</span><button type="button" id="refresh" aria-label="Refresh data" title="Refresh data"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true"><path d="M20 6v6h-6M4 18v-6h6"/><path d="M20 12A8 8 0 004.4 9.5M4 12a8 8 0 0015.6 2.5"/></svg></button></div>
+    </div>
+    <div id="warning" role="alert" hidden></div>
+    <noscript>Enable JavaScript to display the monitored results.</noscript>
+    <div id="content" hidden>
+      <section aria-label="Effect of adding news on mean absolute error" class="overview">
+        <article class="card kpi"><div class="khead"><h2>Training error</h2><span id="fitCount"></span></div>
+          <div class="results"><b id="trainingEffect"></b><span id="trainingValues"></span></div>
+          <div id="trainingCaption" class="caption"></div>
+        </article>
+        <article class="card kpi"><div class="khead"><h2>Forward error</h2><span id="count"></span></div>
+          <div class="results"><b id="forecastEffect"></b><span id="forecastValues"></span></div>
+          <div id="forecastCaption" class="caption"></div>
+        </article>
+        <article class="card kpi wins"><div class="khead"><h2>Hours improved</h2><span id="pending"></span></div>
+          <div class="results"><b id="wins"></b><div id="winBar"></div></div>
+          <div class="caption" id="winText"></div>
+        </article>
+      </section>
+      <p class="basis">Change in mean absolute error (MAE) after adding news. <i class="marker market"></i> Market only → <i class="marker news"></i> Market + news &nbsp;·&nbsp; pp = percentage points. Lower is better.</p>
+      <section class="card wide">
+        <div class="title">
+          <div><h2 id="chartTitle">One-hour returns</h2><div class="subtitle" id="range"></div></div>
+          <div class="right">
+            <label for="window">Forward sample</label>
+            <select id="window"><option value="0">All hours</option><option value="12">Last 12</option><option value="24">Last 24</option><option value="72">Last 72</option></select>
+          </div>
+        </div>
+        <div class="split">
+          <div>
+            <div class="key"><span><i class="marker actual"></i>Actual</span><span><i class="marker market"></i>Market only</span><span><i class="marker news"></i>Market + news</span></div>
+            <div id="timeline" class="plot"></div>
+            <div class="under"><span>UTC · Gaps separate nonconsecutive hours.</span><button id="download" type="button">Export CSV ↓</button></div>
+          </div>
+          <aside>
+            <div class="asidehead"><h3>Selected hour</h3><div class="arrowset"><button type="button" id="prev" aria-label="Previous settled hour">←</button><button type="button" id="next" aria-label="Next settled hour">→</button></div></div>
+            <div id="at"></div>
+            <table aria-label="Selected returns and errors"><thead><tr><th>Series</th><th>Return</th><th>Abs. error</th></tr></thead><tbody id="details"></tbody></table>
+            <div id="verdict"></div>
+            <div class="jump"><button type="button" id="worst">Biggest setback</button><button type="button" id="best">Best gain</button><button type="button" id="latest">Latest</button></div>
+          </aside>
+        </div>
+      </section>
+      <section class="card wide compare">
+        <div class="title">
+          <div><h2>Predicted vs. actual returns</h2><div class="subtitle">The dashed diagonal marks zero error. Each vertical gap is a prediction error.</div></div>
+          <label class="match"><input type="checkbox" id="match"> Match chart scales</label>
+        </div>
+        <div class="key"><span><i class="marker market"></i>Market only</span><span><i class="marker news"></i>Market + news</span><span><i class="dash"></i>Perfect fit</span></div>
+        <div class="scatter">
+          <article><h3>Training fit</h3><div id="trainNote" class="caption"></div><div class="plot" id="fitPlot"></div><div id="fitTip" class="note"></div></article>
+          <article><h3>Forward predictions</h3><div id="evalNote" class="caption"></div><div class="plot" id="evalPlot"></div><div id="evalTip" class="note"></div></article>
+        </div>
+      </section>
+      <details class="card wide method">
+        <summary>Data, timing and calculation</summary>
+        <p id="provenance"></p>
+        <p>Training uses one reconstructed fit for the latest settled hour. It includes historical replay and eligible earlier observations. Forward results use rolling forecasts recorded before their target hour. The two samples differ. Compare the effect of news within each sample.</p>
+        <p>Both oils must have a verified settlement, a sealed control and both feature sets. Hours with partial news coverage remain eligible. Empty news windows can also change the model output. Unsettled forecasts and contract rolls stay out of error calculations.</p>
+        <p>For each series, MAE averages the absolute difference between predicted and actual one-hour returns. The change equals the news MAE divided by market-only MAE, minus one, expressed as a percent. Forward calculations use returns rounded to four decimals. Training MAEs use the original fits. Training points are grouped into 0.05 pp bins.</p>
+        <p>The scheduled publisher checks local results every 15 minutes. This page checks the feed each minute while visible. A new hour appears only when both outcomes are available. An older copy stays visible if the feed is unreachable.</p>
+      </details>
+      <footer><span>Brent &amp; WTI · One-hour research forecasts</span><a href="https://github.com/jonehandson11-spec/News-AI-quant-project/blob/main/docs/research-progress.md">Research log ↗</a></footer>
+    </div>
+  </main>
+</body>
+</html>

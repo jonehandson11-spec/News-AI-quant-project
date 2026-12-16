@@ -8,7 +8,7 @@ from web.build_site import PRICE_QUERY_URL, ROOT, build
 
 
 class SiteBuildTests(unittest.TestCase):
-    def test_legacy_workflow_command_builds_only_the_redirect(self):
+    def test_legacy_command_builds_redirect_and_only_public_monitor_files(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
             output = root / "site"
@@ -19,11 +19,19 @@ class SiteBuildTests(unittest.TestCase):
                  "--output", str(output)],
                 check=True, capture_output=True,
             )
-            self.assertEqual({path.name for path in output.iterdir()}, {"index.html"})
+            self.assertEqual({path.name for path in output.iterdir()}, {"index.html", "monitor"})
+            monitor = output / "monitor"
+            self.assertEqual({p.name for p in monitor.iterdir()},
+                             {"index.html", "app.mjs", "style.css", "snapshot.json"})
+            for path in monitor.iterdir():
+                self.assertEqual(path.read_bytes(), (ROOT / "web" / "monitor" / path.name).read_bytes())
             page = (output / "index.html").read_text(encoding="utf-8")
             self.assertIn(f'http-equiv="refresh" content="0; url={PRICE_QUERY_URL}"', page)
             self.assertIn(f'<a href="{PRICE_QUERY_URL}">', page)
             self.assertEqual(build(output).read_text(encoding="utf-8"), page)
+            (monitor / "extra.json").write_text("{}", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "empty output directory"):
+                build(output)
 
     def test_existing_page_and_data_are_not_overwritten(self):
         with TemporaryDirectory() as temp:

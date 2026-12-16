@@ -14,17 +14,22 @@ from http.cookies import SimpleCookie
 import webbrowser
 
 from news_price_query.prices import FutuPriceProvider
+from web.monitor_api import MAX_BODY_BYTES, MonitorError, MonitorStore
 from web.service import LocalNewsStore, QueryService
 
 
 WEB_ROOT = Path(__file__).resolve().parent
 REPO_NEWS = WEB_ROOT.parent / "data" / "news.csv"
 
-STATIC_PAGES = {"/", "/index.html", "/styles.css", "/app.mjs", "/core.mjs", "/chart.mjs"}
+MONITOR_API = "/api/training-monitor"
+MONITOR_ORIGIN = "https://jonehandson11-spec.github.io"
+MONITOR_PAGES = {"/monitor/", "/monitor/index.html", "/monitor/app.mjs",
+                 "/monitor/style.css", "/monitor/snapshot.json"}
+STATIC_PAGES = {"/", "/index.html", "/styles.css", "/app.mjs", "/core.mjs", "/chart.mjs"} | MONITOR_PAGES
 
 
 def allowed_static_path(path: str) -> bool:
-    """Serve the query page, its scripts, and vendored frontend libraries only."""
+    """Serve the query page, public monitor, and vendored frontend libraries only."""
     if path in STATIC_PAGES:
         return True
     if not path.startswith("/vendor/") or "\\" in path:
@@ -57,6 +62,9 @@ def _market_state_flag(request):
 
 
 def create_server(service: QueryService, host="127.0.0.1", port=8765, access=None):
+    monitor = MonitorStore(WEB_ROOT / "monitor" / "snapshot.json")
+    fallback = monitor.read()
+
     class Handler(SimpleHTTPRequestHandler):
         # SimpleHTTPRequestHandler.extensions_map 在类定义时就从 mimetypes 建好了，
         # 之后再 add_type 不会回填，所以这里必须显式覆盖一次。
@@ -131,12 +139,65 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
 
         def _json(self, status, payload):
             body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
+            self._json_bytes(status, body)
+
+        def _json_bytes(self, status, body, *, cors=False):
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Cache-Control", "no-store")
+            if access is None:
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+            if cors:
+                self.send_header("Access-Control-Allow-Origin", MONITOR_ORIGIN)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(body)
+            if self.command != "HEAD":
+                self.wfile.write(body)
+
+        def _read_monitor(self, path):
+            if path in (MONITOR_API, "/monitor/snapshot.json"):
+                body = monitor.read() if path == MONITOR_API else fallback
+                self._json_bytes(200 if body else 503, body or b'{"error":"Snapshot unavailable"}',
+                                 cors=path == MONITOR_API)
+            else:
+                # Never allow SimpleHTTPRequestHandler to generate a directory listing.
+                self.path = "/monitor/index.html" if path == "/monitor/" else path
+                if self.command == "HEAD":
+                    super().do_HEAD()
+                else:
+                    super().do_GET()
+
+        def _publish_monitor(self):
+            self.close_connection = True
+            if (self.headers.get_content_type() != "application/json" or
+                    "Content-Encoding" in self.headers or "Transfer-Encoding" in self.headers):
+                self._json(415, {"error": "Expected uncompressed JSON"})
+                return
+            lengths = self.headers.get_all("Content-Length", [])
+            if (len(lengths) != 1 or len(lengths[0]) > 10 or
+                    not lengths[0].isascii() or not lengths[0].isdigit() or int(lengths[0]) == 0):
+                self._json(400, {"error": "Invalid content length"})
+                return
+            length = int(lengths[0])
+            if length > MAX_BODY_BYTES:
+                self._json(413, {"error": "Snapshot too large"})
+                return
+            signatures = self.headers.get_all("X-Monitor-Signature", [])
+            if len(signatures) != 1 or len(signatures[0]) != 88:
+                self._json(401, {"error": "Invalid signature"})
+                return
+            try:
+                self.connection.settimeout(10)
+                body = self.rfile.read(length)
+                if len(body) != length:
+                    raise MonitorError(400, "Incomplete body")
+                as_of = monitor.publish(body, signatures[0])
+            except TimeoutError:
+                self._json(408, {"error": "Request timed out"})
+            except MonitorError as exc:
+                self._json(exc.status, {"error": str(exc)})
+            else:
+                self._json(200, {"asOf": as_of})
 
         def _error(self, exc):
             self._json(400 if isinstance(exc, (ValueError, KeyError, TypeError)) else 503,
@@ -144,6 +205,9 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
 
         def do_GET(self):
             parsed = urlsplit(self.path)
+            if parsed.path == MONITOR_API or parsed.path in MONITOR_PAGES:
+                self._read_monitor(parsed.path)
+                return
             if access is not None:
                 if parsed.path == "/login":
                     self._login_page()
@@ -213,16 +277,26 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
             super().do_GET()
 
         def do_HEAD(self):
+            path = urlsplit(self.path).path
+            if path == MONITOR_API or path in MONITOR_PAGES:
+                self._read_monitor(path)
+                return
             if access is not None:
                 self.send_response(405)
                 self.send_header("Allow", "GET, POST")
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
+            if not allowed_static_path(path):
+                self.send_error(404)
+                return
             super().do_HEAD()
 
         def do_POST(self):
             path = urlsplit(self.path).path
+            if path == MONITOR_API:
+                self._publish_monitor()
+                return
             if access is not None and path == "/login":
                 client = self._client()
                 if not access.allowed(client):
