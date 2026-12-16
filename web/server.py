@@ -14,7 +14,7 @@ from http.cookies import SimpleCookie
 import webbrowser
 
 from news_price_query.prices import FutuPriceProvider
-from web.monitor_api import MAX_BODY_BYTES, MonitorError, MonitorStore
+from web.monitor_api import MAX_BODY_BYTES, MonitorError, MonitorStore, parse_replay
 from web.service import LocalNewsStore, QueryService
 
 
@@ -22,9 +22,10 @@ WEB_ROOT = Path(__file__).resolve().parent
 REPO_NEWS = WEB_ROOT.parent / "data" / "news.csv"
 
 MONITOR_API = "/api/training-monitor"
+REPLAY_API = "/api/asset-replay"
 MONITOR_ORIGIN = "https://jonehandson11-spec.github.io"
-MONITOR_PAGES = {"/monitor/", "/monitor/index.html", "/monitor/app.mjs",
-                 "/monitor/style.css", "/monitor/snapshot.json"}
+MONITOR_PAGES = {"/monitor/", "/monitor/index.html", "/monitor/app.mjs", "/monitor/research.mjs",
+                 "/monitor/style.css", "/monitor/snapshot.json", "/monitor/replay.json"}
 STATIC_PAGES = {"/", "/index.html", "/styles.css", "/app.mjs", "/core.mjs", "/chart.mjs"} | MONITOR_PAGES
 
 
@@ -63,7 +64,9 @@ def _market_state_flag(request):
 
 def create_server(service: QueryService, host="127.0.0.1", port=8765, access=None):
     monitor = MonitorStore(WEB_ROOT / "monitor" / "snapshot.json")
-    fallback = monitor.read()
+    replays = MonitorStore(WEB_ROOT / "monitor" / "replay.json", parse_replay)
+    feeds = {MONITOR_API: monitor, REPLAY_API: replays}
+    fallbacks = {"/monitor/snapshot.json": monitor.read(), "/monitor/replay.json": replays.read()}
 
     class Handler(SimpleHTTPRequestHandler):
         # SimpleHTTPRequestHandler.extensions_map 在类定义时就从 mimetypes 建好了，
@@ -155,10 +158,10 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
                 self.wfile.write(body)
 
         def _read_monitor(self, path):
-            if path in (MONITOR_API, "/monitor/snapshot.json"):
-                body = monitor.read() if path == MONITOR_API else fallback
+            if path in feeds or path in fallbacks:
+                body = feeds[path].read() if path in feeds else fallbacks[path]
                 self._json_bytes(200 if body else 503, body or b'{"error":"Snapshot unavailable"}',
-                                 cors=path == MONITOR_API)
+                                 cors=path in feeds)
             else:
                 # Never allow SimpleHTTPRequestHandler to generate a directory listing.
                 self.path = "/monitor/index.html" if path == "/monitor/" else path
@@ -167,7 +170,7 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
                 else:
                     super().do_GET()
 
-        def _publish_monitor(self):
+        def _publish_monitor(self, store):
             self.close_connection = True
             if (self.headers.get_content_type() != "application/json" or
                     "Content-Encoding" in self.headers or "Transfer-Encoding" in self.headers):
@@ -191,7 +194,7 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
                 body = self.rfile.read(length)
                 if len(body) != length:
                     raise MonitorError(400, "Incomplete body")
-                as_of = monitor.publish(body, signatures[0])
+                as_of = store.publish(body, signatures[0])
             except TimeoutError:
                 self._json(408, {"error": "Request timed out"})
             except MonitorError as exc:
@@ -205,7 +208,7 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
 
         def do_GET(self):
             parsed = urlsplit(self.path)
-            if parsed.path == MONITOR_API or parsed.path in MONITOR_PAGES:
+            if parsed.path in feeds or parsed.path in MONITOR_PAGES:
                 self._read_monitor(parsed.path)
                 return
             if access is not None:
@@ -278,7 +281,7 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
 
         def do_HEAD(self):
             path = urlsplit(self.path).path
-            if path == MONITOR_API or path in MONITOR_PAGES:
+            if path in feeds or path in MONITOR_PAGES:
                 self._read_monitor(path)
                 return
             if access is not None:
@@ -294,8 +297,8 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
 
         def do_POST(self):
             path = urlsplit(self.path).path
-            if path == MONITOR_API:
-                self._publish_monitor()
+            if path in feeds:
+                self._publish_monitor(feeds[path])
                 return
             if access is not None and path == "/login":
                 client = self._client()

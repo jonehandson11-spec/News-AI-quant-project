@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MONITOR_FILES = ("index.html", "app.mjs", "style.css", "snapshot.json")
+MONITOR_FILES = ("index.html", "app.mjs", "research.mjs", "style.css", "snapshot.json", "replay.json")
 PRICE_QUERY_URL = "https://news-price-query-en.onrender.com/"
 REDIRECT_PAGE = f"""<!doctype html>
 <html lang="en">

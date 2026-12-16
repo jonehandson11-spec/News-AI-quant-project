@@ -3,19 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Compare training error and settled one-hour forecasts for WTI and Brent, with and without news.">
-  <title>Oil model monitor · WTI &amp; Brent</title>
+  <meta name="description" content="Compare training and test errors, inspect oil forecasts, and explore company and gold backtests with a variable map for all 28 instruments.">
+  <title>Model monitor · Oil, companies &amp; gold</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
 </head>
 <body>
   <header>
     <div class="wrap head">
-      <h1><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#132f4b"/><path d="M5 22l7-7 5 4 10-11" stroke="#88d5ed" fill="none" stroke-width="2.3"/><path d="M5 10l7 3 6-5 9 10" stroke="#ffac59" fill="none" stroke-width="2.3"/></svg>Oil model monitor</h1>
+      <h1><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#132f4b"/><path d="M5 22l7-7 5 4 10-11" stroke="#88d5ed" fill="none" stroke-width="2.3"/><path d="M5 10l7 3 6-5 9 10" stroke="#ffac59" fill="none" stroke-width="2.3"/></svg>Model monitor</h1>
       <nav><a href="https://news-price-query-en.onrender.com/">Price lookup</a><a href="https://github.com/jonehandson11-spec/News-AI-quant-project/tree/main/web/monitor">GitHub ↗</a></nav>
     </div>
   </header>
   <main class="wrap">
+    <nav class="tabs" aria-label="Research view">
+      <a href="#oil" aria-current="page">Oil forecasts <b>2</b></a>
+      <a href="#companies">Companies <b>24</b></a>
+      <a href="#gold">Gold <b>2</b></a>
+      <a href="#assets">Variable map <b>28</b></a>
+    </nav>
+    <div id="oilPanel">
     <div class="tools">
       <div class="controls">
         <div class="group" role="group" aria-label="Oil benchmark">
@@ -85,8 +92,10 @@
         <p>For each series, MAE averages the absolute difference between predicted and actual one-hour returns. The change equals the news MAE divided by market-only MAE, minus one, expressed as a percent. Forward calculations use returns rounded to four decimals. Training MAEs use the original fits. Training points are grouped into 0.05 pp bins.</p>
         <p>The scheduled publisher checks local results every 15 minutes. This page checks the feed each minute while visible. A new hour appears only when both outcomes are available. An older copy stays visible if the feed is unreachable.</p>
       </details>
-      <footer><span>Brent &amp; WTI · One-hour research forecasts</span><a href="https://github.com/jonehandson11-spec/News-AI-quant-project/blob/main/docs/research-progress.md">Research log ↗</a></footer>
     </div>
+    </div>
+    <div id="researchPanel" hidden></div>
+    <footer><a href="https://github.com/jonehandson11-spec/News-AI-quant-project/blob/main/web/monitor/variables.md" lang="zh">中文变量表 ↗</a><a href="https://github.com/jonehandson11-spec/News-AI-quant-project/blob/main/docs/research-progress.md">Research log ↗</a></footer>
   </main>
 </body>
 </html>

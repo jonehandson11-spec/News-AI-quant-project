@@ -1,8 +1,12 @@
-# Oil model monitor
+# Oil, company and gold model monitor
 
 [Open the monitor on GitHub Pages](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/) · [Open the same view on the price service](https://news-price-query-en.onrender.com/monitor/) · [Research log](../../docs/research-progress.md)
 
-The monitor compares two inputs to the same model for a one-hour crude oil return. Select WTI or Brent, then Shared Heads or Pooled XGBoost. The hourly plot uses one slot per settled observation. A break in the line marks a missing hour. Select a point to inspect both forecasts. **Biggest setback** and **Best gain** select the largest increase and decrease in absolute error from including news. **Latest** follows new settlements.
+[Companies](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#companies) · [Gold](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#gold) · [Variable map](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#assets) · [中文变量表](variables.md)
+
+The oil view compares market-only and news models for one-hour returns. Select WTI or Brent and either Shared Heads or Pooled XGBoost. Click a point to see both forecast errors. **Biggest setback** and **Best gain** find the largest increase and decrease in absolute error. **Latest** follows new settlements.
+
+The [historical feed](https://news-price-query-en.onrender.com/api/asset-replay) keeps company and gold tests separate. Company regressions use hourly stock and benchmark returns and test the addition of crude, then crude plus refined products. Gold regressions add macro and crude variables to daily price features. Each test uses previously available training months, without issuer or gold news. The last 48 scored observations are shown alongside full test MAEs and the latest fit. Historical data may contain revisions. The dashboard reports the last outcome date separately from the publication time.
 
 ## Reading the comparison
 

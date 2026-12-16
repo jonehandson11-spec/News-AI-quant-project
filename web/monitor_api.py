@@ -2,7 +2,7 @@
 
 import base64
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import json
 import re
 from threading import Lock
@@ -124,6 +124,7 @@ class _Snapshot:
     as_of: str
     checked: datetime
     fitted: datetime
+    coverage: tuple = ()
 
 
 def _parse(body):
@@ -146,14 +147,75 @@ def _parse(body):
         raise MonitorError(400, "Invalid snapshot") from None
 
 
+GOLD = ("GC=F", "GLD")
+STOCKS = ("XOM SHEL EOG PAA DHT STNG VLO MPC SLB CVX COP OXY PSX KMI HAL EQNR TTE BP "
+          "CNQ.TO ATD.TO 0883.HK 0386.HK 0857.HK 2222.SR").split()
+
+
+def _replay_vector(values, width, error=False):
+    _require(isinstance(values, list) and len(values) == width)
+    for v in values:
+        _metric(v)
+        _require(v >= 0 if error else round(v, 4) == v)
+
+
+def _replay_asset(row, daily, checked):
+    _fields(row, "through", "training", "n", "mae", "hours")
+    width = 2 if daily else 3
+    _count(row["n"])
+    _replay_vector(row["mae"], width, True)
+    sample = row["training"]
+    _fields(sample, "at", "n", "mae")
+    _replay_vector(sample["mae"], width, True)
+    _count(sample["n"])
+    _require(sample["n"] > 0)
+    recent = row["hours"]
+    _require(isinstance(recent, list) and len(recent) == min(row["n"], 48) > 0)
+    last = None
+    for item in recent:
+        _fields(item, "t", "y", "p")
+        t = _timestamp(item["t"])
+        _require((last is None or t > last) and t < checked)
+        _metric(item["y"])
+        _require(round(item["y"], 4) == item["y"])
+        _replay_vector(item["p"], width)
+        last = t
+    if daily:
+        _require(isinstance(row["through"], str) and len(row["through"]) == 10)
+        end = date.fromisoformat(row["through"])
+        _require(_timestamp(sample["at"]) <= last and last.date() < end <= checked.date())
+        return end
+    _require(isinstance(sample["at"], str) and re.fullmatch(r"[0-9]{4}-(0[1-9]|1[012])", sample["at"]))
+    end = _timestamp(row["through"])
+    _require(last + timedelta(hours=1) == end <= checked and sample["at"] == last.strftime("%Y-%m"))
+    return end
+
+
+def parse_replay(body):
+    """Keep replay updates independent of the forward ledger and its availability."""
+    try:
+        _require(0 < len(body) <= MAX_BODY_BYTES)
+        data = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_object)
+        _fields(data, "schema", "asOf", "assets")
+        _require(type(data["schema"]) is int and data["schema"] == 2)
+        checked = _timestamp(data["asOf"])
+        symbols = (*STOCKS, *GOLD)
+        _fields(data["assets"], *symbols)
+        coverage = tuple(_replay_asset(data["assets"][k], k in GOLD, checked) for k in symbols)
+        return _Snapshot(body, data["asOf"], checked, checked, coverage)
+    except (ValueError, RecursionError, OverflowError):
+        raise MonitorError(400, "Invalid replay") from None
+
+
 class MonitorStore:
     """Per-server state. A checked-in public snapshot is the restart fallback."""
 
-    def __init__(self, path):
+    def __init__(self, path, parser=_parse):
         self._lock = Lock()
+        self._parser = parser
         try:
             with path.open("rb") as source:
-                self._latest = _parse(source.read(MAX_BODY_BYTES + 1))
+                self._latest = parser(source.read(MAX_BODY_BYTES + 1))
         except (OSError, MonitorError):
             self._latest = None
 
@@ -163,13 +225,14 @@ class MonitorStore:
 
     def publish(self, body, signature):
         _verify(body, signature)
-        snapshot = _parse(body)
+        snapshot = self._parser(body)
         now = datetime.now(timezone.utc)
         if not now - MAX_AGE <= snapshot.checked <= now + CLOCK_SKEW:
             raise MonitorError(409, "Snapshot outside publication window")
         with self._lock:
             old = self._latest
             if old and (snapshot.checked < old.checked or snapshot.fitted < old.fitted
+                        or any(a < b for a, b in zip(snapshot.coverage, old.coverage))
                         or (snapshot.checked == old.checked and snapshot.body != old.body)):
                 raise MonitorError(409, "Snapshot out of order")
             self._latest = snapshot

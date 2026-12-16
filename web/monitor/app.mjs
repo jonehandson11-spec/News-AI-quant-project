@@ -141,7 +141,7 @@ function highlight() {
     sign(p.v[k])+'%</td><td>'+(k?(p.errors[k-1]/10000).toFixed(4)+' pp':'—')+'</td></tr>').join('');
   $('verdict').innerHTML=(p.diff>0?'News increased error':p.diff<0?'News reduced error':'No change in error')+
     '<strong class="'+delta(p.diff)+'">'+sign(p.diff/10000)+' pp</strong>';
-  document.querySelectorAll('[data-spot]').forEach(el=>{el.style.display=+el.dataset.spot===idx?'':'none';});
+  $('oilPanel').querySelectorAll('[data-spot]').forEach(el=>{el.style.display=+el.dataset.spot===idx?'':'none';});
   $('evalTip').textContent=clock(p.t)+' · Actual '+sign(p.v[0])+'% · With news '+sign(p.v[2])+'%';
 }
 function extreme(direction) {
@@ -190,16 +190,17 @@ function domain(lo,hi,n) {
 const tick=v=>(v>0?'+':'')+String(+v.toFixed(5)).replace('-','−');
 const scale=(d,a,b)=>z=>a+(b-a)*(z-d.lo)/(d.hi-d.lo);
 const gridColor=z=>z===0?'#99aabb':'var(--grid)';
-function timeline() {
-  const root=$('timeline'),w=root.clientWidth,n=points.length;
+function timeline(root=$('timeline'), rows=points, onPick=selectIndex, daily=false) {
+  const points=rows,w=root.clientWidth,n=points.length;
   const small=w<495,left=small?39:47,right=w-13,top=30,base=small?190:198;
   const bottom=base+117,barsTop=base+48;
-  const graph=svg(root,w,bottom+36,'Actual and forecast returns by settled hour, with changes in absolute error in percentage points.');
+  const graph=svg(root,w,bottom+36,'Actual and predicted returns, with changes in absolute error in percentage points.');
   const raw=points.flatMap(p=>p.v),diff=points.map(p=>p.diff/10000);
   const d=domain(Math.min(0,...raw),Math.max(0,...raw),5),e=domain(Math.min(0,...diff),Math.max(0,...diff),3);
   const y=scale(d,base,top),b=scale(e,bottom,barsTop);
   const slot=(right-left)/n, x=i=>left+slot*(i+.5);
-  const gap=i=>i>0 && Date.parse(points[i].t)-Date.parse(points[i-1].t)!==HOUR;
+  const gap=i=>i>0 && (daily ? Date.parse(points[i].t)-Date.parse(points[i-1].t)>4.1*24*HOUR :
+    Date.parse(points[i].t)-Date.parse(points[i-1].t)!==HOUR);
   text(graph,0,16,'Return (%)','start');
   text(graph,0,base+30,'Change in absolute error (pp)','start');
   const label=text(graph,right,base+30,'+ worse','end');
@@ -221,8 +222,8 @@ function timeline() {
       fill:p.diff>0?'#d85e54':'#209273'});
     if (i===n-1 || (cx-lastLabel>(small?54:63) && x(n-1)-cx>(small?49:55))) {
       const t=day(p.t);
-      text(graph,cx,bottom+16,hr(p.t));
-      text(graph,cx,bottom+31,t);
+      text(graph,cx,bottom+16,daily?t:hr(p.t));
+      text(graph,cx,bottom+31,daily?p.t.slice(0,4):t);
       lastLabel=cx;
     }
     const group=draw(graph,'g',{'data-spot':i});
@@ -238,7 +239,7 @@ function timeline() {
     }
   });
   const hot=draw(graph,'rect',{x:left,y:top,width:right-left,height:bottom-top,fill:'transparent',class:'hover'});
-  const pick=e=>selectIndex(Math.floor((e.clientX-hot.getBoundingClientRect().left)/slot));
+  const pick=e=>onPick(Math.floor((e.clientX-hot.getBoundingClientRect().left)/slot));
   hot.onpointermove=e=>{if(e.pointerType==='mouse')pick(e);};
   hot.onclick=pick;
 }
@@ -322,3 +323,8 @@ new ResizeObserver(entries=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 setInterval(()=>{if(!document.hidden)refresh();},60000);
 refresh(true);
+import {setupResearch} from './research.mjs';
+setupResearch({timeline, sign, day, hr, stamp, selectOil: symbol=>{
+  if(symbol)document.querySelector('[data-asset="'+symbol+'"]')?.click();
+  charts();
+}});

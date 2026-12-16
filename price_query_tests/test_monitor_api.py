@@ -46,7 +46,7 @@ class MonitorTests(unittest.TestCase):
         self.fallback = encode(snapshot(self.now - timedelta(days=7)))
 
     def start(self, access=None):
-        with patch.object(Path, "open", return_value=BytesIO(self.fallback)):
+        with patch.object(Path, "open", side_effect=lambda *a, **k: BytesIO(self.fallback)):
             self.server = create_server(object(), port=0, access=access)
         thread = Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
         thread.start()
@@ -100,8 +100,9 @@ class MonitorTests(unittest.TestCase):
                                   ({"Content-Length": "abc"}, 400),
                                   ({"Content-Length": str(monitor_api.MAX_BODY_BYTES + 1)}, 413),
                                   ({}, 401)):
-            code, _, body = self.request("POST", body=self.fallback,
-                                         headers={"Content-Type": "application/json", **headers})
+            # Header rejection happens before the server reads a body.
+            code, _, body = self.request("POST", headers={
+                "Content-Type": "application/json", "Content-Length": "2", **headers})
             self.assertEqual(code, expected)
             self.assertNotIn(b"private", body)
 
