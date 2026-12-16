@@ -161,7 +161,7 @@ class ReplayRouteTests(unittest.TestCase):
         self.headers = {"Content-Type": "application/json", "X-Monitor-Signature": self.signature}
 
     def start(self):
-        files = {"snapshot.json": self.oil, "replay.json": self.fallback}
+        files = {"snapshot.json": self.oil, "replay.json": self.fallback, "news.json": b"{}"}
         with patch.object(Path, "open", autospec=True, side_effect=lambda path, mode: BytesIO(files[path.name])):
             server = create_server(object(), port=0, access=object())
         self.port = server.server_port

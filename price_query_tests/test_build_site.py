@@ -22,7 +22,8 @@ class SiteBuildTests(unittest.TestCase):
             self.assertEqual({path.name for path in output.iterdir()}, {"index.html", "monitor"})
             monitor = output / "monitor"
             self.assertEqual({p.name for p in monitor.iterdir()},
-                             {"index.html", "app.mjs", "research.mjs", "style.css", "snapshot.json", "replay.json"})
+                             {"index.html", "app.mjs", "research.mjs", "style.css", "snapshot.json", "replay.json",
+                              "drivers.mjs", "drivers.json", "news.json"})
             for path in monitor.iterdir():
                 self.assertEqual(path.read_bytes(), (ROOT / "web" / "monitor" / path.name).read_bytes())
             page = (output / "index.html").read_text(encoding="utf-8")

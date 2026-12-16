@@ -2,7 +2,9 @@
 
 [搜索与导出](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#assets) · [两油前向预测](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#oil) · [公司回测](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#companies) · [黄金回测](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#gold)
 
-**看「基准输入」和「对照新增」就能知道模型实际看到了什么。** 最后一列仅列下一轮可测试的变量，未用于本表中的预测。字段数按完整模型的输入列计算，缺失标志、截距和资产身份没有重复计数。进入模型也不代表已经发现稳定的相关性。
+**新增实验**　[28 个资产逐项回测](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#drivers) · [逐项结果和方法](impact.md) · [公司和黄金新闻前向追踪](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#news)
+
+下表保留原始对照模型的输入，便于复核旧结果。最后一列指该对照没有使用的变量，部分已在逐项回测中单独检验。字段数按完整模型的输入列计算，缺失标志、截距和资产身份没有重复计数。公司与黄金另设开盘时段的新闻实验，按事前保存的预测结算。
 
 ## 原油与黄金
 

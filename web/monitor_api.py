@@ -207,6 +207,47 @@ def parse_replay(body):
         raise MonitorError(400, "Invalid replay") from None
 
 
+def parse_news(body):
+    """Only paired, settled errors and aggregate counts can leave the forward ledger."""
+    try:
+        _require(0 < len(body) <= MAX_BODY_BYTES)
+        obj = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_object)
+        _fields(obj, "schema", "asOf", "observed", "assets")
+        _require(type(obj["schema"]) is int and obj["schema"] == 3)
+        checked, observed = _timestamp(obj["asOf"]), _timestamp(obj["observed"])
+        _require(observed <= checked)
+        coverage = []
+        symbols = (*STOCKS, *GOLD)
+        _fields(obj["assets"], *symbols)
+        for symbol in symbols:
+            row = obj["assets"][symbol]
+            _fields(row, "pending", "n", "withNews", "mae", "nwMae", "active", "matchedPending",
+                    "last", "next", "status")
+            for key in ("pending", "n", "withNews", "active", "matchedPending"):
+                _count(row[key])
+            _require(row["active"] <= row["withNews"] <= row["n"])
+            _require(row["matchedPending"] <= row["pending"])
+            _require(row["status"] in ("sealed", "waiting", "stale", "closed", "error", "scored"))
+            for count, pair in (("n", "mae"), ("withNews", "nwMae")):
+                if row[count]:
+                    _pair(row[pair])
+                    _require(min(row[pair]) >= 0)
+                else:
+                    _require(row[pair] is None)
+            if row["n"]:
+                _require(_timestamp(row["last"]) + timedelta(hours=1) <= observed)
+            else:
+                _require(row["last"] is None)
+            if row["pending"]:
+                _require(_timestamp(row["next"]) <= observed + timedelta(days=30))
+            else:
+                _require(row["next"] is None)
+            coverage.extend([row["n"], row["withNews"], row["active"]])
+        return _Snapshot(body, obj["asOf"], checked, observed, tuple(coverage))
+    except (ValueError, RecursionError, OverflowError):
+        raise MonitorError(400, "Invalid news summary") from None
+
+
 class MonitorStore:
     """Per-server state. A checked-in public snapshot is the restart fallback."""
 

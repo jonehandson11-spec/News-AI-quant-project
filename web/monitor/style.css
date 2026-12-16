@@ -124,7 +124,27 @@ footer{padding:18px 2px 30px}
   .wins .results b{font-size:21px}#winBar{min-width:40px}
   .jump button{font-size:11px}
 }
-.tabs{gap:26px;border-bottom:1px solid #cdd9e5}
+.tabs{gap:12px 23px;border-bottom:1px solid #cdd9e5;flex-wrap:wrap}
+.impact .selectors select{max-width:100%}
+.impact .overview{margin:18px 0}
+.impact .overview article{padding:14px 15px;border-radius:10px;background:var(--panel)}
+.impact .overview strong{display:block;font-size:23px;margin:3px 0}
+.impact .overview span,.impact .overview small,.impact .basis{color:var(--sub)}
+.impact .basis{font-size:13px;margin:10px 0}
+.impact .title,.impact .right{flex-wrap:wrap}
+.impact .mini{display:inline-grid;grid-template-columns:54px 79px;align-items:center;gap:7px;font-weight:650;white-space:nowrap}
+.mini i{position:relative;display:block;background:linear-gradient(to right,#eef3f8 49%,#a7b9cc 49%,#a7b9cc 51%,#eef3f8 51%);height:12px;border-radius:3px}
+.mini em{position:absolute;height:8px;background:currentColor;top:2px;border-radius:2px}
+.impact .gridtable{font-variant-numeric:tabular-nums}
+.impact .gridtable td:first-child{max-width:330px}
+.impact .gridtable small{text-transform:none}
+.impact .gridtable th{vertical-align:bottom}
+.impact .gridtable td{overflow-wrap:anywhere}
+.impact .selectors{gap:8px}
+.impact details{margin-top:14px}
+.impact .newsrows tr:target{background:#e8f4fc}
+@media(max-width:900px){.impact .overview strong{font-size:18px}.impact .mini{display:inline}.impact .mini i{display:none}}
+@media(max-width:680px){.impact .gridtable td:first-child{max-width:none}.impact .mini{display:inline-grid}.impact .mini i{display:block}.impact .overview{gap:6px}.impact .overview article{padding:10px 12px}.impact .overview{grid-template-columns:1fr}}
 .tabs a{display:flex;align-items:center;gap:7px;padding:15px 3px 12px;color:var(--sub);font-size:14px;border-bottom:3px solid transparent}
 .tabs a:hover{text-decoration:none;color:var(--blue)}
 .tabs a[aria-current]{color:#145a9f;border-color:#1e71c0}

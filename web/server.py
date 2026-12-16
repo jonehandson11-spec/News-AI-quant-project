@@ -14,7 +14,7 @@ from http.cookies import SimpleCookie
 import webbrowser
 
 from news_price_query.prices import FutuPriceProvider
-from web.monitor_api import MAX_BODY_BYTES, MonitorError, MonitorStore, parse_replay
+from web.monitor_api import MAX_BODY_BYTES, MonitorError, MonitorStore, parse_replay, parse_news
 from web.service import LocalNewsStore, QueryService
 
 
@@ -23,9 +23,11 @@ REPO_NEWS = WEB_ROOT.parent / "data" / "news.csv"
 
 MONITOR_API = "/api/training-monitor"
 REPLAY_API = "/api/asset-replay"
+NEWS_API = "/api/news-forward"
 MONITOR_ORIGIN = "https://jonehandson11-spec.github.io"
 MONITOR_PAGES = {"/monitor/", "/monitor/index.html", "/monitor/app.mjs", "/monitor/research.mjs",
-                 "/monitor/style.css", "/monitor/snapshot.json", "/monitor/replay.json"}
+                 "/monitor/style.css", "/monitor/snapshot.json", "/monitor/replay.json",
+                 "/monitor/drivers.mjs", "/monitor/drivers.json", "/monitor/news.json"}
 STATIC_PAGES = {"/", "/index.html", "/styles.css", "/app.mjs", "/core.mjs", "/chart.mjs"} | MONITOR_PAGES
 
 
@@ -65,8 +67,10 @@ def _market_state_flag(request):
 def create_server(service: QueryService, host="127.0.0.1", port=8765, access=None):
     monitor = MonitorStore(WEB_ROOT / "monitor" / "snapshot.json")
     replays = MonitorStore(WEB_ROOT / "monitor" / "replay.json", parse_replay)
-    feeds = {MONITOR_API: monitor, REPLAY_API: replays}
-    fallbacks = {"/monitor/snapshot.json": monitor.read(), "/monitor/replay.json": replays.read()}
+    news = MonitorStore(WEB_ROOT / "monitor" / "news.json", parse_news)
+    feeds = {MONITOR_API: monitor, REPLAY_API: replays, NEWS_API: news}
+    fallbacks = {"/monitor/snapshot.json": monitor.read(), "/monitor/replay.json": replays.read(),
+                 "/monitor/news.json": news.read()}
 
     class Handler(SimpleHTTPRequestHandler):
         # SimpleHTTPRequestHandler.extensions_map 在类定义时就从 mimetypes 建好了，

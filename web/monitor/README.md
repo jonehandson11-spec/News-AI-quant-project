@@ -1,5 +1,11 @@
 # Oil, company and gold model monitor
 
+[Driver impact](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#drivers) · [News forward](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#news) · [逐项结果和方法](impact.md)
+
+**Driver impact** shows a fixed historical release for 28 assets. Choose an asset or export all 257 additions. Step gain compares with the previous model, alone gain with a single addition to baseline, and total gain with all inputs added so far. The displayed intervals resample paired test months. Positive gain means lower error on this tab and on News forward. Original charts show changes in error, with the opposite sign.
+
+**News forward** reads a [signed aggregate feed](https://news-price-query-en.onrender.com/api/news-forward) checked hourly by the research machine. It separates pending forecasts from scored pairs, and reports paired errors for all observations and for matched headlines. There is one opportunity per eligible day. Forecast issuance uses a fixed headline adjustment. Settlement requires a completed, received price bar and can lag until the daily refresh. The checked-in news file is a fallback. Only summary statistics and target times are public.
+
 [Open the monitor on GitHub Pages](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/) · [Open the same view on the price service](https://news-price-query-en.onrender.com/monitor/) · [Research log](../../docs/research-progress.md)
 
 [Companies](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#companies) · [Gold](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#gold) · [Variable map](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#assets) · [中文变量表](variables.md)

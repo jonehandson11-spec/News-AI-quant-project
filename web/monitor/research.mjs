@@ -1,3 +1,4 @@
+import {impact,forward} from './drivers.mjs';
 // Field definitions are part of the reviewed dashboard. A feed update supplies numbers only.
 const companies = [
   ['XOM','Exxon Mobil'],['SHEL','Shell'],['EOG','EOG Resources'],['PAA','Plains All American Pipeline'],
@@ -12,12 +13,12 @@ const companies = [
   return {symbol,name,region,group:'companies',target:'1h open to close',
     base:symbol+(bench?' and '+bench:' only')+' · '+(region==='Hong Kong'?'10:30–11:30 HKT returns':'t−2h to t−1h returns'),
     added:'Brent and WTI · 1h returns', extra:'RBOB gasoline and NY Harbor ULSD · 1h returns',
-    news:'Coverage only',features:bench?6:5};
+    news:'Separate forward pairs',features:bench?6:5};
 });
 const gold=[['GC=F','Gold futures','COMEX'],['GLD','SPDR Gold Shares','NYSE Arca']].map(([symbol,name,region])=>({
   symbol,name,region,group:'gold',target:'Close to next close',
   base:'Prior 1d and 5d returns, 5d volatility',added:'UUP, TLT, SPY, Brent and WTI · 1d returns. DFII10 change in bp, lag ≥7 days',
-  extra:'',news:'No news inputs',features:9
+  extra:'',news:'Separate forward pairs',features:9
 }));
 const oils=[['WTI','CL=F','Brent','US crude, Cushing, Permian, EIA'],['Brent','BZ=F','WTI','North Sea, Forties, Ekofisk']].map(([symbol,ticker,peer,focus])=>({
   symbol,name:ticker,region:'NYMEX',group:'oil',target:'1h close to close',
@@ -73,7 +74,7 @@ function catalog(){
       ${item(s.target+'<small>'+s.features+' fields</small>','Return target')}
       ${item(s.base,'Baseline')}
       ${item(s.added+(s.extra?'<small>Then add '+s.extra+'</small>':''),'Added inputs')}
-      ${item(s.news,'News use')}</tr>`).join('')||'<tr><td colspan="5">No matching assets.</td></tr>';
+      ${item(s.group==='oil'?s.news:'<a href="#news">'+s.news+'</a>','News use')}</tr>`).join('')||'<tr><td colspan="5">No matching assets.</td></tr>';
     $('saveMap').disabled=!visible.length;
   };
   $('findAsset').oninput=apply;$('category').onchange=apply;
@@ -201,7 +202,7 @@ function show(){
       <div class="results"><b>${better} <small>/ ${list.length}</small></b></div><div class="caption">Lower test error with ${variantLabel.toLowerCase()}</div></article>
   </section>
   <p class="basis">Relative change in mean absolute error · Baseline → ${series.toLowerCase()} · Lower is better. These tests use price drivers only. News is excluded.</p>
-  <div class="evidence"><div><b>Baseline</b>${s.base}</div><div><b>Added inputs</b>${extra}</div><a href="#assets">Variable map →</a></div>
+  <div class="evidence"><div><b>Baseline</b>${s.base}</div><div><b>Added inputs</b>${extra}</div><div><a href="#drivers/${encodeURIComponent(s.symbol)}">Driver impact →</a><br><a href="#news">News forward →</a></div></div>
   <section class="card wide">
     <div class="title"><div><h2>${s.symbol} · Actual vs. predicted returns</h2>
       <div class="subtitle">Most recent ${rows.length} scored ${unit} · Error cards use the full test sample</div></div>
@@ -261,7 +262,7 @@ function show(){
 }
 function navigate(){
   const [hash,parameter]=location.hash.slice(1).split('/');
-  const next=['gold','companies','assets'].includes(hash)?hash:'oil';
+  const next=['gold','companies','assets','drivers','news'].includes(hash)?hash:'oil';
   if(view!==next)variant=1;
   view=next;
   const selection=instruments.find(r=>r.group===view&&encodeURIComponent(r.symbol)===parameter);
@@ -274,6 +275,8 @@ function navigate(){
   $('researchPanel').hidden=view==='oil';
   if(view==='oil')interactive.selectOil(chosen);
   else if(view==='assets')catalog();
+  else if(view==='drivers')impact(download);
+  else if(view==='news')forward([...gold,...companies],download);
   else{
     if(records)show();
     else $('researchPanel').innerHTML='<p class="card wide">Loading verified results…</p>';
@@ -284,7 +287,8 @@ function navigate(){
 export function setupResearch(kit){
   interactive=kit;
   window.addEventListener('hashchange',navigate);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
-  setInterval(()=>{if(!document.hidden)load();},60000);
+  const refresh=()=>{if(!document.hidden)view==='news'?forward([...gold,...companies],download):load();};
+  document.addEventListener('visibilitychange',refresh);
+  setInterval(refresh,60000);
   navigate();
 }
