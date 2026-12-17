@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from crawler import bbc, sina
 from scripts.crawl_daily import normalize
+from scripts.relay_history import capture_history
 
 ROOT = Path(__file__).resolve().parents[1]
 LABEL = b"news-relay-v1"
@@ -55,9 +56,35 @@ def capture(name, end, urls, limit=None):
     except Exception as exc:
         report["status"] = "partial" if rows else "failed"
         report["error"] = type(exc).__name__
-    stats = {"status": report.get("status", "failed"), "rows": len(rows),
+    # Keep errors and locations private. Share backoff across jobs on this source.
+    errors = " ".join(str(entry.get("reason", "")) for entry in report.get("errors", []))
+    text = (str(report.get("reason", "")) + " " + errors).lower()
+    limited = report.get("stopped") or any(token in text for token in ("403", "429", "rate limit", "access denied", "robots.txt"))
+    stats = {"hold": bool(limited), "at": stamp(datetime.now(timezone.utc)), "status": report.get("status", "failed"), "rows": len(rows),
              "counts": report.get("counts", {}), "error": report.get("error")}
     return rows, stats
+
+
+def pair(name, end, urls, previous):
+    state = previous.get("history_state", {}).get(name, {})
+    until = previous.get("hold", {}).get(name)
+    if until and until > stamp(end):
+        return [], {"status":"backoff", "rows":0}, [], {"status":"backoff","rows":0}, state, until
+    live, stats = capture(name, end, urls)
+    past, history = [], dict(status="not_due", rows=0)
+    if stats.get("hold"):
+        until = stamp(end + timedelta(hours=3))
+    last = previous.get("history_checked", {}).get(name)
+    if not until or until <= stamp(end):
+        until = None
+        if not last or last <= stamp(end - timedelta(minutes=55)):
+            try:
+                past, history, state = capture_history(name, end - timedelta(hours=8), dict(state), 10)
+                if history.get("error") in {"http_403","http_401","http_429","robots_denied"}:
+                    until = state.get("not_before")
+            except Exception as exc:
+                history = {"status":"failed", "error":type(exc).__name__, "rows":0}
+    return live, stats, past, history, state, until
 
 
 def main():
@@ -69,21 +96,30 @@ def main():
     urls = {k:v for k,v in old.get("urls", {}).items() if v > stamp(end - timedelta(hours=12))}
     batches = [b for b in old.get("batches", []) if b["at"] > stamp(end - timedelta(days=7))]
     with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = {k:pool.submit(capture, k, end, urls) for k in FEEDS}
+        futures = {k:pool.submit(pair, k, end, urls, old) for k in FEEDS}
         results = {k:f.result() for k,f in futures.items()}
     at = stamp(datetime.now(timezone.utc))
-    rows = [r for batch, _ in results.values() for r in batch]
+    live = [r for v in results.values() for r in v[0]]
+    history = [r for v in results.values() for r in v[2]]
+    rows = live + history
+    if len(live)>58 or len(history)>20:
+        raise ValueError("unexpected batch size")
     if rows:
-        payload = seal(rows)
+        payload = seal(dict(version=2, live=live, history=history))
         digest = sha256(payload).hexdigest()
         (directory / (digest + ".bin")).write_bytes(payload)
-        batches.append(dict(at=at, sha256=digest, n=len(rows)))
-        urls.update({r["url"]:at for r in rows})
-    stats = {k:s for k,(_,s) in results.items()}
-    pointer.write_text(json.dumps(dict(version=1, at=at, feeds=stats, batches=batches, urls=urls),
+        batches.append(dict(at=at, sha256=digest, n=len(rows), live=len(live), history=len(history)))
+        urls.update({r["url"]:at for r in live})
+    stats = {k:v[1] for k,v in results.items()}
+    hist = {k:v[3] for k,v in results.items()}
+    last = dict(old.get("history_checked", {}))
+    last.update({k:at for k,r in hist.items() if r.get("status") not in ("not_due","backoff")})
+    pointer.write_text(json.dumps(dict(version=2, at=at, feeds=stats, batches=batches, urls=urls, history=hist,
+                                  history_state={k:v[4] for k,v in results.items()}, history_checked=last,
+                                  hold={k:v[5] for k,v in results.items()}),
                                  sort_keys=True, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps(stats))
-    if any(v["status"] == "failed" for v in stats.values()):
+    print(json.dumps({"live":stats, "history":hist}))
+    if any(v["status"] == "failed" for v in [*stats.values(), *hist.values()]):
         raise SystemExit(2)
 
 
