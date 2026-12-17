@@ -7,15 +7,32 @@ from urllib.parse import parse_qs, urljoin, urlsplit, urlunsplit
 import xml.etree.ElementTree as ET
 
 from bs4 import BeautifulSoup
-import trafilatura
 
+from . import crawler as ltc
 from .session import StopCollection, validate_url
 
 ARTICLE_TYPES = {"NewsArticle", "Article", "ReportageNewsArticle", "AnalysisNewsArticle", "OpinionNewsArticle"}
-PAYWALL_PHRASES = (
-    "subscribe to unlock", "range of subscriptions", "discover all the plans",
-    "sign in to continue", "what our readers say", "brief with no waffle",
-)
+PAYWALL_PHRASES = ltc.PAYWALL_PHRASES + ("what our readers say", "brief with no waffle")
+
+
+class _VisiblePage:
+    """Expose just one checked document to LTC without repeating the HTTP request.
+
+    FTSession.fetch has already validated the destination and HTTP status.
+    Only the visible markup survives in this object, with no login state.
+    """
+
+    def __init__(self, url, text):
+        self.url = url.partition("?")[0]
+        self.text = text
+
+    def get(self, url, *, timeout):
+        if url != self.url:
+            raise ValueError("unexpected_article_url")
+        return self
+
+    def raise_for_status(self):
+        """HTTP errors have already been handled by FTSession.fetch."""
 
 
 def canonical_url(url):
@@ -185,11 +202,11 @@ def parse_article(html, url):
     # trafilatura's document detection instead of failing on a CSS selector.
     body = soup.select_one('[itemprop="articleBody"], .article__content-body, '
                            '.article__body, [data-trackable="article-body"]')
-    if body is None:
-        page_text = " ".join(soup.get_text(" ", strip=True).lower().split())
-        hits = sum(phrase in page_text for phrase in PAYWALL_PHRASES)
-        if hits >= 2 or "subscribe to unlock" in page_text or "sign in to continue" in page_text:
-            raise StopCollection("login_or_subscription_required")
+    visible = body if body is not None else soup
+    page_text = " ".join(visible.get_text(" ", strip=True).lower().split())
+    hits = sum(phrase in page_text for phrase in PAYWALL_PHRASES)
+    if hits >= 2 or "subscribe to unlock" in page_text or "sign in to continue" in page_text:
+        raise StopCollection("login_or_subscription_required")
     if not title:
         raise ValueError("article_title_missing")
     published = publication_time(metadata_soup, url)
@@ -199,13 +216,13 @@ def parse_article(html, url):
         node.attrs = {key: value for key, value in node.attrs.items()
                       if key in {"class", "id", "href"}}
     document = f"<html><body><article>{body}</article></body></html>" if body is not None else str(soup)
-    text = trafilatura.extract(document, url=url, include_comments=False,
-                               include_tables=False, favor_precision=True)
-    text = text.strip() if text else ""
+    text = ltc.fetch_full_text(url, _VisiblePage(url, document))
+    if not text:
+        raise ValueError("incomplete_article_body")
     lowered = " ".join(text.lower().split())
     hits = sum(phrase in lowered for phrase in PAYWALL_PHRASES)
     if hits >= 2 or "subscribe to unlock" in lowered or "sign in to continue" in lowered:
         raise StopCollection("login_or_subscription_required")
-    if len(text) < 600 or "\ufffd" in text:
+    if "\ufffd" in text:
         raise ValueError("incomplete_article_body")
     return {"title": title, "content": text, "published": published}

@@ -249,6 +249,7 @@ Thumbs.db
 # Private FT credentials and browser state must never be shared.
 cookie.txt
 cookie.bmp
+ft_news.sqlite3
 ft_cookie*
 *cookie-jar*
 *storage-state*
