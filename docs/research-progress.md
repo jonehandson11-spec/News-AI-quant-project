@@ -1,6 +1,12 @@
 # 新闻能否改善原油预测？
 
-**研究进度 · 2026 年 12 月 16 日**　[逐资产增益](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#drivers) · [公司及黄金前向实验](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#news) · [回到项目](../README.md)
+**研究进度 · 2026 年 12 月 17 日**　[逐资产增益](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#drivers) · [公司及黄金前向实验](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#news) · [回到项目](../README.md)
+
+## 第 39 期　三源新闻和油价的 500 小时对照
+
+新浪财经、BBC 和 FT 同时出现原油信号的窗口只有 **6 小时**，分布在两个交易日。按实际采集时间回放，三源模型与相同小时的行情模型相比，共享岭回归的平均绝对误差上升 Brent 4.70%、WTI 3.71%，合并 XGBoost 的误差分别上升 0.029% 和 0.032%。历史样本尚未显示稳定改善。
+
+[查看分来源增量、时间规则和 12 月的独立复核](research/three-source-replay.md)
 
 ## 第 38 期　11 句触发供应或风险规则，两次盲读都认定有新变化的只有 2 句
 
