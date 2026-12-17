@@ -1,14 +1,17 @@
+from contextlib import contextmanager
+import gzip
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from web.build_site import PRICE_QUERY_URL, ROOT, build
+from web.build_site import MONITOR_FILES, PRICE_QUERY_URL, ROOT, build
 
 
 class SiteBuildTests(unittest.TestCase):
-    def test_legacy_command_builds_redirect_and_only_public_monitor_files(self):
+    def test_legacy_command_builds_redirect_and_only_public_monitor_and_gvs_files(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
             output = root / "site"
@@ -19,13 +22,19 @@ class SiteBuildTests(unittest.TestCase):
                  "--output", str(output)],
                 check=True, capture_output=True,
             )
-            self.assertEqual({path.name for path in output.iterdir()}, {"index.html", "monitor"})
+            self.assertEqual({path.name for path in output.iterdir()}, {"index.html", "monitor", "gvs04"})
             monitor = output / "monitor"
             self.assertEqual({p.name for p in monitor.iterdir()},
                              {"index.html", "app.mjs", "research.mjs", "style.css", "snapshot.json", "replay.json",
                               "drivers.mjs", "drivers.json", "news.json"})
             for path in monitor.iterdir():
                 self.assertEqual(path.read_bytes(), (ROOT / "web" / "monitor" / path.name).read_bytes())
+            gvs = output / "gvs04"
+            self.assertEqual({p.name for p in gvs.iterdir()}, {"index.html", "app.js", "app.css", "results.json"})
+            for name in ("index.html", "app.js", "app.css"):
+                self.assertEqual((gvs / name).read_bytes(), (ROOT / "web" / "gvs04" / name).read_bytes())
+            with gzip.open(ROOT / "web" / "gvs04" / "results.json.gz", "rb") as handle:
+                self.assertEqual((gvs / "results.json").read_bytes(), handle.read())
             page = (output / "index.html").read_text(encoding="utf-8")
             self.assertIn(f'http-equiv="refresh" content="0; url={PRICE_QUERY_URL}"', page)
             self.assertIn(f'<a href="{PRICE_QUERY_URL}">', page)
@@ -33,6 +42,97 @@ class SiteBuildTests(unittest.TestCase):
             (monitor / "extra.json").write_text("{}", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "empty output directory"):
                 build(output)
+
+    def test_only_allowlisted_sources_reach_output_and_stale_results_are_rejected(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            gvs = self.fixture(root)
+            (gvs / "secret.txt").write_bytes(b"private")
+            (gvs / "results.json").write_bytes(b"not the compressed results")
+            (root / "web" / "monitor" / "old.json").write_bytes(b"stale")
+            output = root / "site"
+            with patch("web.build_site.ROOT", root):
+                build(output)
+                self.assertEqual({p.name for p in (output / "gvs04").iterdir()},
+                                 {"index.html", "app.js", "app.css", "results.json"})
+                self.assertFalse((output / "monitor" / "old.json").exists())
+                result = output / "gvs04" / "results.json"
+                self.assertEqual(result.read_bytes(), b'{"a":[1,2]}')
+                stale = output / "gvs04" / "results.json.gz"
+                stale.write_bytes(b"stale")
+                with self.assertRaisesRegex(ValueError, "empty output directory"):
+                    build(output)
+                stale.unlink()
+                result.write_bytes(b"stale")
+                with self.assertRaisesRegex(ValueError, "empty output directory"):
+                    build(output)
+                self.assertEqual(result.read_bytes(), b"stale")
+
+    def test_missing_inputs_and_invalid_archives_fail_before_publication(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            output = root / "site"
+            gvs = self.fixture(root)
+            archive = gvs / "results.json.gz"
+            with patch("web.build_site.ROOT", root):
+                archive.unlink()
+                with self.assertRaisesRegex(ValueError, "Missing regular file"):
+                    build(output)
+                self.assertEqual(list(output.iterdir()), [])
+                for invalid in (b"{}", gzip.compress(b"{}")[:-3], gzip.compress(b"invalid"),
+                                gzip.compress(b"[NaN]"), gzip.compress(b"[Infinity]")):
+                    with self.subTest(archive=invalid):
+                        archive.write_bytes(invalid)
+                        with self.assertRaisesRegex(ValueError, "Invalid gzip or JSON"):
+                            build(output)
+                        self.assertEqual(list(output.iterdir()), [])
+
+    def test_symlinks_are_rejected_even_when_contents_match(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            gvs = self.fixture(root)
+            output = root / "site"
+            with patch("web.build_site.ROOT", root):
+                archive = gvs / "results.json.gz"
+                with self.link_to_copy(archive, root / "private.gz"):
+                    with self.assertRaisesRegex(ValueError, "Missing regular file"):
+                        build(output)
+                build(output)
+                with self.link_to_copy(output / "gvs04" / "results.json", root / "private.json"):
+                    with self.assertRaisesRegex(ValueError, "empty output directory"):
+                        build(output)
+
+    @staticmethod
+    @contextmanager
+    def link_to_copy(path, target):
+        path.rename(target)
+        try:
+            path.symlink_to(target)
+        except (NotImplementedError, OSError):
+            # Windows may require developer mode to create a real link.
+            target.rename(path)
+            is_link = Path.is_symlink
+            with patch.object(Path, "is_symlink", lambda p: p == path or is_link(p)):
+                yield
+        else:
+            try:
+                yield
+            finally:
+                path.unlink()
+                target.rename(path)
+
+    @staticmethod
+    def fixture(root):
+        gvs = root / "web" / "gvs04"
+        gvs.mkdir(parents=True)
+        for name in ("index.html", "app.js", "app.css"):
+            (gvs / name).write_bytes(name.encode("ascii"))
+        (gvs / "results.json.gz").write_bytes(gzip.compress(b'{"a":[1,2]}'))
+        monitor = root / "web" / "monitor"
+        monitor.mkdir()
+        for name in MONITOR_FILES:
+            (monitor / name).write_bytes(name.encode("ascii"))
+        return gvs
 
     def test_existing_page_and_data_are_not_overwritten(self):
         with TemporaryDirectory() as temp:

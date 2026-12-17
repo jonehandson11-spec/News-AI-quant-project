@@ -1,11 +1,15 @@
-"""Build the price redirect and the public training monitor for GitHub Pages."""
+"""Build the price redirect, training monitor and GVS04 explorer for GitHub Pages."""
 
 import argparse
+import gzip
+import json
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MONITOR_FILES = ("index.html", "app.mjs", "research.mjs", "style.css", "snapshot.json", "replay.json",
                  "drivers.mjs", "drivers.json", "news.json")
+GVS_FILES = ("index.html", "app.js", "app.css")
 PRICE_QUERY_URL = "https://news-price-query-en.onrender.com/"
 REDIRECT_PAGE = f"""<!doctype html>
 <html lang="en">
@@ -26,26 +30,52 @@ REDIRECT_PAGE = f"""<!doctype html>
 """
 
 
+def read_asset(folder: Path, name: str) -> bytes:
+    source = folder / name
+    if folder.is_symlink() or source.is_symlink() or not source.is_file():
+        raise ValueError(f"Missing regular file: {folder.name}/{name}")
+    return source.read_bytes()
+
+
+def unpack_results(archive: bytes) -> bytes:
+    # Ignore any filename in the gzip header. Only publish validated JSON at the fixed path.
+    try:
+        body = gzip.decompress(archive)
+        json.loads(body.decode("utf-8"), parse_constant=reject_nonfinite)
+    except (OSError, EOFError, zlib.error, ValueError) as exc:
+        raise ValueError("Invalid gzip or JSON: gvs04/results.json.gz") from exc
+    return body
+
+
+def reject_nonfinite(value: str) -> None:
+    raise ValueError(f"Invalid JSON number: {value}")
+
+
 def build(output: Path) -> Path:
+    if output.is_symlink():
+        raise ValueError("Use a new or empty output directory to avoid publishing stale files.")
     output.mkdir(parents=True, exist_ok=True)
     page = output / "index.html"
-    assets = ROOT / "web" / "monitor"
-    folder = output / "monitor"
+    monitor = output / "monitor"
+    gvs = output / "gvs04"
     contents = {page: REDIRECT_PAGE.encode("utf-8")}
-    for name in MONITOR_FILES:
-        source = assets / name
-        if source.is_symlink() or not source.is_file():
-            raise ValueError(f"Missing regular file: {name}")
-        contents[folder / name] = source.read_bytes()
+    for folder, files in ((monitor, MONITOR_FILES), (gvs, GVS_FILES)):
+        for name in files:
+            contents[folder / name] = read_asset(ROOT / "web" / folder.name, name)
+    archive = read_asset(ROOT / "web" / "gvs04", "results.json.gz")
+    contents[gvs / "results.json"] = unpack_results(archive)
     entries = set(output.iterdir())
     if entries:
-        if (entries == {page, folder} and not folder.is_symlink() and folder.is_dir()
-                and set(folder.iterdir()) == set(contents) - {page}
+        if (entries == {page, monitor, gvs}
+                and all(not folder.is_symlink() and folder.is_dir()
+                        and set(folder.iterdir()) == {p for p in contents if p.parent == folder}
+                        for folder in (monitor, gvs))
                 and all(not p.is_symlink() and p.is_file() and p.read_bytes() == body
                         for p, body in contents.items())):
             return page
         raise ValueError("Use a new or empty output directory to avoid publishing stale files.")
-    folder.mkdir()
+    monitor.mkdir()
+    gvs.mkdir()
     for p, body in contents.items():
         with p.open("xb") as handle:
             handle.write(body)

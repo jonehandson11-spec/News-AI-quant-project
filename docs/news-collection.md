@@ -1,37 +1,24 @@
-# 新闻库和采集说明
+# 新闻采集与研究数据库
 
-[返回项目首页](../README.md)
+[项目首页](../README.md) · [回测看板](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) · [两路云端采集记录](../actions/workflows/crawl.yml)
 
-## 自动采集
+## 正在运行的入口
 
-每天北京时间 **20:00** 开始，UTC 为 **12:00**，每轮只新增最近 48 小时发布的文章。三个来源合计达到配置中的总量上限后停止新增；已有数据保留。网站没有足够文章时不会生成填充数据。
+| 来源 | 采集位置 | 持续采集 | 历史回溯 |
+| --- | --- | --- | --- |
+| 新浪财经 | GitHub Actions | 滚动取最新稿 | 按发布时间游标回溯 |
+| BBC | GitHub Actions | 滚动取最新稿 | 沿商业栏目历史页回溯，记录修订时间 |
+| Financial Times | 本机 LTC | 按小时尝试，受限时只保留公开标题 | 独立的本机历史队列，保留原始时间和收件回执 |
 
-- **BBC、新浪财经：** GitHub Actions 云端采集，不依赖个人电脑。
-- **Financial Times：** 在已授权的本机环境采集，每轮最多 100 篇；本机计划任务用独立 SSH 密钥上传文章批次，由云端验证并合并。电脑须开机、登录并联网。恢复运行后可补最近一轮，日常任务无需运行 Codex。
-- 两条云端写入工作流使用同一个并发锁。FT 批次进入独立的接收分支，云端取得最新主库后追加、去重，保留 BBC、新浪和历史 FT 数据。不会用旧本机数据库覆盖云端主库。
-- GitHub 调度及本机任务可能有延迟，不能保证整点立即启动。当前数量与剩余条数见 [data/progress.json](../data/progress.json)。
+[云端定时任务](../.github/workflows/crawl.yml)每 15 分钟计划触发，按源约每小时运行历史任务。排队、站点退避或缺稿会改变实际频率。旧版样本总量上限已退出主流程。云端不依赖本机开机，最近七天的批次可从中转索引追补。公开分支包含加密批次、去重链接及状态。收件私钥、FT 订阅会话和新稿正文留在本机。
 
-运行入口：[BBC／新浪每日采集](https://github.com/jonehandson11-spec/News-AI-quant-project/actions/workflows/crawl.yml)、[本地 FT 批次导入](https://github.com/jonehandson11-spec/News-AI-quant-project/actions/workflows/import-ft.yml)。云端每日任务的 **probe** 只验证 BBC／新浪的临时数据库；**crawl** 立即正式采集这两个来源。
+- 实时库 `stream.sqlite3` 记录收到和评分的真实时刻。超过六小时后才送达的公共源稿件转入历史流程。FT 标题独立标记，不计作正文。
+- 历史库 `tri_history.sqlite3` 保留发布时间及采集凭据。修订和版本冲突单列。历史补稿不能追写已签发预测。
+- 本机开机、联网且用户会话可用时接收云端批次，并执行 FT 任务。FT 若遇访问拒绝，正文任务将暂停。登录页可读或 RSS 成功不能证明后台正文可采。
 
-配置见 [crawl_config.json](../crawl_config.json)。FT 本地程序见 [scripts/ft_sync.py](../scripts/ft_sync.py)，批次验证与合并见 [scripts/ft_local.py](../scripts/ft_local.py)。本地状态和凭据目录必须在 Git 仓库外；上传仅限准备程序列出的文章批次，不上传 Cookie 或本机日志。只有在主库报告中核验批次回执后才确认完成；上传失败或导入被取消时保留原批次，用同一批次重试。
+## 旧版共享快照
 
-需要手动补录最近五天的 FT 时，在同一 `prepare` 命令中明确加上 `--lookback-hours 120`。此模式可在当天自动采集已执行后运行，但仍先恢复未确认批次，每批最多 100 篇、三个来源合计不超过配置中的总量上限。每批须核验主库回执并执行 `acknowledge` 后才能继续。默认每日采集窗口仍是 48 小时；补录不会更改定时计划。补录只接受符合真实发布时间窗口且获准读取的正文，发现范围或访问权限不足时不能保证达到配置中的目标数量。
-
-## FT 登录与长期运行
-
-FT 在 GitHub 云端曾返回 HTTP 403（access_denied），同一文章在本机可读。此次改为本地采集、云端合并，云端任务不再请求 FT 页面。403 不等同于 Cookie 过期。
-
-FT 从 13 个分类 RSS 发现文章，并核对网页原始发布时间和正文。只保存账户获准读取的正文，不把 RSS 摘要或订阅提示当作新闻。FT Cookie 保存在仓库外的本机私密文件中，由本地程序读取；当前工作流不使用 GitHub FT_COOKIE Secret。不要将账号、密码、Cookie 或浏览器状态文件提交到仓库。
-
-五天手动补录还会读取上述分类的可见历史列表，最多请求 40 个分类页面、每类最多 5 页，遇到访问限制即停止。分类列表只用于发现链接，最终仍以文章原始发布时间为准。报告中的 `discovery.coverage_limited` 表示这不是完整 FT 档案索引；不能把“本轮发现的文章已处理”解释为“FT 五天全部文章已收齐”。
-
-会话无法保证永久有效。最近一次本地采集结果见 [data/source_reports/ft.json](../data/source_reports/ft.json)，其中 execution_location 为 local，batch_id 用于核对已合并的批次。云端每日任务对 FT 的 collected_locally 跳过不会覆盖本地健康状态。没有新文章不代表已验证登录仍有效。
-
-- auth_expired：会话过期或 HTTP 401。
-- auth_required／login_or_subscription_required：缺少登录或订阅验证未通过。在浏览器正常登录并确认文章可读后，更新本机私密 Cookie 文件，再运行本地程序验证；仅在浏览器登录不会自动改写该文件。
-- access_denied、rate_limited、网络或解析故障分别记录，不推断为 Cookie 过期，不绕过网站访问限制。
-
-本机的 FT 监控在出现新的可处理故障时提醒；同一未变化故障不重复提醒，恢复后通知一次。历史正文不会因登录失效被删除。
+以下下载说明仅适用于此前已封存的仓库快照。旧版手工导入流程不参与当前定时采集。查看新实验请使用看板上的快照时间。
 
 ## 下载和在 DBeaver 中打开
 
