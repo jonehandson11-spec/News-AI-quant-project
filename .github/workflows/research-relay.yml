@@ -1,0 +1,74 @@
+name: Sina and BBC research relay
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/research-relay.yml', 'scripts/cloud_relay.py', 'scripts/relay_recipient.pem']
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: research-news-relay
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Load only the previous deduplication index
+        run: |
+          set -euo pipefail
+          ref=refs/heads/codex/news-relay
+          parent=$(git ls-remote --heads origin "$ref" | cut -f1)
+          mkdir relay
+          if [[ -n "$parent" ]]; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            test "$(git rev-parse FETCH_HEAD)" = "$parent"
+            git show "$parent:relay/index.json" > relay/index.json
+          fi
+          echo "PARENT=$parent" >> "$GITHUB_ENV"
+      - name: Collect public news without credentials
+        id: collect
+        run: |
+          python3 -m pip install --disable-pip-version-check 'beautifulsoup4>=4.12,<5' 'requests>=2.31,<3' 'cryptography>=43,<52'
+          python3 -B -m scripts.cloud_relay
+      - name: Send encrypted batches to the dedicated relay branch
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          test -s relay/index.json
+          export GIT_INDEX_FILE="$RUNNER_TEMP/relay-index"
+          args=()
+          if [[ -n "$PARENT" ]]; then
+            git read-tree "$PARENT"
+            args=(-p "$PARENT")
+          else
+            git read-tree --empty
+          fi
+          git add -f -- relay/index.json
+          for batch in relay/*.bin; do
+            if [[ -f "$batch" ]]; then git add -f -- "$batch"; fi
+          done
+          python3 - <<'PY'
+          import json, subprocess, re
+          data = json.load(open('relay/index.json'))
+          keep = {'relay/'+r['sha256']+'.bin' for r in data['batches']}
+          names = set(subprocess.check_output(['git', 'ls-files'], text=True).splitlines())
+          assert keep <= names
+          for path in names - keep - {'relay/index.json'}:
+              assert re.fullmatch(r'relay/[a-f0-9]{64}\.bin', path)
+              subprocess.run(['git', 'update-index', '--force-remove', '--', path], check=True)
+          with open(__import__('os').environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              for src, status in data['feeds'].items():
+                  print(src, status['status'], status['rows'], 'new articles  ', file=f)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          id=$(git commit-tree "$(git write-tree)" "${args[@]}" -m "Update encrypted research batches")
+          git push origin "$id:refs/heads/codex/news-relay"
