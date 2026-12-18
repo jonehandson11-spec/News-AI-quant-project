@@ -1,6 +1,6 @@
 # 新闻与行情预测研究
 
-新浪财经、BBC 和 Financial Times 的新闻，能为下一小时的收益率预测增加多少信息？我们在相同的资产和交易时段，对比只用行情与加入新闻后的预测误差。研究覆盖 Brent、WTI、黄金期货、黄金 ETF 和 24 家公司。
+新闻能为下一小时的收益率预测增加多少信息？现行自动采集以新浪财经和 BBC 为主，Financial Times 仅保留历史研究记录。我们在相同的资产和交易时段，对比只用行情与加入新闻后的预测误差。研究覆盖 Brent、WTI、黄金期货、黄金 ETF 和 24 家公司。
 
 **[打开 GVS 04 回测看板](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/)** · **[打开预测监控](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/)** · [查询历史行情](https://news-price-query-en.onrender.com/) · [查看研究记录](docs/research-progress.md)
 
@@ -21,6 +21,27 @@
 2. 按交易时间对齐行情和新闻。分月期货研究用同一交割月计算窗口收益，保留无新闻时段。
 3. 将行情与新闻特征合并，比较共享岭回归和池化 XGBoost。历史实验包括[三源新闻对照](docs/research/three-source-replay.md)和[事件聚类与时间衰减](docs/research/event-decay.md)。
 4. 前向模拟先保存预测，待实际行情到齐后配对计算误差。监控展示研究结果，不执行交易。
+
+## 新闻采集、两套数据库与代码包
+
+历史训练和实时预测是两条独立链路。每个新渠道都要分别提供历史采集器和实时采集器；没有可靠收件时间的历史回补不会进入已封存的预测。
+
+| 链路 | 数据库 | 入库和使用规则 |
+| --- | --- | --- |
+| **历史 / Past** | `tri_history.sqlite3`，私有研究库 | 历史采集按来源和时间窗翻页，保存原始发布时间、版本、采集凭据及去重键。用于按时间切分的训练和回测；回补时间不是过去的实际可用时间。 |
+| **实时 / Live** | `stream.sqlite3`，私有研究库 | 实时采集只滚动抓新稿，记录实际收件和完成评分的时间，区分新稿、修订、重复与来源不可用。两项实际时间都不晚于预测截止才可用于当期预测；缺来源时降级，不把缺数当零。 |
+
+[数据库与采集说明](docs/news-collection.md) · [公开采集调度](.github/workflows/crawl.yml) · [公开中转状态索引（不含明文正文）](https://github.com/jonehandson11-spec/News-AI-quant-project/blob/codex/news-relay/relay/index.json)
+
+两个库的原始数据保存在研究环境，不在公开仓库提供下载。仓库已有的旧数据库快照不代表这两个库，也不用于实时预测。
+
+| 来源 | 历史采集入口 | 实时采集入口 | 状态 |
+| --- | --- | --- | --- |
+| 新浪财经 | [历史回溯与分页](scripts/relay_history.py) · [新浪解析器](crawler/sina_impl/) | [实时采集与加密中转](scripts/cloud_relay.py) · [新浪采集器](crawler/sina.py) | 现行 |
+| BBC | [历史回溯与分页](scripts/relay_history.py) · [BBC 解析器](crawler/bbc_impl/) | [实时采集与加密中转](scripts/cloud_relay.py) · [BBC 采集器](crawler/bbc.py) | 现行 |
+| EIA 官方库存发布 | 官方逐期归档采集，验证中 | 官方发布收件采集，验证中 | 候选，未上线 |
+| 欧盟理事会官方公告 | 按期归档采集，验证中 | 官方 RSS 候选采集，已离线测试和实跑 | 候选，未上线 |
+| Financial Times | 暂停新增 | 暂停新增 | 保留历史研究记录，不再自动采集 |
 
 ## 本地核验与预览
 
