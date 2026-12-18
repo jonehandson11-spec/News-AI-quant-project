@@ -39,7 +39,7 @@
 | --- | --- | --- | --- |
 | 新浪财经 | [历史回溯与分页](scripts/relay_history.py) · [新浪解析器](crawler/sina_impl/) | [实时采集与加密中转](scripts/cloud_relay.py) · [新浪采集器](crawler/sina.py) | 现行 |
 | BBC | [历史回溯与分页](scripts/relay_history.py) · [BBC 解析器](crawler/bbc_impl/) | [实时采集与加密中转](scripts/cloud_relay.py) · [BBC 采集器](crawler/bbc.py) | 现行 |
-| EIA 官方库存发布 | 官方逐期归档采集，验证中 | 官方发布收件采集，验证中 | 候选，未上线 |
+| EIA 官方库存发布 | [Past：按各期原始公告回溯](docs/collector-labs/README.md#eia-weekly-petroleum-status-report) | [Live：官方发布收件](docs/collector-labs/eia_wpsr.py) · [测试](docs/collector-labs/test_eia_wpsr.py) | 两条官方入口实跑通过；本次实时读到的为已发布旧报告，不计作当时可用，未上线 |
 | GOV.UK 能源制裁公告 | [Past：按公开 API 日期窗口回溯](docs/collector-labs/README.md#govuk-oil-policy-announcements) | [Live：按实际响应时间记收件](docs/collector-labs/govuk_oil_press.py) · [测试](docs/collector-labs/test_govuk_oil_press.py) | 两条采集入口已验收；实时样本尚无命中，未上线 |
 | 欧盟理事会官方公告 | 官方历史索引测试未通过 | [RSS 探针代码](docs/collector-labs/council_eu_rss.py) | 仅保留试验包；不计为双链路或启用来源 |
 | Financial Times | 暂停新增 | 暂停新增 | 保留历史研究记录，不再自动采集 |
