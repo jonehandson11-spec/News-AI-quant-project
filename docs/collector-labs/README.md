@@ -23,3 +23,15 @@ python council_eu_rss.py
 ```
 
 This is a live RSS probe only. The official historical listing returned HTTP 403 in testing. It is not a two-lane candidate and it is not scheduled. A sample of 20 items yielded one review lead for Russian sanctions, past the 24-hour limit. No article HTML is read by this tool, and no RSS item is automatically eligible for a forecast. See the [official RSS page](https://www.consilium.europa.eu/en/about-site/rss/) and [Council reuse notice](https://www.consilium.europa.eu/en/about-site/copyright/).
+
+## EIA Weekly Petroleum Status Report
+
+The Past and Live commands use independent official endpoints. Follow the [release schedule](https://www.eia.gov/petroleum/supply/weekly/schedule.php), [automated retrieval policy](https://www.eia.gov/about/privacy_security_policy.php) and [reuse policy](https://www.eia.gov/about/copyrights_reuse.php). Run one fetch after the official release; this script does not poll, retry or store any private signed redirect URL. Provide the reporting week, the official release time converted to UTC, and the intended forecast cutoff separately.
+
+```sh
+python eia_wpsr.py past --release-date 2026-12-16
+python eia_wpsr.py live --week-ending 2026-12-11 --release-at 2026-12-16T15:30:00Z --cutoff 2026-12-16T16:00:00Z
+python test_eia_wpsr.py
+``
+
+The Live example points to a completed release for an acceptance check: a later receipt is correctly labelled `after_cutoff`. Both archives (9 and 16 December 2026) and the official Live endpoint were exercised. Nine offline checks passed. The two lanes never substitute an archive retrieval date or scheduled release date for an actual receipt. An official inventory change is not the difference versus market expectations; that remains unset without a timely independent expectation. Not deployed and no model performance gain claimed.
