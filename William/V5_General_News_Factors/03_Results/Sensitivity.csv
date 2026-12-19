@@ -1,0 +1,4 @@
+﻿scenario,values,articles,events,random,targeted
+全部非零且排除背景,27,20,19,7,13
+再去除 N064 运输受阻代理,26,20,19,7,13
+只保留数据发布类,12,7,6,1,6

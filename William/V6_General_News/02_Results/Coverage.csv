@@ -1,0 +1,14 @@
+﻿factor,name,title,title_lead,full,direction_hint,reviewed_candidates,groups
+growth,经济增长,26,100,305,16,11,8
+inflation,通胀,87,237,463,40,17,10
+rate,政策利率,93,200,426,40,0,0
+liquidity,流动性与信贷,8,44,172,3,1,1
+supply,供给,95,346,860,56,14,10
+demand,需求,71,322,847,66,23,20
+geopolitics,地缘风险,94,346,760,34,4,4
+regulation,监管与贸易限制,64,216,590,10,1,1
+technology,技术进展,339,662,1049,6,3,1
+uncertainty,不确定性,10,56,291,7,0,0
+employment,就业,60,123,325,37,18,3
+fiscal,财政政策,9,54,201,1,1,1
+ANY,至少一个主题,834,1691,2365,281,87,54

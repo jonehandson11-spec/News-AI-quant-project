@@ -1,0 +1,35 @@
+﻿id,factor,with_lead,article_id,sample,row_id,first_match,same_sign_candidate,topic_found,agreed_candidate,title
+N003,inflation,1,3ceb09bf82ba7d8f53f46f4f0fd385eb,random,860,title,True,True,True,欧元区9月通胀率升至3年来最高水平
+N006,rate,'-1,286a8675eb9ecc075c710a3d4a52b1f1,random,831,title,False,True,False,就业报告数据疲软，交易员认为美联储10月加息概率已微乎其微
+N008,geopolitics,1,1644a3f2549af578365696b88c63aa7e,random,759,,False,False,False,特朗普威胁韩国要求其投资阿拉斯加LNG管道项目
+N009,growth,'-1,72dc4aa2c3ab87b15cb712d351db6970,targeted,387,title,True,True,True,南非9月PMI降至49.0，需求走弱和供应链受阻拖累私营经济收缩
+N009,supply,'-1,72dc4aa2c3ab87b15cb712d351db6970,targeted,387,title,True,True,True,南非9月PMI降至49.0，需求走弱和供应链受阻拖累私营经济收缩
+N009,demand,'-1,72dc4aa2c3ab87b15cb712d351db6970,targeted,387,title,True,True,True,南非9月PMI降至49.0，需求走弱和供应链受阻拖累私营经济收缩
+N015,liquidity,1,efeaa3ba651d88def18c48d33d45b0bb,targeted,2515,title,True,True,True,央行等八部门：加大服务业信贷支持
+N016,supply,'-1,d8da81f09f8731f1fff33fad77f4bdad,targeted,2191,lead,True,True,True,丰田8月全球销量同比下降6.4%，中国销量暴跌22.8%
+N016,demand,'-1,d8da81f09f8731f1fff33fad77f4bdad,targeted,2191,title,True,True,True,丰田8月全球销量同比下降6.4%，中国销量暴跌22.8%
+N023,growth,'-1,2caea3a59f4c49abe3b6991f1de332b9,targeted,1241,title,True,True,True,美国供应管理学会9月份制造业指数降至54.5 预估为55.0
+N023,demand,1,2caea3a59f4c49abe3b6991f1de332b9,targeted,1241,lead,False,True,False,美国供应管理学会9月份制造业指数降至54.5 预估为55.0
+N032,supply,1,803c735f4ec8de225a904f216085eab1,random,749,title,True,True,True,七国集团同意释放紧急储备后 特朗普称美国不会禁止柴油出口
+N033,regulation,0,bc630033644c8b6230d6cbcc0b7003b8,targeted,1342,title,True,True,True,俄罗斯将生产商柴油出口禁令延长至10月底，继续优先保障国内供应
+N034,geopolitics,1,f8be4c38043a7ab0241cc71ea017861a,targeted,1192,lead,False,True,False,特朗普：伊朗不签协议就会不复存在
+N035,supply,1,f6a4d9e57e9f91e1a860b33cacdd33b6,targeted,2090,title,True,True,False,生猪：节日效应弱化 供应释压猪价显弱
+N035,demand,1,f6a4d9e57e9f91e1a860b33cacdd33b6,targeted,2090,lead,True,True,False,生猪：节日效应弱化 供应释压猪价显弱
+N041,demand,1,9fff6153dddbd504b2a67db57ab0377d,random,9,title,True,True,True,谷歌与Constellation达成为期20年的核电采购协议
+N044,supply,1,b4cf8512faff7eb3f307874eefa2c659,targeted,2100,lead,False,True,False,美伊谈判前景仍不确定，油价上涨
+N045,growth,1,1678a449865b650f48e1761891655e40,random,86,title,True,True,False,世行上调南亚经济增长预期，警告能源冲击和极端天气风险
+N050,demand,1,7fb0a16a703adfe6e17479d7fe0922ce,random,1511,,False,False,False,欧洲股市录得3月以来最差月度表现 利率担忧升温
+N052,demand,1,223e5dff2f442b47c4af49dff0d6ea0c,random,152,lead,False,True,False,奇瑞汽车早盘涨超6% 华安证券维持“买入”评级
+N055,demand,'-1,78cbd386c67a8b39db9dd342bb7874b3,random,1156,lead,False,True,False,What's gone wrong at Nike? How the world's sportswear giant lost its mojo
+N058,demand,'-1,28493bd2faf10663ad765d54dadc5e40,targeted,19,title,True,True,True,德国8月工厂订单大幅下滑 制造业复苏遭遇挫折
+N061,inflation,'-1,0307558b13ee4874e890254e65adef57,random,1489,lead,True,True,False,10月1日美股收盘：9月收官日美股三大股指涨跌不一 道指跌440点
+N064,supply,'-1,50d63478f9f4b8d6d4566157a4c427a6,targeted,30,title,False,True,False,Fear and disruption for Ukraine's rail passengers as Russia escalates drone attacks
+N064,geopolitics,1,50d63478f9f4b8d6d4566157a4c427a6,targeted,30,title,True,True,True,Fear and disruption for Ukraine's rail passengers as Russia escalates drone attacks
+N065,growth,1,1d0d35b7a4b680481b86a30033b1167b,targeted,58,title,True,True,False,世界银行上调东亚和太平洋地区今年经济增速预测
+N066,inflation,1,072618ad66c4b1550fc3ee0915fc1113,targeted,904,title,False,True,False,欧元区9月份CPI初值同比上升3.8% 分析师预估上升3.7%
+N076,growth,1,a33f2a2425851144a0bdadf2e0ca3fe8,targeted,384,title,True,True,True,西班牙9月服务业PMI升至58.3，三季度扩张速度创五年最佳
+N076,demand,1,a33f2a2425851144a0bdadf2e0ca3fe8,targeted,384,lead,True,True,True,西班牙9月服务业PMI升至58.3，三季度扩张速度创五年最佳
+N078,technology,1,8b16517a3b13d625778c561b58489880,random,2425,title,True,True,True,美“星舰”实现首次地球轨道飞行 但提前结束任务
+N080,rate,'-1,48138e09b26dab6730aec0091ee9411e,targeted,1512,title,False,True,False,高盛将美联储加息预期从10月推迟至12月
+N097,rate,'-1,5d5582f5ad3198a818dcb557526baa87,targeted,1894,title,False,True,False,威廉姆斯给10月加息踩刹车：今年或再加一次，但现在“不必急”
+N100,regulation,1,7f4ada06f62b0cbafb7a4ba4effcc1f8,targeted,2551,title,False,True,False,高市早苗宣扬日本移民法规重大改革

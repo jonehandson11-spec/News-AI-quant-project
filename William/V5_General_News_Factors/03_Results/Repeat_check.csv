@@ -1,0 +1,4 @@
+﻿sample,cells,exact_all,any_mention,exact_mention,any_value,exact_value,opposite,exact_articles
+random,600,595,28,23,6,6,0,55
+targeted,400,397,43,40,14,13,0,37
+total,1000,992,71,63,20,19,0,92

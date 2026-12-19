@@ -1,0 +1,5 @@
+﻿source,articles,pub_hours,crawl_hours,lag_median_minutes,invalid_publish,time_fields_complete,empty_body,within_60m,missing_crawl,negative_lag,title_repeat,content_copy
+BBC News,403,171,11,767.3322499999999,0,0,0,15,0,0,0,0
+Financial Times,288,104,9,492.10663742500003,0,0,0,11,0,0,0,0
+新浪财经,2447,218,9,704.85,0,0,2,50,0,0,5,3
+TOTAL,3138,307,19,701.9,0,0,2,76,0,0,5,3

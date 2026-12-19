@@ -1,0 +1,55 @@
+﻿event_id,scope,hints,articles,factors,raw_sign_conflict,description
+ATT_fiber,firm,1,1,demand,False,光纤采购协议
+AU_prices_202608,macro,2,2,inflation,False,澳大利亚物价数据
+CN_service_credit,sector,1,1,liquidity,False,中国服务业信贷支持意见
+Chile_copper,sector,1,1,supply,False,智利铜产量
+DE_CPI_202609,macro,1,1,inflation,False,德国CPI
+DE_machinery_202608,sector,1,1,demand,False,德国机械设备订单
+DE_orders_202608,sector,2,2,demand,True,德国工厂订单
+Dallas_energy,sector,1,1,supply,False,达拉斯联储油气企业调查
+EA_CPI_202609,macro,2,2,inflation,False,欧元区CPI初值
+EA_retail_202608,macro,1,1,demand,False,欧元区零售销量
+ES_CPI_202609,macro,1,1,inflation,False,西班牙消费者价格
+ES_PMI_S_202609,sector,2,1,demand growth,False,西班牙服务业PMI
+FR_prices_202609,macro,3,3,inflation,False,法国物价数据
+G7_stock_release,sector,3,3,supply,False,应急燃料储备释放承诺及相关表态，实际流量未知
+GB_CPI_202608,macro,1,1,inflation,False,英国八月通胀
+GB_GDP_2026Q2,macro,1,1,growth,False,英国GDP修订
+GM_sales_Q3,firm,1,1,demand,False,通用汽车第三季度销量
+HK_orders,firm,1,1,demand,False,启明东方公司订单
+Hyundai_Kia_US,firm,1,1,demand,False,现代起亚美国市场销售
+India_auto_sales,firm,1,1,demand,False,印度车企国内销量
+JP_IP_202608,sector,2,2,supply,False,日本工业产出
+JP_PMI_M_202609,sector,1,1,growth,False,日本制造业PMI
+JP_PMI_S_202609,sector,1,1,growth,False,日本服务业PMI
+KR_CPI_202609,macro,2,2,inflation,False,韩国CPI
+KR_PMI_M_202609,sector,1,1,growth,False,韩国制造业PMI
+Norway_auto,sector,1,1,demand,False,挪威汽车销售
+Oil_supply_shortage,sector,1,1,supply,False,润滑油短缺及零售配给
+PL_CPI_202609,macro,2,2,inflation,False,波兰CPI
+PPA_google,firm,1,1,demand,False,核电采购协议
+Pandora_capacity,firm,1,1,supply,False,越南珠宝工厂开设，产能与实际产量分开
+RU_diesel,sector,1,1,regulation,False,柴油出口禁令延续
+Rivian_Q3,firm,1,1,demand,False,Rivian季度交付量
+Shenzhen_gold,local,1,1,demand,False,深圳单家商户销量变化
+SpaceX_orbit,firm,3,3,technology,False,同次轨道飞行里程碑
+TH_CPI_202609,macro,1,1,inflation,False,泰国CPI
+Tesla_delivery,firm,1,1,demand,False,特斯拉季度交付变化
+Tokyo_CPI_202609,regional,2,2,inflation,False,东京核心CPI
+Toyota_Aug,firm,4,2,demand supply,False,丰田八月销量和产量
+UKR_datacenter,political,1,1,geopolitics,False,乌克兰数据中心受袭
+UKR_rail,political,1,1,geopolitics,False,乌克兰铁路受袭的报道
+UK_auto,sector,2,1,demand supply,False,英国汽车产量
+UK_jobs_summer,macro,1,1,employment,False,英国夏季劳动力市场
+UK_vape_tax,sector,1,1,fiscal,False,英国电子烟税生效
+US_A7,political,1,1,geopolitics,False,针对金融科技企业的美国制裁
+US_ADP_202609,macro,3,3,employment,True,美国ADP就业数据
+US_EIA_util,sector,1,1,supply,False,美国EIA周报中的炼厂开工率
+US_ISM_202609,sector,2,2,growth,False,美国制造业调查
+US_auto_Q3_compare,firm,2,1,demand,True,美国车企三季度销售比较，同篇包含不同企业
+US_conf_202609,macro,3,3,growth,False,美国消费者信心
+US_labor_202609,macro,16,14,employment,True,美国9月劳动力报告
+US_orders_202608,sector,2,1,demand,True,美国工厂订单
+Volvo_warning,firm,2,2,demand,False,沃尔沃销量下滑与业绩预警
+Yemen_attack,political,1,1,geopolitics,False,也门冲突
+ZA_PMI_202609,macro,3,1,demand growth supply,False,南非私营部门PMI

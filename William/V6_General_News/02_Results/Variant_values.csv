@@ -1,0 +1,10 @@
+﻿event_id,row_id,field,unit,reported_value,survey,article_id,url
+US_labor_202609,850,expected,万人,8.4,报道引用道琼斯调查,2e694159ae7c65bf2c7d107fe33cb487,https://finance.sina.com.cn/stock/usstock/c/2026-10-02/doc-initvyfc7136979.shtml
+US_labor_202609,852,expected,万人,9.0,报道引用80位经济学家调查，机构待核,1fa6596dcc9bece02c4439d333f27047,https://finance.sina.com.cn/stock/usstock/c/2026-10-02/doc-initvyex1227780.shtml
+US_ADP_202609,1555,expected,万人,6.8,报道引用道琼斯调查,a2e77ea536318d25b19c5e3cd76b9dc8,https://finance.sina.com.cn/stock/usstock/c/2026-09-30/doc-initrmyz2519366.shtml
+US_ADP_202609,1551,expected,万人,7.5,报道引用彭博调查,c5cdd72afb241824c4dc55a1de9bf75a,https://finance.sina.com.cn/stock/usstock/c/2026-09-30/doc-initrmyx5758681.shtml
+AU_policy_20260929,2143,actual,%,4.35,报道目标利率,307cbf4172452bd35d7881915f62adfa,https://finance.sina.com.cn/money/forex/forexroll/2026-09-29/doc-initnmwm2928469.shtml
+AU_policy_20260929,2198,actual,%,4.6,报道现金利率目标,d3308eb76e974d58dfebf69aa28cb1e7,https://finance.sina.com.cn/stock/usstock/c/2026-09-29/doc-initnmwi6069683.shtml
+AU_policy_20260929,2079,actual,%,4.6,报道政策利率,6a71f77ed74bc241fe7dfc271b3f6c1a,https://finance.sina.com.cn/stock/usstock/c/2026-09-29/doc-initnsei2946694.shtml
+AU_policy_20260929,2116,actual,%,4.6,报道现金利率目标,351ea11925f48ecdfb6ea4e519364ca9,https://finance.sina.com.cn/stock/usstock/c/2026-09-29/doc-initnsef2890498.shtml
+AU_policy_20260929,1979,actual,%,4.6,报道基准利率,989b0b7d352fb4a3261f974e49f41865,https://finance.sina.com.cn/jjxw/2026-09-30/doc-initppiv2597282.shtml

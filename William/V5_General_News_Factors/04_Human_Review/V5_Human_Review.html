@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全球新闻因子研究 V5　标题复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;background:#f4f6f8;color:#1c3448}main{max-width:980px;margin:auto;padding:16px 24px 34px}
+header,nav,.actions,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+header{padding:0 0 10px}h1{font-size:21px;margin:0;font-weight:680}h2{font-size:19px;margin:4px 0 10px;line-height:1.4}
+small{font-size:13px;color:#526b7c}p{margin:5px 0 10px}#progress{height:5px;background:#d8e3e8;border-radius:8px;margin-bottom:9px}#bar{background:#0c796d;height:100%;transition:width .15s}
+section{background:white;padding:14px 18px;border-radius:9px;border:1px solid #d8e3e8}
+button{font:inherit;cursor:pointer;background:white;color:#24485c;border:1px solid #c4d0d6;border-radius:6px;padding:6px 12px}
+button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid #f69e47}button:hover:not(:disabled){border-color:#007867}
+#next,.export{background:#0c615c;color:white;border-color:#0c615c}nav{margin:8px 0;gap:4px}nav button{padding:2px;background:transparent;border-color:transparent;min-width:27px;font-size:14px}
+nav .done{background:#c9e8e1}nav .focus{border-color:#214a6f;background:#214a6f;color:white}
+.line{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-top:1px solid #e0e7ea;padding:4px 0}
+.name{text-align:left;border:0;padding:0;font-weight:600;line-height:1.35}.name em{font-style:normal;font-size:12px;color:#577380}
+.choice{display:flex;gap:4px}.choice button{min-width:72px;padding:3px 7px;font-size:14px}.choice .yes{background:#1b5375;color:white;border-color:#1b5375}
+.tip{font-size:13px;background:#f0f5f6;color:#24485c;padding:8px;grid-column:1/-1;border-radius:6px}
+.actions{margin:10px 0 0}footer{margin-top:12px}#msg{color:#a93e19;font-weight:550}#clear{font-size:13px}
+@media(max-width:760px){main{padding:10px}section{padding:10px}.line{grid-template-columns:1fr}.choice{width:100%}.choice button{min-width:0;flex:1;padding:5px 1px;font-size:13px}h2{font-size:17px}.line{padding:7px 0}nav button{min-width:8.4%}}
+</style>
+<main>
+<header><h1>全球新闻研究 V5　标题复核</h1><b id="counter"></b></header>
+<div id="progress"><div id="bar"></div></div>
+<p>只根据标题判断经济变量的变化。点击因子名称查看规则。<b>0</b> 仅表示明确维持不变。没有比较依据时选“方向不明”，无关时选“未涉及”。</p>
+<nav id="nav" aria-label="选择标题"></nav>
+<section><small id="id"></small><h2 id="headline"></h2><div id="grid"></div>
+<div class="actions"><button id="prev">上一条</button><button id="fill">剩余项标为未涉及</button><button id="clear">重置本条</button><button id="next">下一条</button></div>
+</section>
+<footer><small id="save"></small><button class="export" id="export">导出已完成的复核 CSV</button></footer>
+<p id="msg" aria-live="polite"></p><small>本页离线工作，不上传数据。可导出部分进度，只有全部十项已填写的标题才会进入文件。完成后可将 CSV 交给研究者或在 Notebook 中加载。</small>
+</main>
+<script>
+const source={"items": [{"id": "N023", "title": "美国供应管理学会9月份制造业指数降至54.5 预估为55.0"}, {"id": "N033", "title": "俄罗斯将生产商柴油出口禁令延长至10月底，继续优先保障国内供应"}, {"id": "N028", "title": "美光Q4营收单季破542亿美元 预判存储2027-2028持续供给紧缺"}, {"id": "N096", "title": "达拉斯联储行长呼吁再加息至少50个基点"}, {"id": "N003", "title": "欧元区9月通胀率升至3年来最高水平"}, {"id": "N009", "title": "南非9月PMI降至49.0，需求走弱和供应链受阻拖累私营经济收缩"}, {"id": "N064", "title": "Fear and disruption for Ukraine's rail passengers as Russia escalates drone attacks"}, {"id": "N072", "title": "Foreign bid highlights Australia’s battle to forge a gold champion"}, {"id": "N007", "title": "2026年诺贝尔物理学奖揭晓"}, {"id": "N034", "title": "特朗普：伊朗不签协议就会不复存在"}, {"id": "N062", "title": "欧洲债市：法国与德国10年期国债利差走阔 市场担忧法国财政状况"}, {"id": "N010", "title": "中央气象台：全球天气公报（2026年09月29日）"}, {"id": "N058", "title": "德国8月工厂订单大幅下滑 制造业复苏遭遇挫折"}, {"id": "N032", "title": "七国集团同意释放紧急储备后 特朗普称美国不会禁止柴油出口"}, {"id": "N091", "title": "UK watchdog signals it may block major broadband deal"}, {"id": "N015", "title": "央行等八部门：加大服务业信贷支持"}, {"id": "N080", "title": "高盛将美联储加息预期从10月推迟至12月"}, {"id": "N073", "title": "微软股价或将区间震荡，即便如此仍有赚钱策略"}, {"id": "N086", "title": "盛宝银行：短期流动性需求压倒长期投资逻辑，金价大概率继续下行"}, {"id": "N037", "title": "瑞银预计美光财报超预期 DRAM供给不足至少延续至2028Q2"}], "codes": [{"symbol": "G", "factor": "growth", "中文": "经济增长", "观察对象": "宏观增速、行业景气指数或同一期间的增长预测修订", "正向": "加速、指数上升或预测上修", "负向": "放缓、指数下滑或预测下修", "零值": "明确持平或维持原预测", "不给方向的例子": "单一企业营收、股价或某一项就业数据"}, {"symbol": "I", "factor": "inflation", "中文": "通胀", "观察对象": "总体通胀率或其可比预测的变化", "正向": "通胀率上行", "负向": "通胀率下行", "零值": "通胀率未变", "不给方向的例子": "单个商品涨价、公布值高于预期但没有前值"}, {"symbol": "R", "factor": "rate", "中文": "政策利率", "观察对象": "央行决定或同一时间点的政策利率预期修订", "正向": "加息或预期利率上调", "负向": "降息或预期利率下调", "零值": "明确维持利率", "不给方向的例子": "市场收益率、按揭利率、官员呼吁和未作比较的概率"}, {"symbol": "L", "factor": "liquidity", "中文": "流动性与信贷", "观察对象": "市场或行业的资金可得性、正式信贷政策", "正向": "净投放、放宽信贷或明确扩大支持", "负向": "净回笼或信贷收紧", "零值": "明确维持投放或信贷条件", "不给方向的例子": "个人现金不足、股票回购、资金需求上升"}, {"symbol": "S", "factor": "supply", "中文": "供给", "观察对象": "可获得的实物或服务量、产量、运力或正式供给决定", "正向": "扩产、复产或确定释放储备", "负向": "减产、停供、运输受阻", "零值": "同口径供应量明确持平", "不给方向的例子": "持续短缺未说明是否恶化、单纯呼吁释放、库存水平"}, {"symbol": "D", "factor": "demand", "中文": "需求", "观察对象": "实体消费、订单、销售数量或其变化", "正向": "实体销量上升或新增有约束力的采购订单", "负向": "销量、订单或需求下降", "零值": "明确不变", "不给方向的例子": "示威者提出要求、金融资产认购、总交付量无比较"}, {"symbol": "P", "factor": "geopolitics", "中文": "地缘风险", "观察对象": "跨国军事或外交冲突与干预", "正向": "新威胁、冲突升级或新增封锁", "负向": "达成停火或解除封锁", "零值": "明确维持原风险状态", "不给方向的例子": "国内治安、争论、对既有战争的回顾"}, {"symbol": "B", "factor": "regulation", "中文": "监管约束", "观察对象": "已经决定的外部强制性规定、限制或放宽", "正向": "新增强制限制", "负向": "取消限制或放松管制", "零值": "同样限制明确延续且强度未变", "不给方向的例子": "提案、税收、口头倡议、只针对一家公司的一般问询"}, {"symbol": "T", "factor": "technology", "中文": "技术进展", "观察对象": "已证实的新技术能力或实际技术里程碑", "正向": "首次实现能力、完成技术突破或落地", "负向": "确认能力失效或技术倒退", "零值": "明确没有变化", "不给方向的例子": "计划、产品概念、融资、苹果或芯片价格变化"}, {"symbol": "U", "factor": "uncertainty", "中文": "不确定性", "观察对象": "经济决策或市场前景的不确定程度", "正向": "明确上升或分歧扩大", "负向": "消退或明确消除", "零值": "明确程度不变", "不给方向的例子": "仅称担忧或仍不确定、日常娱乐悬念"}]};
+const {items,codes}=source,K='v5:20261218:'+items.map(o=>o.id).join('/'),el=id=>document.getElementById(id);
+let ix=0,state={};
+try{state=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+const choices=[['absent','未涉及'],['unclear','方向不明'],['-1','−1 下降'],['0','0 不变'],['1','+1 上升']];
+const valid=o=>codes.every(k=>choices.some(([v])=>v===state[o.id]?.[k.factor]));
+const done=()=>items.filter(valid);
+function render(){
+ const item=items[ix],s=state[item.id]??={};let n=done().length;
+ el('id').textContent='标题 '+(ix+1)+' / '+items.length+'　'+item.id;
+ el('headline').textContent=item.title;el('msg').textContent='';
+ el('counter').textContent='已完成 '+n+' / '+items.length;el('bar').style.width=(100*n/items.length)+'%';
+ el('nav').replaceChildren();items.forEach((o,i)=>{const b=document.createElement('button');b.textContent=i+1;b.className=(valid(o)?'done ':'')+(i===ix?'focus':'');b.onclick=()=>{ix=i;render()};el('nav').appendChild(b)});
+ el('grid').replaceChildren();codes.forEach(c=>{
+   const line=document.createElement('div');line.className='line';
+   const label=document.createElement('button');label.className='name';label.textContent=c['中文']+'　';const em=document.createElement('em');em.textContent=c.factor+' ﹀';label.append(em);
+   const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.textContent=c['观察对象']+'。上升指'+c['正向']+'，下降指'+c['负向']+'。零值仅指'+c['零值']+'。避免直接赋值的情况包括'+c['不给方向的例子']+'。';
+   label.onclick=()=>{tip.hidden=!tip.hidden};
+   const holder=document.createElement('div');holder.className='choice';
+   choices.forEach(([v,t])=>{let b=document.createElement('button');b.textContent=t;b.className=s[c.factor]===v?'yes':'';b.setAttribute('aria-pressed',s[c.factor]===v);b.setAttribute('aria-label',c['中文']+' '+t);b.onclick=()=>{s[c.factor]=v;persist();render()};holder.appendChild(b)});
+   line.append(label,holder,tip);el('grid').appendChild(line);
+ });
+ el('prev').disabled=ix===0;el('next').textContent=ix===items.length-1?'检查完成情况':'下一条';el('export').disabled=!n;
+}
+function persist(){try{localStorage.setItem(K,JSON.stringify(state));el('save').textContent='进度已保存至当前浏览器，请及时导出。'}catch(e){el('save').textContent='当前浏览器无法保存，关页前请导出。'}}
+el('prev').onclick=()=>{if(ix>0){ix--;render()}};
+el('fill').onclick=()=>{for(const c of codes)state[items[ix].id][c.factor]??='absent';persist();render()};
+el('clear').onclick=()=>{if(confirm('清空本条的 10 项选择？')){state[items[ix].id]={};persist();render()}};
+el('next').onclick=()=>{if(!valid(items[ix])){el('msg').textContent='请完成本条的十项判断，或点击上方编号暂时跳过。';return}
+if(ix+1<items.length){ix++;render()}else{const missing=items.findIndex(o=>!valid(o));if(missing>=0){ix=missing;render()}else el('msg').textContent='复核完成。请导出 CSV。'}};
+el('export').onclick=()=>{const txt=[['id',...codes.map(c=>c.factor)],...done().map(o=>[o.id,...codes.map(c=>state[o.id][c.factor])])].map(r=>r.join(',')).join('\r\n')+'\r\n';
+const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff',txt],{type:'text/csv;charset=utf-8'}));link.download='V5_Human_Answers.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)};
+render();persist();
+</script></html>
