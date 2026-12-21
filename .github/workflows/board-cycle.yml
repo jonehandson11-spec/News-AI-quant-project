@@ -3,10 +3,7 @@ on:
   schedule:
     - cron: '6,16,26,36,46,56 * * * *'
   workflow_dispatch:
-  workflow_run:
-    workflows: ['Sina and BBC · Live + history']
-    types: [completed]
-    branches: [main]
+  workflow_call:
   push:
     branches: [main]
     paths:
@@ -22,7 +19,7 @@ concurrency:
 
 jobs:
   research:
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request'))
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 9
     env:

@@ -73,3 +73,12 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           id=$(git commit-tree "$(git write-tree)" "${args[@]}" -m "Update encrypted research batches")
           git push origin "$id:refs/heads/codex/news-relay"
+
+  refresh:
+    needs: collect
+    # Even a failed source may leave a usable checkpoint. Verify the feeds
+    # independently and settle earlier commitments without waiting on news.
+    if: always() && !cancelled() && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/board-cycle.yml
+    permissions:
+      contents: write
