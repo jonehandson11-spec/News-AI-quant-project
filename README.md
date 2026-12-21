@@ -1,19 +1,15 @@
 # 新闻与行情预测研究
 
-新闻能为下一小时的收益率预测增加多少信息？现行自动采集以新浪财经和 BBC 为主，Financial Times 仅保留历史研究记录。我们在相同的资产和交易时段，对比只用行情与加入新闻后的预测误差。研究覆盖 Brent、WTI、黄金期货、黄金 ETF 和 24 家公司。
+我们研究新闻能否降低下一小时的收益率预测误差。覆盖 Brent、WTI、黄金期货、黄金 ETF 和 24 家公司。
 
-**[打开 GVS 04 回测看板](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/)** · **[打开预测监控](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/)** · [查询历史行情](https://news-price-query-en.onrender.com/) · [查看研究记录](docs/research-progress.md)
-
-## 从哪里看结果
-
-| 想了解什么 | 入口 |
+| 研究看板 | 可以查看 |
 | --- | --- |
-| 同一小时两版模型差多少？ | 打开[中英文回测看板](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/)，选择资产、模型和样本期。点击分布柱可筛选小时，选择曲线上的节点可定位误差、新闻数量和行情。公开版按页首时间显示快照，前向模拟只含已结算记录。 |
-| 某个小时为什么预测偏差大？ | 在[两油预测](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#oil)选择资产和模型，点击时点对照实际收益与两组预测。 |
-| 每个资产用了哪些变量？ | 查[资产变量表](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#assets)，再看[逐项回测](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#drivers)中的 257 项增量测试。 |
-| 公司和黄金的结果在哪里？ | [公司回放](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#companies)和[黄金回放](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#gold)展示行情模型。[新闻前向实验](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#news)单列已结算与待结算样本。 |
+| [**Backtest · 历史回测**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) | 按资产和日期查看滚动回测、误差分布及逐小时结果，比较 GVS 固定样本和历次运行。 |
+| [**Predict · 前向预测**](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) | 对照事前封存的预测与实际收益，按结算日、合约和模型版本查误差。待结算只显示数量。 |
 
-**注意指标方向。** 两油页的 MAE 变化率为负，表示平均绝对误差下降。变量增量和新闻前向页的改善率为正，表示误差下降。[指标定义与更新频率](web/monitor/README.md)
+两个看板均支持中英文，页内可查数据源状态和模型版本。时间统一为 UTC。回测完成或预测结算后自动同步，离线时显示带日期的备用快照。MAE 是平均绝对误差，单位为百分点，越低越好。
+
+[查询历史行情](https://news-price-query-en.onrender.com/) · [研究记录](docs/research-progress.md) · [指标与更新说明](web/monitor/README.md)
 
 ## 从新闻到预测
 
@@ -54,6 +50,6 @@ python web/build_site.py --output _site
 python -m http.server 4187 --bind 127.0.0.1 --directory _site
 ```
 
-打开 `http://127.0.0.1:4187/gvs04/` 查看回测，或访问 `/monitor/` 查看预测监控。完整训练和定时采集在独立研究环境运行。
+本地预览地址为 `http://127.0.0.1:4187/`，两个看板的路径分别为 `/gvs04/` 和 `/predict/`。完整训练和定时采集在独立研究环境运行。
 
 [行情建库](docs/price-store.md) · [网页与 API](web/README.md) · [新闻事件查询](docs/news-price-query.md) · [部署说明](deploy/README.md)

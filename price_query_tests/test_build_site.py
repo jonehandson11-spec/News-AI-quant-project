@@ -22,7 +22,7 @@ class SiteBuildTests(unittest.TestCase):
                  "--output", str(output)],
                 check=True, capture_output=True,
             )
-            self.assertEqual({path.name for path in output.iterdir()}, {"index.html", "monitor", "gvs04"})
+            self.assertEqual({path.name for path in output.iterdir()}, {"index.html", "monitor", "gvs04", "predict", "board-feed.mjs"})
             monitor = output / "monitor"
             self.assertEqual({p.name for p in monitor.iterdir()},
                              {"index.html", "app.mjs", "research.mjs", "style.css", "snapshot.json", "replay.json",
@@ -30,11 +30,15 @@ class SiteBuildTests(unittest.TestCase):
             for path in monitor.iterdir():
                 self.assertEqual(path.read_bytes(), (ROOT / "web" / "monitor" / path.name).read_bytes())
             gvs = output / "gvs04"
-            self.assertEqual({p.name for p in gvs.iterdir()}, {"index.html", "app.js", "app.css", "results.json"})
-            for name in ("index.html", "app.js", "app.css"):
+            self.assertEqual({p.name for p in gvs.iterdir()}, {"index.html", "app.js", "app.css", "board.mjs", "results.json"})
+            for name in ("index.html", "app.js", "app.css", "board.mjs"):
                 self.assertEqual((gvs / name).read_bytes(), (ROOT / "web" / "gvs04" / name).read_bytes())
             with gzip.open(ROOT / "web" / "gvs04" / "results.json.gz", "rb") as handle:
                 self.assertEqual((gvs / "results.json").read_bytes(), handle.read())
+            for name in ("predict/index.html", "board-feed.mjs"):
+                self.assertEqual((output/name).read_bytes(), (ROOT/"web"/name).read_bytes())
+            with gzip.open(ROOT/"web/predict/results.json.gz","rb") as handle:
+                self.assertEqual((output/"predict/results.json").read_bytes(),handle.read())
             page = (output / "index.html").read_text(encoding="utf-8")
             self.assertIn(f'http-equiv="refresh" content="0; url={PRICE_QUERY_URL}"', page)
             self.assertIn(f'<a href="{PRICE_QUERY_URL}">', page)
@@ -54,7 +58,7 @@ class SiteBuildTests(unittest.TestCase):
             with patch("web.build_site.ROOT", root):
                 build(output)
                 self.assertEqual({p.name for p in (output / "gvs04").iterdir()},
-                                 {"index.html", "app.js", "app.css", "results.json"})
+                                 {"index.html", "app.js", "app.css", "board.mjs", "results.json"})
                 self.assertFalse((output / "monitor" / "old.json").exists())
                 result = output / "gvs04" / "results.json"
                 self.assertEqual(result.read_bytes(), b'{"a":[1,2]}')
@@ -125,9 +129,14 @@ class SiteBuildTests(unittest.TestCase):
     def fixture(root):
         gvs = root / "web" / "gvs04"
         gvs.mkdir(parents=True)
-        for name in ("index.html", "app.js", "app.css"):
+        for name in ("index.html", "app.js", "app.css", "board.mjs"):
             (gvs / name).write_bytes(name.encode("ascii"))
         (gvs / "results.json.gz").write_bytes(gzip.compress(b'{"a":[1,2]}'))
+        (root / "web" / "board-feed.mjs").write_bytes(b"watch")
+        predict = root / "web" / "predict"
+        predict.mkdir()
+        (predict / "index.html").write_bytes(b"Predict")
+        (predict / "results.json.gz").write_bytes(gzip.compress(b'{"paper":[]}'))
         monitor = root / "web" / "monitor"
         monitor.mkdir()
         for name in MONITOR_FILES:

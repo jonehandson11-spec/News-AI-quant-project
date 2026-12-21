@@ -1,4 +1,14 @@
-# Oil, company and gold model monitor
+# 研究看板与指标
+
+| [Backtest · 历史回测](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) | [Predict · 前向预测](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) |
+| --- | --- |
+| 滚动回测按资产和小时展示。运行记录从 2026-12-17 16:44:32 UTC 后的完整报告提取，重复运行不增加样本。历史新闻按发布时间回放，FT 只用已有档案。GVS 固定样本单独保留原实验范围。 | 先封存再结算。按实际获知结果的 UTC 日期归档，一条记录对应一个资产、起点、研究版本和输入组合。两个预测模型共用该条实际结果。待结算记录只公开数量。 |
+
+页首时间是本次结果导出时间。数据源页单列采集与接收时间。不同版本的起止日期和标的可能不同，比较时先选同一资产、时段和合约。MAE 越小越好。误差变化为正表示变差，改善率为正表示变好。
+
+研究电脑完成导出后分别签名上传两套公开结果，失败后每 5 分钟重试。页面打开时每分钟检查更新，切回页面时也会检查。电脑离线或采集停滞时，注意查看结果和样本时间。在线服务不可达时使用页面已加载的版本或 GitHub Pages 随站快照。仓库不会为每条结算新增提交。
+
+## 专项分析与早期实验
 
 [Driver impact](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#drivers) · [News forward](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#news) · [逐项结果和方法](impact.md)
 
