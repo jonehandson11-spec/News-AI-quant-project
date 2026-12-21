@@ -160,8 +160,10 @@ def _expected(asset, now):
     return None
 
 
-def _chart(asset, symbol, raw, received):
+def _chart(asset, symbol, raw, received, *, archive_continuous=False):
     """Only complete, time-aligned positive-volume bars. Reject ambiguous clocks."""
+    if archive_continuous and not (asset==symbol=="GC=F"):
+        raise ValueError("archive mode only supports the old continuous gold study")
     received = _utc(received)
     chart = json.loads(raw)["chart"]
     if chart.get("error"):
@@ -173,7 +175,7 @@ def _chart(asset, symbol, raw, received):
     if ((meta["symbol"], meta["instrumentType"], meta["exchangeTimezoneName"], meta["currency"]) !=
             (symbol, kind, ZONES[mic].key, CCY[mic]) or meta["dataGranularity"] not in ("1h", "60m")):
         raise ValueError("unexpected instrument, currency or interval")
-    if asset in ROOTS and meta["exchangeName"] != symbol.split(".")[1]:
+    if asset in ROOTS and meta["exchangeName"] != ("CMX" if archive_continuous else symbol.split(".")[1]):
         raise ValueError("wrong futures venue")
     tick = datetime.fromtimestamp(meta["regularMarketTime"], UTC)
     if tick > received:
@@ -202,7 +204,7 @@ def _chart(asset, symbol, raw, received):
         valid[t] = o,c
     results = []
     for t,(o,c) in sorted(valid.items()):
-        if contract(asset, t) != symbol:
+        if not archive_continuous and contract(asset, t) != symbol:
             continue
         if asset in ROOTS or asset == "GLD":
             if t-H not in valid or _session(asset, t-H) != _session(asset, t):
@@ -259,7 +261,9 @@ def fetch(now, assets, previous, *, throttle=None):
         before = len(saved)
         state = "waiting"
         if target:
-            # One request per symbol per UTC hour. At rollover the last target
+            # One attempt per UTC hour per due target. A delayed prior target
+            # must not suppress a new one that becomes due in the same hour.
+            # At rollover the last target
             # of the preceding delivery still settles using its original symbol.
             pairs = [(contract(asset, target), target)]
             if asset in ROOTS and saved:
@@ -278,7 +282,7 @@ def fetch(now, assets, previous, *, throttle=None):
                     state = "held"
                     break
                 key = attempts.get(symbol, {})
-                if key.get("hour") == slot or (key.get("target") == _stamp(t) and key.get("count",0) >= 2):
+                if key.get("target") == _stamp(t) and (key.get("hour") == slot or key.get("count",0) >= 2):
                     continue
                 count = key.get("count", 0) if key.get("target") == _stamp(t) else 0
                 attempts[symbol] = {"hour":slot, "target":_stamp(t), "count":count+1}

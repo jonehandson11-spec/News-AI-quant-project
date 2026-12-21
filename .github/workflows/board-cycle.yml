@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '6,16,26,36,46,56 * * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Sina and BBC · Live + history']
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -18,7 +22,7 @@ concurrency:
 
 jobs:
   research:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request'))
     runs-on: ubuntu-latest
     timeout-minutes: 9
     env:
@@ -39,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           python -B -m unittest price_query_tests.test_build_site.SiteBuildTests.test_checked_in_fallbacks_obey_the_signed_feed_schema
-          python -B -m unittest price_query_tests.test_board_models price_query_tests.test_board_news price_query_tests.test_board_prices
+          python -B -m unittest price_query_tests.test_board_models price_query_tests.test_board_news price_query_tests.test_board_prices price_query_tests.test_board_cycle
           git fetch --no-tags --depth=1 origin refs/heads/codex/news-relay
           git show FETCH_HEAD:relay/index.json > "$RUNNER_TEMP/relay.json"
       - name: Settle committed hours, issue ahead of time and run historical folds

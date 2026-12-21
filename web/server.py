@@ -219,6 +219,15 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
 
         def do_GET(self):
             parsed = urlsplit(self.path)
+            if access is None and parsed.path == "/api/board-carry":
+                from web import board_carry
+                try:
+                    observed = board_carry.release()
+                except Exception:
+                    self._json(503, {"error":"Archive receipts not ready"})
+                    return
+                self._json(200, {"rows":observed})
+                return
             if parsed.path in feeds or parsed.path in MONITOR_PAGES:
                 self._read_monitor(parsed.path)
                 return

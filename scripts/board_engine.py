@@ -87,7 +87,7 @@ def seal(state, news, feeds, at, checks=None):
         r["issued"]=stamp(done)
     seals[key]=dict(issued=stamp(done),mask=mask,n=len(raw),assets=assets,barCount=len(bars),
                     featureCount=len(news),inputs=input_id(bars,news),commitment=digest(raw),
-                    version=model.VERSION,done=0,verified=False)
+                    version=model.VERSION,code=os.environ.get("GITHUB_SHA","local"),done=0,verified=False)
     return "sealed"
 
 def settle(state,news,asof,parent_time):
@@ -106,7 +106,11 @@ def settle(state,news,asof,parent_time):
                 batch["verified"]=True
         if batch.get("problem") or stamp(asof)<t:
             continue
-        if not any(r["t"]==t and r["asset"] in batch["assets"] for r in bars):
+        if t < stamp(asof - 10*24*HOUR):
+            batch["problem"]="missing_label"
+            continue
+        if not any(r["t"]==t and r["asset"] in batch["assets"] and
+                   (r["asset"],t,"price") not in existing for r in bars):
             continue
         x=bars[:batch["barCount"]]
         z=news[:batch["featureCount"]]
@@ -171,6 +175,9 @@ def run(state, relay, parent_time):
                  backtestAt=replay["at"],replay=digest(replay),settledHash=digest(results),barsHash=digest(state["bars"]),
                  nBars=len(state["bars"]),nFeatures=len(news),nAssets=len({r["asset"] for r in state["bars"]}),
                  nWalk=len(replay["walk"]),tick=os.environ.get("GITHUB_RUN_ID","local"))
+    if "transition" in state:
+        audit_settled(state["transition"]["rows"],last)
+        summary.update(transition=digest(state["transition"]),legacyPending=8-len(state["transition"]["rows"]))
     state["current"]=summary
     print("Cloud check",last,"bars",len(state["bars"]),"news",len(news),"replayed",len(replay["walk"]),
           "issuance",issued,"pending",summary["pending"],"settled",len(results),"new pairs",added,

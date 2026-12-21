@@ -13,6 +13,11 @@
 .boardStatus:before {display:inline-block;content:"";height:8px;width:8px;background:currentColor;border-radius:100%;margin-right:7px}
 .boardStatus[data-live=true],.boardScroll button{color:#006d65}
 .boardCounts{margin:5px 0 11px}
+.boardMeta{margin:10px 0;color:#516b81;font-size:13px;font-variant-numeric:tabular-nums}
+.boardScope{display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;margin-top:16px;background:#e6edf2;border-radius:9px}
+.boardScope button{border:0;border-radius:6px;color:#405b72;background:transparent;padding:7px 12px;font:600 13px system-ui;cursor:pointer}
+.boardScope button[aria-pressed=true]{color:#05695e;background:white;box-shadow:0 1px 3px #29496019}
+.boardScope button:hover{color:#05695e}
 .boardTabs{border-bottom:1px solid #c9d6e0;gap:8px}
 .boardTabs button{border-bottom:3px solid transparent;border-radius:0;padding:10px 12px}
 .boardTabs button[aria-pressed=true]{border-bottom-color:currentColor;color:#08695f}

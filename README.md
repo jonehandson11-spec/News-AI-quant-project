@@ -7,7 +7,7 @@
 | [**Backtest · 历史回测**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) | 按资产和日期查看滚动回测、误差分布及逐小时结果，比较 GVS 固定样本和历次运行。 |
 | [**Predict · 前向预测**](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) | 对照事前封存的预测与实际收益，按结算日、合约和模型版本查误差。待结算只显示数量。 |
 
-看板支持中英文，页内可查数据源状态和模型版本。页首标明“在线数据”或“备用快照”及导出时间（UTC）。平均绝对误差（MAE）以百分点计，越低越好。
+两个看板都由云端更新，支持中英文。页内可查看数据源、模型版本和最近更新时间（UTC）。平均绝对误差（MAE）以百分点计，越低越好。旧版结果单独保留。
 
 [查询历史行情](https://news-price-query-en.onrender.com/) · [研究记录](docs/research-progress.md) · [指标与更新说明](web/monitor/README.md)
 
@@ -15,12 +15,12 @@
 
 1. [采集新闻](docs/news-collection.md)并去重，分别记录发布时间和实际收到时间。前向模拟只使用预测截止前可用的信息。
 2. 按交易时间对齐行情和新闻。分月期货研究用同一交割月计算窗口收益，保留无新闻时段。
-3. 将行情与新闻特征合并，比较共享岭回归和池化 XGBoost。历史实验包括[三源新闻对照](docs/research/three-source-replay.md)和[事件聚类与时间衰减](docs/research/event-decay.md)。
+3. [云端研究流程](docs/cloud-boards.md)用新浪和 BBC 的数值特征，对比纯行情与加入新闻后的共享岭回归和池化 XGBoost。原版[三源新闻对照](docs/research/three-source-replay.md)和[事件聚类与时间衰减](docs/research/event-decay.md)单独存档。
 4. 前向模拟先保存预测，待实际行情到齐后配对计算误差。监控展示研究结果，不执行交易。
 
 ## 新闻采集、两套数据库与代码包
 
-历史训练和实时预测是两条独立链路。每个新渠道都要分别提供历史采集器和实时采集器；没有可靠收件时间的历史回补不会进入已封存的预测。
+历史训练和实时预测分开计时。云端直接使用采集环节生成的数值特征、分月行情和独立的预测记录。以下两套本地数据库供原版研究复核，关闭研究电脑不会中断云端流程。历史补采不会改写已经封存的预测。
 
 | 链路 | 数据库 | 入库和使用规则 |
 | --- | --- | --- |
@@ -50,6 +50,6 @@ python web/build_site.py --output _site
 python -m http.server 4187 --bind 127.0.0.1 --directory _site
 ```
 
-本地预览地址为 `http://127.0.0.1:4187/`，两个看板的路径分别为 `/gvs04/` 和 `/predict/`。完整训练和定时采集在独立研究环境运行。
+本地预览地址为 `http://127.0.0.1:4187/`，两个看板的路径分别为 `/gvs04/` 和 `/predict/`。联网时读取云端结果，连接失败时使用随站快照。
 
 [行情建库](docs/price-store.md) · [网页与 API](web/README.md) · [新闻事件查询](docs/news-price-query.md) · [部署说明](deploy/README.md)
