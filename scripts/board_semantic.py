@@ -62,6 +62,23 @@ class Frozen:
 def identify(bars,news):
     return e.digest([bars,news,gv.SEED_SHA256,fit.SEED_SHA,fit.VERSION,llm.MODEL,llm.VERSION])
 
+def source_health(relay,cut):
+    """Reproduce the original as-of eligibility rule, including partial feeds."""
+    latest={}
+    for r in relay.get("gvs_health",[]):
+        src=r["name"]
+        if (src in ("sina","bbc") and r["checked"]<=stamp(cut) and
+                r["checked"]>latest.get(src,{}).get("checked","")):
+            latest[src]=r
+    feeds=[]
+    for name,r in latest.items():
+        fresh=stamp(cut-e.HOUR)<min(r["observed"],r["checked"])<=stamp(cut)
+        eligible=((r["status"]=="complete" and r["discovered"]>0) or
+                  (r["status"]=="partial" and r["inserted"]>0))
+        if fresh and eligible and r["projected"] and not r["hold"]:
+            feeds.append(dict(name=name,status="complete",at=r["checked"]))
+    return feeds
+
 def run(state,relay,parent_time):
     log=state.setdefault("gvs_news",[])
     results=state.setdefault("gvs_settled",[])
@@ -85,11 +102,11 @@ def run(state,relay,parent_time):
         if (len(replay["walk"])<2303 or replay["coverage"]["fixedChecks"]!=9212):
             raise ValueError("Incomplete original GVS comparison")
         state["gvs_replay"]=replay
-    feeds=e.sources(relay,[],now())
-    valid=relay.get("gvs_ok") is True
-    if not valid:
-        feeds=[]
-    issued=e.seal(sub,log,feeds,now(),relay.get("board_checks"),learner=Frozen,
+    origin=now()
+    target=origin.replace(minute=0,second=0,microsecond=0)+(e.STEP if origin.minute<30 else e.HOUR)
+    feeds=source_health(relay,target-e.LAG)
+    valid=bool(feeds)
+    issued=e.seal(sub,log,feeds,origin,learner=Frozen,
                   identify=identify,universe=fit.ASSETS)
     checked=stamp(now())
     e.audit_settled(results,checked)

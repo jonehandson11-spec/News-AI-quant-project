@@ -88,7 +88,7 @@ def seal(state, news, feeds, at, checks=None, *, learner=None, identify=None, un
         r["issued"]=stamp(done)
     seals[key]=dict(issued=stamp(done),mask=mask,n=len(raw),assets=assets,barCount=len(bars),
                     featureCount=len(news),inputs=(identify or input_id)(bars,news),commitment=digest(raw),
-                    version=provider.VERSION,code=os.environ.get("GITHUB_SHA","local"),done=0,
+                    version=provider.VERSION,code=os.environ.get("BOARD_REVISION",os.environ.get("GITHUB_SHA","local")),done=0,
                     newsCount=sum(r["arm"]=="news" for r in raw),verified=False)
     return "sealed"
 

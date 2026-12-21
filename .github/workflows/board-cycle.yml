@@ -29,6 +29,10 @@ jobs:
       PYTHONHASHSEED: '0'
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Record the revision actually checked out on this run
+        run: echo "BOARD_REVISION=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'

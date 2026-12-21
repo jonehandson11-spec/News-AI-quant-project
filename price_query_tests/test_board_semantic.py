@@ -16,6 +16,21 @@ def example():
     return r,dict(r,review=llm.accept(task,answer,ACCEPTED))
 
 class Scores(unittest.TestCase):
+    @unittest.skipUnless(find_spec("numpy") and find_spec("xgboost"),"CPU research worker")
+    def test_partial_requires_real_ingest_and_prior_check(self):
+        from scripts.board_semantic import source_health
+        cut=datetime.fromisoformat('2026-12-21T13:45:00+00:00')
+        row=dict(name="sina",checked="2026-12-21T13:01:00Z",observed="2026-12-21T13:00:00Z",
+                 hold=False,projected=True,status="partial",discovered=16,inserted=4)
+        health=lambda *rows:source_health(dict(gvs_health=rows),cut)
+        self.assertEqual(len(health(row)),1)
+        for change in (dict(hold=True),dict(projected=False),dict(inserted=0),
+                       dict(status="complete",discovered=0),dict(observed="2026-12-21T12:45:00Z")):
+            self.assertFalse(health(dict(row,**change)))
+        failed=dict(row,status="failed",checked="2026-12-21T13:40:00Z")
+        self.assertFalse(health(row,failed))
+        self.assertEqual(len(health(row,dict(failed,checked="2026-12-21T13:45:01Z"))),1)
+
     def test_strict_keys_and_signed_clock(self):
         raw,complete=example()
         inbox=ScoreInbox()

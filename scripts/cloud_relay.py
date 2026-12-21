@@ -163,12 +163,22 @@ def main():
     checks = {name:[s for s in old.get("board_checks", {}).get(name, [])
                    if stamp(end-timedelta(hours=3)) <= s <= at] for name in FEEDS}
     checked = board_news._stamp(datetime.now(timezone.utc))
+    # Mirror tri_forward.poll separately from the rule-only experiment.
+    # Preserve every attempt including failures so a later failed observation
+    # before the cutoff can never be hidden by an earlier success.
+    health=[p for p in old.get("gvs_health",[]) if p["checked"]>=stamp(end-timedelta(hours=3))]
+    prior_keys={r["key"] for r in old.get("board_features",[])}
     for name in FEEDS:
+        source=stats[name]
+        inserted=sum(r["source"]==name and not r["history"] and r["key"] not in prior_keys for r in signals)
+        health.append(dict(name=name,checked=checked,observed=source.get("at",at),
+                           status=source["status"],hold=bool(source.get("hold")),projected=gvs_ok,
+                           discovered=source.get("counts",{}).get("discovered",0),inserted=inserted))
         if feature_status == "complete" and stats[name]["status"] == "complete" and not stats[name].get("hold"):
             checks[name].append(checked)
     pointer.write_text(json.dumps(dict(version=2, at=at, feeds=stats, batches=batches, urls=urls, history=hist,
                                   board_checks=checks,
-                                  gvs_candidates=candidates,gvs_ok=gvs_ok,
+                                  gvs_candidates=candidates,gvs_ok=gvs_ok,gvs_health=health,
                                   board_features=signals, board_status=feature_status,
                                   history_state={k:v[4] for k,v in results.items()}, history_checked=last,
                                   hold={k:v[5] for k,v in results.items()}),

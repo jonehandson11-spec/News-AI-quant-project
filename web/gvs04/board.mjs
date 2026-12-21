@@ -20,7 +20,7 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
   const phaseName = (t,key) => ({
     archive:t('原始样本','Original sample'), later:t('12 月','December'), extension:t('新增','Extension')
   })[key];
-  const reviewNote = (t,g) => t('原始 971 份判读来自 GPT-6，新增由 Codex 专用子代理处理','971 original reviews by GPT-6. New reviews by a dedicated Codex subagent')+
+  const reviewNote = (t,g) => t('原始 971 份判读来自 GPT-6，新增由本机 Codex 专用评分任务处理','971 original reviews by GPT-6. New reviews by the local Codex reader')+
     ' · '+g.model+' · '+t('FT 仅存量','Historical FT only');
   function select(label, value, options, set) {
     return h('label', null, label, h('select', {
@@ -61,11 +61,11 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
         news.map(r => [names[r.name],state(r),utc(r.at),human(r.n),utc(r.received)]),
         (cloud ? t('采集批次','Collector batch')+' '+utc(cloud.sourceAt)+' UTC · '+cloud.signalVersion+' · ' : '')+
         t('FT 仅保留历史资料。批次条数不代表进入模型的文章数。','FT is historical only. Batch counts precede model filtering.')),
-      g && table(t('GVS 04 · 云端新闻评分','GVS 04 · Cloud news reviews'),
-        [t('符合条件的新闻','Eligible articles'),t('LLM 命中','LLM scored'),t('未评','Unscored'),
+      g && table(t('GVS 04 · 评分回传','GVS 04 · Review receipts'),
+        [t('应评份数','Eligible reviews'),t('LLM 已评','LLM scored'),t('未评','Unscored'),
           t('最近接收 UTC','Last receipt UTC'),t('最近评分完成 UTC','Latest review UTC'),t('最近检查 UTC','Checked UTC')],
         [[human(g.eligible),human(g.scored),human(g.missing),utc(g.lastReceipt),utc(g.latestScore),utc(g.checked)]],
-        reviewNote(t,g)),
+        reviewNote(t,g)+' · '+t('同一篇同时涉及原油和黄金时计两份。','An article about both oil and gold counts twice.')),
       table(t('行情覆盖','Price coverage'),
         [t('资产','Asset'),t('状态','Status'),t('覆盖至 UTC','Coverage UTC'),t('最近实收 UTC','Last receipt UTC'),...(cloud?[t('本批新增小时','New bars')]:[])],
         prices.map(r => [names[r.name] || r.name,state(r),utc(r.at),utc(r.received),...(cloud?[human(r.n)]:[])]),
