@@ -7,7 +7,7 @@
 | [**Backtest · 历史回测**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) | 按资产和日期查看滚动回测、误差分布及逐小时结果，比较 GVS 固定样本和历次运行。 |
 | [**Predict · 前向预测**](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) | 对照事前封存的预测与实际收益，按结算日、合约和模型版本查误差。待结算只显示数量。 |
 
-两个看板均支持中英文，页内可查数据源状态和模型版本。时间统一为 UTC。回测完成或预测结算后自动同步，离线时显示带日期的备用快照。MAE 是平均绝对误差，单位为百分点，越低越好。
+看板支持中英文，页内可查数据源状态和模型版本。页首标明“在线数据”或“备用快照”及导出时间（UTC）。平均绝对误差（MAE）以百分点计，越低越好。
 
 [查询历史行情](https://news-price-query-en.onrender.com/) · [研究记录](docs/research-progress.md) · [指标与更新说明](web/monitor/README.md)
 

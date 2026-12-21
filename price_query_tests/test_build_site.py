@@ -1,5 +1,8 @@
 from contextlib import contextmanager
+import base64
 import gzip
+import hashlib
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -8,9 +11,30 @@ import unittest
 from unittest.mock import patch
 
 from web.build_site import MONITOR_FILES, PRICE_QUERY_URL, ROOT, build
+from web.board_api import parse_board
 
 
 class SiteBuildTests(unittest.TestCase):
+    def test_checked_in_fallbacks_obey_the_signed_feed_schema(self):
+        for folder, monitor in (("gvs04", "backtest"), ("predict", "predict")):
+            with self.subTest(monitor=monitor):
+                packed = (ROOT / "web" / folder / "results.json.gz").read_bytes()
+                raw = gzip.decompress(packed)
+                data = json.loads(raw)
+                envelope = dict(schema=1, monitor=monitor, at=data["at"],
+                                asOf=data["history"]["checked"],
+                                sha256=hashlib.sha256(raw).hexdigest(),
+                                payload=base64.b64encode(packed).decode("ascii"))
+                parse_board(json.dumps(envelope).encode(), monitor)
+                if monitor == "backtest":
+                    walk = data["queries"]["walk"]["rows"]
+                    self.assertTrue(walk)
+                    self.assertEqual(len(walk), len({(r["asset"], r["t"]) for r in walk}))
+                else:
+                    paper = data["queries"]["paper"]["rows"]
+                    self.assertEqual(len(paper), sum(d["n"] for d in data["history"]["daily"]))
+                    self.assertEqual(len({(r["asset"], r["t"]) for r in paper}), data["history"]["hours"])
+
     def test_legacy_command_builds_redirect_and_only_public_monitor_and_gvs_files(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
