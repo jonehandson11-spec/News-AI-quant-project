@@ -150,7 +150,7 @@ def main():
         feature_status = "failed"
     # Preserve the frozen eligibility test even if the private reader is
     # temporarily offline. No anonymous rule sign can count as a review.
-    from scripts import board_gvs04 as gv
+    from scripts import board_gvs04 as gv, board_issuer as issuer
     gvs_ok = feature_status == "complete"
     previous = old.get("gvs_candidates", [])
     current = {(r["kind"],r["key"]):r for r in previous}
@@ -166,7 +166,7 @@ def main():
                 raise ValueError("Inconsistent edition publication time")
             entries = gv.classify(x["source"],row["title"],row["content"],x["published"],
                                   x["received"],x["key"],x["history"],revision=x["revision"],captured=x["captured"])
-            if entries:
+            if entries or issuer.classify(x):
                 selected.append(("live" if i<len(live) else "history",row))
             for entry in entries:
                 current.setdefault((entry["kind"],entry["key"]),entry)
@@ -187,6 +187,7 @@ def main():
     if rows:
         if gvs_ok:
             review_batch(directory,batches[-1],selected)
+            batches[-1]["issuer_v"]=issuer.VERSION
         else:
             batches[-1]["review_hold"] = True
     checks = {name:[s for s in old.get("board_checks", {}).get(name, [])

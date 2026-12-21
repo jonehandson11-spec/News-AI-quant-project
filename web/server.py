@@ -73,8 +73,9 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
     boards = {"/api/board-" + kind: BoardStore(kind) for kind in ("backtest", "predict")}
     feeds.update(boards)
     if access is None:
-        from web.gvs_inbox import ScoreInbox, ROUTE
+        from web.gvs_inbox import ScoreInbox, ROUTE, ISSUER_ROUTE
         feeds[ROUTE] = ScoreInbox()
+        feeds[ISSUER_ROUTE] = ScoreInbox(company=True)
     fallbacks = {"/monitor/snapshot.json": monitor.read(), "/monitor/replay.json": replays.read(),
                  "/monitor/news.json": news.read()}
 

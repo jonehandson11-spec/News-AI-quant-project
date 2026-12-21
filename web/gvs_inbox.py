@@ -7,19 +7,31 @@ from web.monitor_api import MonitorError, _verify, _unique_object
 
 KIND="gvs04-receipts-v1"
 ROUTE="/api/gvs04-scores"
+ISSUER_ROUTE="/api/gvs04-issuers"
+ISSUER_KIND="gvs04-issuers-v1"
 
-def parse(body,signature,clock):
+def validate(row,company):
+    if company:
+        from scripts import board_issuer
+        board_issuer.validate(row)
+        if not row["review"]:
+            raise ValueError("issuer receipt requires a vote")
+    else:
+        from scripts import board_gvs04
+        board_gvs04.validate(row)
+
+def parse(body,signature,clock,company=False):
     from scripts import board_gvs04 as gv
     _verify(body,signature)
     data=json.loads(body,object_pairs_hook=_unique_object)
-    if set(data)!={"kind","sent","rows"} or data["kind"]!=KIND or not 1<=len(data["rows"])<=900:
+    if set(data)!={"kind","sent","rows"} or data["kind"]!=(ISSUER_KIND if company else KIND) or not 1<=len(data["rows"])<=900:
         raise ValueError("receipt shape")
     sent=datetime.fromisoformat(data["sent"].replace("Z","+00:00"))
     if abs(clock-sent)>timedelta(minutes=10):
         raise ValueError("receipt age")
     ids=set()
     for r in data["rows"]:
-        gv.validate(r)
+        validate(r,company)
         k=(r["kind"],r["key"])
         if k in ids or gv._dt(r["received"])>sent:
             raise ValueError("receipt key or clock")
@@ -30,7 +42,8 @@ def parse(body,signature,clock):
     return data,sent
 
 class ScoreInbox:
-    def __init__(self):
+    def __init__(self,company=False):
+        self.company=company
         self.lock=Lock()
         self.data={}
         self.last=None
@@ -40,7 +53,7 @@ class ScoreInbox:
         from scripts import board_gvs04 as gv
         try:
             now=datetime.now(timezone.utc)
-            data,sent=parse(body,signature,now)
+            data,sent=parse(body,signature,now,self.company)
             with self.lock:
                 if self.last and sent<=self.last:
                     raise MonitorError(409,"Out of sequence")
@@ -58,10 +71,10 @@ class ScoreInbox:
                         v["semantic_available_utc"]=gv._utc(at)
                         if v.get("events"):
                             v["events"]=[e for e in v["events"] if e["role"]!="prior" or gv._dt(e["release"])>at]
-                        gv.validate(row)
+                        validate(row,self.company)
                     saved[key]=row
                 at=gv._utc(now)
-                payload=json.dumps(dict(kind=KIND,at=at,rows=list(saved.values())),
+                payload=json.dumps(dict(kind=data["kind"],at=at,rows=list(saved.values())),
                                    ensure_ascii=True,separators=(",",":"),allow_nan=False).encode()
                 self.data=saved
                 self.snapshot=payload

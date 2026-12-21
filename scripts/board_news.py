@@ -549,12 +549,8 @@ def index(news, asof=None):
     return result
 
 
-def features(ix, asset, cutoff, live=False):
-    """Six-hour event window, one-hour half-life, separate heat and direction.
-
-    Production signals require live delivery and a completed score. Historical
-    features replay publication/revision time, not the later capture time.
-    """
+def selected(ix, asset, cutoff, live=False):
+    """Identical six-hour membership for rule and per-company semantic arms."""
     cut = _time(cutoff)
     times, items = ix.get(asset, ([], []))
     visible = {}
@@ -563,13 +559,20 @@ def features(ix, asset, cutoff, live=False):
             continue
         visible[row["item"]] = (t, row)
     seen_title, seen_body = set(), set()
-    out = dict(n=0, heat=0., net=0., neutral=0., sina=0., bbc=0.,
-               supply=0., demand=0., inventory=0., risk=0.)
     for t, row in sorted(visible.values(), key=lambda p: (p[0], p[1]["key"])):
         if asset not in row["scores"] or row["headline"] in seen_title or row["body"] in seen_body:
             continue
         seen_title.add(row["headline"])
         seen_body.add(row["body"])
+        yield t,row
+
+
+def features(ix, asset, cutoff, live=False):
+    """Historical publication clock, live receipt clock, one-hour half-life."""
+    cut = _time(cutoff)
+    out = dict(n=0, heat=0., net=0., neutral=0., sina=0., bbc=0.,
+               supply=0., demand=0., inventory=0., risk=0.)
+    for t, row in selected(ix,asset,cut,live):
         relevance, direction, *channels = row["scores"][asset]
         weight = relevance * (2 ** (-((cut-t) / HOUR)))
         out["n"] += 1
