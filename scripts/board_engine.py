@@ -168,7 +168,7 @@ def run(state, relay, parent_time):
                  issue=issued,pending=count(False),quarantined=count(True),settled=len(results),
                  latestKnown=max((r["known"] for r in results),default=None),
                  lastIssue=max([s["issued"] for s in seals]+[r["issued"] for r in results],default=None),
-                 backtestAt=replay["at"],replay=digest(replay),settledHash=digest(results),
+                 backtestAt=replay["at"],replay=digest(replay),settledHash=digest(results),barsHash=digest(state["bars"]),
                  nBars=len(state["bars"]),nFeatures=len(news),nAssets=len({r["asset"] for r in state["bars"]}),
                  nWalk=len(replay["walk"]),tick=os.environ.get("GITHUB_RUN_ID","local"))
     state["current"]=summary
