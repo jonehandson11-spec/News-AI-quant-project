@@ -46,6 +46,7 @@ jobs:
           python -B -m unittest price_query_tests.test_build_site.SiteBuildTests.test_checked_in_fallbacks_obey_the_signed_feed_schema
           python -B -m unittest price_query_tests.test_board_models price_query_tests.test_board_news price_query_tests.test_board_prices price_query_tests.test_board_cycle
           python -B -m unittest price_query_tests.test_board_gvs04 price_query_tests.test_board_gvsfit price_query_tests.test_board_llm price_query_tests.test_board_semantic
+          python -B -m unittest price_query_tests.test_board_issuer price_query_tests.test_board_issuerfit price_query_tests.test_board_report
           git fetch --no-tags --depth=1 origin refs/heads/codex/news-relay
           git show FETCH_HEAD:relay/index.json > "$RUNNER_TEMP/relay.json"
       - name: Settle committed hours, issue ahead of time and run historical folds

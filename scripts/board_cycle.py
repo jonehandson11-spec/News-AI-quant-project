@@ -13,7 +13,8 @@ from scripts import board_prices as prices
 REF = "refs/heads/codex/board-data"
 UTC = timezone.utc
 BOOK = ("bars","attempts","sources","news","seals","replay","settled","current","transition",
-        "gvs_news","gvs_seals","gvs_replay","gvs_settled")
+        "gvs_news","gvs_seals","gvs_replay","gvs_settled",
+        "issuer_news","issuer_seals","issuer_replay","issuer_settled")
 ROOT = Path(__file__).resolve().parents[1]
 
 def now():
@@ -47,11 +48,11 @@ def restore():
     files=set(git("ls-tree","-r","--name-only",oid).decode().splitlines())
     # This file is derived for readers. Never ingest prose into model state.
     files.discard("report.md")
-    parts = sorted(f for f in files if re.fullmatch(r"(?:gvs_)?news-\d{6}\.json",f))
+    parts = sorted(f for f in files if re.fullmatch(r"(?:gvs_|issuer_)?news-\d{6}\.json",f))
     if not {"bars.json","attempts.json","sources.json"} <= files or files - {k+".json" for k in BOOK} - set(parts):
         raise ValueError("unexpected state files")
     data={f[:-5]:json.loads(git("show",oid+":"+f)) for f in files-set(parts)}
-    for field in ("news","gvs_news"):
+    for field in ("news","gvs_news","issuer_news"):
         for i,f in enumerate([p for p in parts if p.startswith(field+"-")],1):
             if f!=field+"-%06d.json"%i or len(data[field])!=i*10000:
                 raise ValueError("non-contiguous news state")
@@ -65,7 +66,7 @@ def persist(state,oid):
         env=dict(os.environ,GIT_INDEX_FILE=str(Path(work)/"index"))
         git("read-tree","--empty",env=env)
         files=dict(state)
-        for field in ("news","gvs_news"):
+        for field in ("news","gvs_news","issuer_news"):
             if field in state:
                 files[field]=state[field][:10000]
                 for start in range(10000,len(state[field]),10000):
@@ -122,9 +123,12 @@ def main():
             time.sleep(1)
     held=state.get("current",{}).get("quarantined",0)
     prior_gvs=state.get("current",{}).get("gvs",{}).get("quarantined",0)
+    prior_issuer=state.get("current",{}).get("issuer",{}).get("quarantined",0)
     board_engine.run(state,relay,parent_time)
     from scripts import board_semantic
     board_semantic.run(state,relay,parent_time)
+    from scripts import board_issuerfit
+    board_issuerfit.run(state,relay,parent_time)
     if args.publish:
         oid=persist(state,parent)
         print("Saved",oid)
@@ -140,7 +144,12 @@ def main():
                 g=c["gvs"]
                 print("\nGVS 04",g["version"],"· replay",g["nWalk"],"· news scores",g["scored"],
                       "· pending",g["pending"],"· news pending",g["newsPending"],"· settled",g["settled"],file=f)
-        if not c["nBars"] or c["quarantined"]>held or c["gvs"]["quarantined"]>prior_gvs:
+                i=c["issuer"]
+                print("\nIssuer GVS 04",i["version"],"· replay",i["nWalk"],"· hits",i["hits"],
+                      "· scored",i["scored"],"/",i["eligible"],"· pending",i["pending"],
+                      "· news settled",i["newsSettled"],file=f)
+        if (not c["nBars"] or c["quarantined"]>held or c["gvs"]["quarantined"]>prior_gvs
+                or c["issuer"]["quarantined"]>prior_issuer):
             raise SystemExit("Check price coverage or quarantined commitments")
 
 if __name__=="__main__":

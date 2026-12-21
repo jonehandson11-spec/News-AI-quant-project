@@ -184,6 +184,8 @@ def run(state, relay, parent_time):
         summary.update(transition=digest(state["transition"]),legacyPending=8-len(state["transition"]["rows"]))
     if "gvs" in previous:
         summary["gvs"]=previous["gvs"]
+    if "issuer" in previous:
+        summary["issuer"]=previous["issuer"]
     state["current"]=summary
     print("Cloud check",last,"bars",len(state["bars"]),"news",len(news),"replayed",len(replay["walk"]),
           "issuance",issued,"pending",summary["pending"],"settled",len(results),"new pairs",added,

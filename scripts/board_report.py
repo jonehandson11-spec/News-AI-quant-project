@@ -26,10 +26,12 @@ def metrics(rows):
     return n, days, base, news, len(nz), h0, h1
 
 
-def matched(rows):
+def matched(rows, *, issuer=False):
     # A paper comparison requires both arms of the same precommitted forecast.
     groups = {}
     for r in rows:
+        if issuer and r["study"] != "issuer_gvs04":
+            raise ValueError("Wrong issuer study")
         if not (r["cutoff"] <= r["issued"] < r["t"] < r["target"] <= r["known"]):
             raise ValueError("Invalid settlement clock")
         k = key(r) + (r["version"], r["issued"], r["cutoff"], r["mask"], r["study"])
@@ -39,12 +41,16 @@ def matched(rows):
         group[r["arm"]] = r
     result = []
     for group in groups.values():
-        if "news" not in group or "price" not in group:
+        if "news" not in group or "price" not in group or (issuer and "rule" not in group):
             continue
         p, q = group["price"], group["news"]
-        if p["actual"] != q["actual"]:
+        if p["actual"] != q["actual"] or (issuer and p["actual"] != group["rule"]["actual"]):
             raise ValueError("Different outcomes")
-        result.append(dict(p, price=p["pooled_xgb"], full=q["pooled_xgb"]))
+        row = dict(p, price=p["pooled_xgb"], full=q["pooled_xgb"])
+        if issuer:
+            row.update(rule=group["rule"]["pooled_xgb"], ridge_rule=group["rule"]["shared_heads"],
+                       ridge_price=p["shared_heads"], ridge_full=q["shared_heads"])
+        result.append(row)
     return result
 
 
@@ -62,6 +68,102 @@ def table(out, label):
     out.extend(["", "## "+label, "",
         "| 资产与时段 | 资产小时 | 日数 | 纯行情 MAE | 加新闻 MAE | 误差改善 | 方向命中率（非零样本） |",
         "|---|---:|---:|---:|---:|---:|---:|"])
+
+
+def _hours(rows):
+    return f'{len(rows)}/{len({r["t"][:10] for r in rows})}'
+
+
+def _errors(rows, prefix=""):
+    return [fmean(abs(r[prefix+k]-r["actual"]) for r in rows) for k in ("price","rule","full")]
+
+
+def _issuer_line(label, rows, prefix):
+    if not rows:
+        return f"| {label} | 0/0 | — | — | — | — |"
+    price, rule, full = _errors(rows, prefix)
+    def gain(base):
+        return f"{100*(base-full)/base:+.2f}%" if base else "—"
+    nz = [r for r in rows if r["actual"]]
+    rates = [100*sum(r["actual"]*r[prefix+k] > 0 for r in nz)/len(nz)
+             for k in ("price","rule","full")] if nz else []
+    accuracy = " / ".join(f"{p:.1f}%" for p in rates)+f" ({len(nz)})" if nz else "—"
+    return (f"| {label} | {_hours(rows)} | {price:.5f} / {rule:.5f} / {full:.5f} | "
+            f"{gain(price)} | {gain(rule)} | {accuracy} |")
+
+
+def issuer_report(state):
+    meta = state["current"]["issuer"]
+    replay = state["issuer_replay"]
+    coverage = replay["coverage"]["byAsset"]
+    rows = replay["walk"]
+    hits = [r for r in rows if r["n"] > 0]
+    empty = [r for r in rows if r["n"] == 0]
+    settled = state["issuer_settled"]
+    if (replay["version"] != meta["version"] or replay["at"] != meta["backtestAt"]
+            or len(rows) != meta["nWalk"] or len(hits) != meta["hits"]
+            or len(empty) != meta["noMatches"] or len(hits)+len(empty) != len(rows)
+            or len(settled) != meta["settled"] or sum(r["arm"] == "news" for r in settled) != meta["newsSettled"]
+            or any(r["known"] > meta["checked"] or r["version"] != meta["version"] for r in settled)):
+        raise ValueError("Mismatched issuer report")
+    forward = matched(settled, issuer=True)
+    for rr in (rows, forward):
+        if len(set(map(key, rr))) != len(rr):
+            raise ValueError("Duplicate company-hour")
+    receipts = state["issuer_news"]
+    historical = sum(r["history"] for r in receipts)
+    numeric = sum(r["review"]["actual"] is not None for r in receipts)
+    decisions = Counter(r["review"]["decision"] for r in receipts)
+    channels = Counter(r["review"].get("channel") for r in receipts)
+    day = datetime.fromisoformat(meta["checked"])-timedelta(days=1)
+    recent = [r for r in receipts if r["review"].get("semantic_available_utc")
+              and datetime.fromisoformat(r["review"]["semantic_available_utc"])>day]
+    profile = replay["coverage"]
+    cold = sum(r.get("cold",0) for r in coverage.values())
+    out = ["", f'## 公司 GVS 04 · {meta["version"]} · {meta["model"]} · {meta["backtestAt"]}', "",
+        f'已评 {meta["scored"]}/{meta["eligible"]} 份，待评 {meta["missing"]} 份。'
+        f'回传 {len(receipts)} 份，其中历史补评 {historical} 份，有实际数值 {numeric} 份。'
+        f'正向 {decisions["up"]}、负向 {decisions["down"]}、中性 {decisions["neutral"]}、弃权 {decisions["abstain"]}。'
+        '同一篇涉及多家公司时分别计数。',
+        f'最近 24 小时回传 {len(recent)} 份，其中历史补评 {sum(r["history"] for r in recent)} 份。'
+        f'累计覆盖 {sum(c.get("scored",0)>0 for c in coverage.values())}/24 家，'
+        f'测试时段有新闻 {len({r["asset"] for r in hits})}/24 家。'
+        f'经营指标 {channels["metric"]} 份，直接经营事件 {channels["operations"]} 份，'
+        f'跨稿预期代理 {profile.get("priorProxies",0)} 份。代理不能证明预期早于实际披露。',
+        f'初始训练期有新闻且齐评 {profile.get("trainingHits",0)} 个公司小时，'
+        f'缺评 {profile.get("trainingMissing",0)} 个。',
+        "", f'回放含事后判读，缺评排除 {meta["unscored"]} 个公司小时，训练不足排除 {cold} 个，'
+        f'纳入的无新闻对照 {meta["noMatches"]} 个。交易日按起点 UTC 日期去重。']
+    if rows or forward:
+        out += ["", "下表按公司小时等权。三组依次为纯行情、公司规则、GVS 04。"
+                "改善率按各自基准 MAE 计算，正值表示 GVS 04 误差更低。空窗仅检验模型差异。",
+                "", "| 样本 · 模型 | 小时/日 | 三组 MAE（百分点） | 较行情改善 | 较规则改善 | 三组方向（非零数） |",
+                "|---|---:|---:|---:|---:|---:|"]
+        for label, subset in (("全部回放",rows),("有新闻",hits),("无新闻",empty),("已结前向",forward)):
+            for model, prefix in (("XGBoost",""),("Ridge","ridge_")):
+                out.append(_issuer_line(label+" · "+model, subset, prefix))
+    out += ["", f'前向按同一次签发、同一来源组合、相同实际收益匹配三组。已结算 {meta["settled"]} 条'
+            f'（LLM {meta["newsSettled"]}），待结 {meta["pending"]} 条（LLM {meta["newsPending"]}），'
+            f'隔离 {meta["quarantined"]} 条。三组分别计数。']
+    if not decisions["up"] and not decisions["down"]:
+        out.append("当前没有可确认的经营方向。差异可来自事件类型、中性、弃权和热度，不能归因于方向判断。")
+    if not hits:
+        out.append("暂无完整判读且有新闻的回放小时，不能判断新闻增益。")
+    if not forward:
+        out.append("暂无三组可比的公司前向结果。")
+    out += ["", "### 公司覆盖与有新闻时段的 XGBoost 误差", "",
+            "| 公司 | 原版小时/日 | 候选小时 | 无新闻对照 | 缺评 | 训练不足 | 纳入小时/日 | 有新闻小时/日 | 有新闻三组 MAE | 前向小时/日 |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for asset, c in sorted(coverage.items()):
+        original = [r for r in state["replay"]["walk"] if r["asset"] == asset]
+        included = [r for r in rows if r["asset"] == asset]
+        news = [r for r in hits if r["asset"] == asset]
+        live = [r for r in forward if r["asset"] == asset]
+        errors = " / ".join(f"{v:.5f}" for v in _errors(news)) if news else "—"
+        out.append(f'| {asset} | {_hours(original)} | {c["candidate"]} | {c["noMatches"]} | '
+                   f'{c["unscored"]} | {c.get("cold",0)} | '
+                   f'{_hours(included)} | {_hours(news)} | {errors} | {_hours(live)} |')
+    return out
 
 
 def render(state):
@@ -101,11 +203,14 @@ def render(state):
         out.append("当前没有可比较的前向结果。")
     eq = [r for r in state["replay"]["walk"] if r["asset"] not in GVS]
     assets = sorted(set(r["asset"] for r in eq))
-    table(out,f'公司规则对照 · {c["version"]} · {len(assets)}/24 家 · {c["backtestAt"]}')
+    table(out,f'原版公司规则对照 · {c["version"]} · {len(assets)}/24 家 · {c["backtestAt"]}')
     out.append(line("公司合计",eq))
-    for a in assets:
-        out.append(line(a,[r for r in eq if r["asset"] == a]))
-    out += ["", "公司按 UTC 日期去重，整体按资产小时等权。公司新闻使用双源规则，与上面的 GVS 04 结果分列。",
-            "", "[回测](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) · "
+    if not c.get("issuer"):
+        for a in assets:
+            out.append(line(a,[r for r in eq if r["asset"] == a]))
+    out += ["", "原版使用双源规则，按 UTC 日期去重、按公司小时等权。原版样本单列，不能跨表计算增益。"]
+    if c.get("issuer"):
+        out += issuer_report(state)
+    out += ["", "[回测](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) · "
             "[前向](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/)"]
     return "\n".join(out)+"\n"

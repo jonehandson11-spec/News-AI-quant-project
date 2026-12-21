@@ -278,7 +278,7 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
         (stats.lastIssue?t('版本最近签发 ','Last issue for version ')+utc(stats.lastIssue)+' UTC · ':t('该版本尚无签发。','Version has no issues yet. '))+
         (reasons[stats.issue]||'')+(stats.quarantined?'　'+t('该版本待核验 ','Version under review ')+human(stats.quarantined):'')),
       gvs && h('p',{className:'boardMeta'},llm?
-        t('两油与黄金须在截止前收到新闻并完成对应评分。公司见云端双源规则。','Oil and gold require news and completed reviews by cutoff. For companies see Cloud rules. ')+reviewNote(t,g):
+        t('两油与黄金须在截止前收到新闻并完成对应评分。公司同样本对照见“公司 GVS 04”。','Oil and gold require news and completed reviews by cutoff. See Company GVS 04 for matched equity results. ')+reviewNote(t,g):
         t('两油与黄金的纯行情对照，未要求同期有新闻。','Oil and gold price controls do not require news.')),
       rows.length?h(charts.paper,{key:group,paperRows:rows,observedAt:last}):
         h('section',{className:'panel boardBox'},
@@ -287,6 +287,80 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
             t('预测已封存。收到对应时段和合约的收盘价，并核对签发记录后，才会显示误差。','Forecasts are sealed. Errors appear after verifying the commitment and the matching closing price for the same instrument and hour.'):
             llm?t('当前没有待结算的 LLM 预测。纯行情签发单独计数。','No LLM forecasts are pending. Price-only issues are counted separately.'):
             t('首批预测将在交易时段内、有足够行情时签发。原有结果可在“原版封存”中查看。','Issuance requires an eligible trading hour and timely prices. Earlier results are available under Archive.'))));
+  }
+  function Issuers({data,en}) {
+    const t=text(en), meta=data.cloud?.issuer, panel=data.queries.issuer;
+    const [company,setCompany]=useState('');
+    const [sample,setSample]=useState('hits');
+    const [model,setModel]=useState('');
+    const [day,setDay]=useState('');
+    if(!panel) return h('section',{className:'panel boardBox'},
+      h('h2',null,t('当前快照暂无公司 GVS 04 数据','Company GVS 04 is unavailable in this snapshot')),
+      h('p',null,t('原有双源规则结果单独保留。','Original two-feed rule results remain separate.')));
+    const {rows,coverage}=panel;
+    const assets=coverage?Object.keys(coverage).sort():unique(rows.map(r=>r.asset));
+    const cold=coverage?Object.values(coverage).reduce((n,r)=>n+(r.cold||0),0):0;
+    const asset=assets.includes(company)?company:'';
+    const scope=rows.filter(r=>(!asset || r.asset===asset) &&
+      (forward || sample==='all' || (sample==='hits'?r.n>0:r.n===0)));
+    const days=unique(scope.map(r=>date(r.t))).reverse();
+    const selectedDay=days.includes(day)?day:'';
+    const selected=scope.filter(r=>!selectedDay || date(r.t)===selectedDay)
+      .sort((a,b)=>b.t.localeCompare(a.t)||a.asset.localeCompare(b.asset));
+    const inputs=[['price',t('纯行情','Prices only')],['rule',t('公司规则','Company rules')],['full','GVS 04 · LLM']];
+    const nonzero=selected.filter(r=>r.actual!==0);
+    const rule=mae(selected,model+'rule');
+    const nDays=selectedDay?1:days.length;
+    return h(Fragment,null,
+      h('p',{className:'boardMeta'},meta.version,' · ',meta.model,' · ',
+        t('公司判读已完成 ','Company reviews completed '),human(meta.scored),' / ',human(meta.eligible),
+        ' · ',t('缺评 ','Missing reviews '),human(meta.missing),
+        !forward && ' · '+t('训练不足排除 ','Excluded for insufficient training data ')+human(cold)+t(' 个公司小时',' company-hours')),
+      h('p',{className:'boardMeta'},forward?
+        t('纯行情、公司规则和 GVS 04 须同一公司、同一小时、同一次签发且均已结算。没有匹配新闻或截止时缺评，不签发 LLM 预测。待结算按每组预测分别计数。',
+          'Prices, company rules and GVS 04 must settle for the same company, hour and issue. No matching news or incomplete reviews at cutoff means no LLM forecast. Pending counts are per forecast.'):
+        t('历史回放含事后补评。缺评小时不入样本。无匹配新闻的小时仅作对照，模型差异不能归因于当时的新闻。',
+          'Replay includes retrospective reviews. Hours with missing reviews are excluded. Hours without matching news measure differences between models alone.')),
+      h('div',{className:'boardFilters'},
+        select(t('公司','Company'),asset,[['',t('全部公司','All companies')],...assets.map(k=>[k,k])],
+          v=>{setCompany(v);setDay('');}),
+        !forward && select(t('样本','Sample'),sample,[
+          ['hits',t('有新闻且已评','Reviewed news')+' · '+human(rows.filter(r=>r.n>0&&(!asset||r.asset===asset)).length)],
+          ['all',t('全部同池小时','All matched hours')],['empty',t('无匹配新闻','No matching news')]],
+          v=>{setSample(v);setDay('');}),
+        select(t('模型','Model'),model,[['','XGBoost'],['ridge_','Ridge']],setModel),
+        select(t('起始日 UTC','Start date UTC'),selectedDay,[['',t('全部日期','All dates')],...days.map(k=>[k,k])],setDay)),
+      selected.length ? h(Fragment,null,
+        table(t('同样本对照','Matched comparison')+' · '+(model?'Ridge':'XGBoost'),
+          [t('输入','Input'),t('公司小时','Company-hours'),t('天数 UTC','Days UTC'),'MAE (pp)',
+            t('相对规则 ΔMAE (pp)','ΔMAE vs rules (pp)'),t('方向命中率','Direction accuracy')],
+          inputs.map(([key,label])=>{
+            const field=model+key, error=mae(selected,field);
+            const hits=nonzero.filter(r=>r.actual*r[field]>0).length;
+            return [label,human(selected.length),human(nDays),number(error),number(error-rule),
+              nonzero.length?(100*hits/nonzero.length).toFixed(2)+'% ('+human(hits)+' / '+human(nonzero.length)+')':'—'];
+          }),
+          t('按公司小时等权。MAE 单位为百分点，负差值表示误差小于公司规则。方向统计排除实际收益为零的小时。',
+            'Equal weight per company-hour. MAE in percentage points. Negative differences beat company rules. Direction excludes zero realised returns.')),
+        table(t('逐小时对照','Hourly comparison'),
+          [t('公司','Company'),t('起点 UTC','Start UTC'),t('终点 UTC','End UTC'),t('实际 %','Actual %'),
+            ...inputs.map(([,label])=>label+' %'),...(forward?[t('截止 UTC','Cutoff UTC'),t('签发 UTC','Issued UTC'),
+              t('三组均已结算 UTC','All settled UTC')]:[t('匹配新闻','News matches')])],
+          selected.map(r=>[r.asset,utc(r.t),utc(r.target),number(r.actual),...inputs.map(([key])=>number(r[model+key])),
+            ...(forward?[utc(r.cutoff),utc(r.issued),utc(r.known)]:[human(r.n)])]))) :
+        h('section',{className:'panel boardBox'},h('h2',null,forward?
+          t('暂无三组均已结算的公司小时','No company-hours settled across all three inputs yet'):
+          t('所选范围暂无符合条件的小时','No eligible hours in this selection')),
+          forward && h('p',null,meta.newsPending?
+            t('已有公司 LLM 预测封存，待实际收益核验后再比较。','Sealed company LLM forecasts are awaiting verified outcomes.'):
+            t('当前没有待结算的公司 LLM 预测。','No company LLM forecasts are pending.'))),
+      coverage && table(t('各公司覆盖 · 全部日期','Company coverage · All dates'),
+        [t('公司','Company'),t('候选小时','Candidate hours'),t('缺评小时','Incomplete reviews'),t('训练不足','Insufficient training'),
+          t('已纳入小时','Included hours'),t('其中有新闻','With news'),t('无新闻对照','No-news controls'),t('判读完成 / 应评','Reviewed / eligible')],
+        assets.map(k=>{
+          const r=coverage[k];
+          return [k,...[r.candidate,r.unscored,r.cold??0,r.nWalk,r.hits,r.noMatches].map(human),human(r.scored)+' / '+human(r.eligible)];
+        })));
   }
   function Quotes({data,en}) {
     const t=text(en);
@@ -369,7 +443,8 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
     const runs=history.runs||[];
     const cloud=data?.cloud;
     const g=cloud?.gvs;
-    const freshAt=g?.checked||cloud?.checked||data?.at;
+    const issuer=tab==='issuer'?cloud?.issuer:null;
+    const freshAt=issuer?.checked||g?.checked||cloud?.checked||data?.at;
     const stale=Date.parse(freshAt)<clock-(forward||cloud?60:360)*60000;
     const mode=forward?'Predict':'Backtest';
     useEffect(()=>{
@@ -383,10 +458,12 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
     },[en]);
     const tabs=forward ? {
       paper:[t('预测结算','Settled forecasts'),Paper],
+      issuer:[t('公司 GVS 04','Company GVS 04'),Issuers],
       versions:[t('版本与日结','Versions & daily log'),VersionTable],
       quotes:[t('行情时效','Quote timing'),Quotes]
     } : {
       rolling:[t('滚动回测','Rolling replay'),Rolling],
+      issuer:[t('公司 GVS 04','Company GVS 04'),Issuers],
       runs:[t('运行记录','Run history'),Runs],
       replay:[t('GVS 固定样本','GVS fixed sample'),charts.replay],
       versions:[t('版本对比','Versions'),GvsVersions]
@@ -396,7 +473,17 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
        [['companies',t('公司回放','Companies')],['gold',t('黄金回放','Gold')],['drivers',t('驱动因素','Drivers')],['assets',t('资产变量','Variables')]];
     const last=key=>data?.queries[key]?.rows.reduce((m,r)=>m>r.t?m:r.t,'');
     const frozen=['replay','versions'].includes(tab)&&!forward;
-    const summary=g ? [g.version, ...(forward ? [
+    const summary=tab==='issuer' ? !issuer?[]:forward?[
+      t('已结算预测','Settled forecasts')+' '+human(issuer.settled)+' (LLM '+human(issuer.newsSettled)+')',
+      t('待结算预测','Pending forecasts')+' '+human(issuer.pending)+' (LLM '+human(issuer.newsPending)+')',
+      t('共同公司小时','Matched company-hours')+' '+human(data.queries.issuer.rows.length),
+      t('待核验','Under review')+' '+human(issuer.quarantined)] : [
+      t('同池公司小时','Matched company-hours')+' '+human(issuer.nWalk),
+      t('其中有新闻','With news')+' '+human(issuer.hits),
+      t('无新闻对照','No-news controls')+' '+human(issuer.noMatches),
+      t('缺评排除','Excluded for missing reviews')+' '+human(issuer.unscored),
+      t('回放完成','Replay finished')+' '+utc(issuer.backtestAt)+' UTC'] :
+      g ? [g.version, ...(forward ? [
       t('GVS 已结算','GVS settled')+' '+human(g.settled)+' (LLM '+human(g.newsSettled)+')',
       t('GVS 待结算','GVS pending')+' '+human(g.pending)+' (LLM '+human(g.newsPending)+')',
       t('双源规则已结算','Cloud rules settled')+' '+human(cloud.settled),

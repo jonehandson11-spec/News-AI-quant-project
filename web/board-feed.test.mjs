@@ -62,3 +62,58 @@ test('reject unmatched counts, duplicate records, future labels and unsealed pre
   assert.throws(()=>read([gvsPrice,{...gvsNews,issued:hour.t}]));
   assert.throws(()=>read([gvsPrice,{...gvsNews,actual:null}]));
 });
+
+const issuer={version:'gvs-04-issuers-v1',checked:at,backtestAt:at,nWalk:2,hits:1,noMatches:1,unscored:1,
+  eligible:3,scored:2,missing:1,pending:3,newsPending:1,settled:3,newsSettled:1,quarantined:0};
+const company={...walk,asset:'XOM',contract:'XOM',n:1,ft:0,rule:.03,ridge_rule:.01};
+const issuerReplay={at,version:issuer.version,walk:[company,{...company,asset:'BP',contract:'BP',n:0}],
+  coverage:{byAsset:{XOM:{candidate:2,hits:1,noMatches:0,nWalk:1,unscored:1,eligible:3,scored:2},
+    BP:{candidate:1,hits:0,noMatches:1,nWalk:1,unscored:0,eligible:0,scored:0}}}};
+const arms=['price','rule','news'].map((arm,i)=>({...hour,study:'issuer_gvs04',version:issuer.version,
+  asset:'XOM',contract:'XOM',mask:'sina,bbc',arm,pooled_xgb:i+1,shared_heads:i+4}));
+const issuerPaper=(rows,meta=issuer)=>combine('predict',base,{...cloud,issuer:meta},[rules],[],undefined,undefined,rows);
+
+test('company replay preserves zero matches while keeping rules, LLM and oil studies distinct',()=>{
+  const load=part=>combine('backtest',base,{...cloud,gvs,issuer},replay,[],undefined,review,part).queries;
+  const q=load(issuerReplay);
+  assert.deepEqual(q.issuer.rows.map(r=>[r.asset,r.n,r.rule,r.full]),[['XOM',1,.03,3],['BP',0,.03,3]]);
+  assert.equal(q.issuer.coverage.XOM.unscored,1);
+  assert.equal(q.walk.rows.length,1);
+  assert.equal(q.gvs.rows.length,1);
+  assert.throws(()=>load(undefined));
+  assert.throws(()=>load({...issuerReplay,version:'stale'}));
+  assert.throws(()=>load({...issuerReplay,coverage:{byAsset:{XOM:null}}}));
+  for(const patch of [{rule:null},{ridge_full:null},{n:0},{n:-1},{ft:1},{asset:'GLD',contract:'GLD'}])
+    assert.throws(()=>load({...issuerReplay,walk:[{...company,...patch},issuerReplay.walk[1]]}));
+});
+
+test('company hours without training data stay separate from no-news controls',()=>{
+  const meta={...issuer,nWalk:0,hits:0,noMatches:0};
+  const coverage={byAsset:{XOM:{candidate:2,hits:0,noMatches:0,nWalk:0,unscored:1,cold:1,eligible:3,scored:2}}};
+  const result=combine('backtest',base,{...cloud,issuer:meta},replay,[],undefined,undefined,
+    {...issuerReplay,walk:[],coverage});
+  assert.equal(result.queries.issuer.rows.length,0);
+  assert.equal(result.queries.issuer.coverage.XOM.cold,1);
+});
+
+test('issuer forecasts compare only the same three sealed arms and leave old counters untouched',()=>{
+  const {queries,history}=issuerPaper(arms);
+  assert.equal(queries.issuer.rows.length,1);
+  const r=queries.issuer.rows[0];
+  assert.deepEqual([r.price,r.rule,r.full,r.ridge_price,r.ridge_rule,r.ridge_full],[1,2,3,4,5,6]);
+  assert.equal(history.settled,2);
+  assert.equal(history.pending,1);
+  assert.equal(issuerPaper(arms.slice(0,2),{...issuer,settled:2,newsSettled:0}).queries.issuer.rows.length,0);
+  assert.equal(issuerPaper([],{...issuer,settled:0,newsSettled:0}).queries.issuer.rows.length,0);
+  for(const patch of [{issued:'2026-12-21T11:50:00Z'},{mask:'sina'},{cutoff:'2026-12-21T11:42:00Z'},
+                      {asset:'BP',contract:'BP'}])
+    assert.equal(issuerPaper([arms[0],arms[1],{...arms[2],...patch}]).queries.issuer.rows.length,0);
+});
+
+test('reject company collisions, conflicting returns, unsealed, stale and cross-study records',()=>{
+  assert.throws(()=>issuerPaper([arms[0],arms[0],arms[2]]));
+  assert.throws(()=>issuerPaper(arms,{...issuer,newsSettled:0}));
+  for(const patch of [{study:'cloud'},{version:'old'},{actual:-1},{known:'invalid'},{issued:hour.t},
+                      {contract:'BP'},{asset:'WTI',contract:'WTI'},{shared_heads:null}])
+    assert.throws(()=>issuerPaper([arms[0],arms[1],{...arms[2],...patch}]));
+});

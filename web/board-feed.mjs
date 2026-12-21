@@ -73,11 +73,64 @@ function verifyGvs(name,g,part) {
     throw Error('Invalid GVS hours');
 }
 
-export function combine(name, base, c, data, bars=[], carry={rows:[]}, gvs) {
+const count = n => Number.isSafeInteger(n) && n >= 0;
+const company = asset => typeof asset==='string' && !!asset && !gvsAssets.has(asset);
+
+function issuerPanel(name, meta, part) {
+  const replay=name==='backtest', rows=replay?part?.walk:part;
+  if(!meta.version || !Number.isFinite(Date.parse(meta.checked)) ||
+     ![meta.eligible,meta.scored,meta.missing,meta.pending,meta.newsPending,meta.settled,meta.newsSettled,
+       meta.nWalk,meta.hits,meta.unscored,meta.noMatches].every(count) ||
+     meta.scored+meta.missing!==meta.eligible || meta.newsPending>meta.pending ||
+     !Array.isArray(rows) || rows.length!==(replay?meta.nWalk:meta.settled) ||
+     !rows.every(r=>company(r.asset) && r.contract===r.asset && Number.isFinite(r.actual) &&
+       Date.parse(r.target)-Date.parse(r.t)===3600000) ||
+     new Set(rows.map(r=>[r.asset,r.t,replay?'':r.arm].join('|'))).size!==rows.length)
+    throw Error('Invalid issuer release');
+  if(replay) {
+    const coverage=part.coverage?.byAsset;
+    if(part.version!==meta.version || part.at!==meta.backtestAt || !coverage ||
+       !Object.entries(coverage).every(([asset,r])=>company(asset) &&
+         [r.candidate,r.noMatches,r.unscored,r.hits,r.nWalk,r.eligible,r.scored,r.cold??0].every(count) &&
+         r.nWalk===r.hits+r.noMatches && r.candidate===r.nWalk+r.unscored+(r.cold??0)) ||
+       meta.nWalk!==meta.hits+meta.noMatches ||
+       !(Date.parse(part.at)<=Date.parse(meta.checked)) || rows.filter(r=>r.n>0).length!==meta.hits ||
+       !rows.every(r=>Object.hasOwn(coverage,r.asset) && Date.parse(r.target)<=Date.parse(part.at) &&
+         count(r.n) && r.ft===0 && [r.price,r.rule,r.full,r.ridge_price,r.ridge_rule,r.ridge_full].every(Number.isFinite)))
+      throw Error('Incomplete issuer replay');
+    return {rows,coverage};
+  }
+  // Keep the original three arms apart until the exact commitment and outcome agree.
+  const groups=new Map();
+  for(const r of rows) {
+    if(r.study!=='issuer_gvs04' || r.version!==meta.version || !r.mask ||
+       !['price','rule','news'].includes(r.arm) || ![r.shared_heads,r.pooled_xgb].every(Number.isFinite) ||
+       !(Date.parse(r.cutoff)<=Date.parse(r.issued) && Date.parse(r.issued)<Date.parse(r.t) &&
+         Date.parse(r.target)<=Date.parse(r.known) && Date.parse(r.known)<=Date.parse(meta.checked)))
+      throw Error('Invalid issuer settlement');
+    const key=JSON.stringify([r.asset,r.contract,r.version,r.t,r.target,r.cutoff,r.issued,r.mask]);
+    if(!groups.has(key)) groups.set(key,{});
+    groups.get(key)[r.arm]=r;
+  }
+  if(rows.filter(r=>r.arm==='news').length!==meta.newsSettled) throw Error('Invalid issuer counts');
+  const matched=[];
+  for(const {price,rule,news} of groups.values()) {
+    if(!price || !rule || !news) continue;
+    if(price.actual!==news.actual || rule.actual!==news.actual) throw Error('Conflicting issuer outcomes');
+    matched.push({asset:news.asset,t:news.t,target:news.target,actual:news.actual,issued:news.issued,
+      cutoff:news.cutoff,known:[price.known,rule.known,news.known].sort().at(-1),
+      price:price.pooled_xgb,rule:rule.pooled_xgb,full:news.pooled_xgb,
+      ridge_price:price.shared_heads,ridge_rule:rule.shared_heads,ridge_full:news.shared_heads});
+  }
+  return {rows:matched};
+}
+
+export function combine(name, base, c, data, bars=[], carry={rows:[]}, gvs, issuer) {
   if(c.schema!==1 || !c.version || !Number.isFinite(Date.parse(c.checked)) || !Array.isArray(c.sources))
     throw Error('Unknown release');
   const q={...base.queries}, h={...base.history,checked:c.checked,sources:c.sources};
   if(c.gvs) verifyGvs(name,c.gvs,gvs);
+  if(c.issuer) q.issuer=issuerPanel(name,c.issuer,issuer);
   if(name==='backtest'){
     if(data.at!==c.backtestAt || data.walk.length!==c.nWalk || data.version!==c.version ||
        !data.walk.every(r=>r.period==='cloud'&&r.target<=data.at&&Number.isFinite(r.actual)))
@@ -126,17 +179,21 @@ export function watch(name, draw) {
       const c=await meta;
       if(!c || (latest?.cloud&&c.checked<latest.cloud.checked)) throw Error('Offline');
       if(latest?.cloud?.gvs && (!c.gvs || c.gvs.checked<latest.cloud.gvs.checked)) throw Error('Stale GVS release');
+      if(latest?.cloud?.issuer && (!c.issuer || c.issuer.checked<latest.cloud.issuer.checked)) throw Error('Stale issuer release');
       if(c.checked===latest?.cloud?.checked && c.gvs?.checked===latest.cloud.gvs?.checked &&
+         c.issuer?.checked===latest.cloud.issuer?.checked && c.issuer?.replay===latest.cloud.issuer?.replay &&
+         c.issuer?.settledHash===latest.cloud.issuer?.settledHash &&
          c.gvs?.replay===latest.cloud.gvs?.replay && c.gvs?.settledHash===latest.cloud.gvs?.settledHash){
         show(latest,'online');return;
       }
       const replay=name==='backtest';
-      const [data,bars,carry,gvs]=await Promise.all([
+      const [data,bars,carry,gvs,issuer]=await Promise.all([
         replay?part('replay',c.replay):part('settled',c.settledHash),
         !replay?part('bars',c.barsHash):undefined,
         !replay&&c.transition?part('transition',c.transition):undefined,
-        c.gvs?(replay?part('gvs_replay',c.gvs.replay):part('gvs_settled',c.gvs.settledHash)):undefined]);
-      show(combine(name,base,c,data,bars,carry,gvs),'online');
+        c.gvs?(replay?part('gvs_replay',c.gvs.replay):part('gvs_settled',c.gvs.settledHash)):undefined,
+        c.issuer?(replay?part('issuer_replay',c.issuer.replay):part('issuer_settled',c.issuer.settledHash)):undefined]);
+      show(combine(name,base,c,data,bars,carry,gvs,issuer),'online');
     }catch{show(latest||base,latest||base?'cached':'offline');}
     finally{busy=false;}
   }
