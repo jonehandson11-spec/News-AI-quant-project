@@ -1,4 +1,4 @@
-"""Bounded public-feed collection. Only URL deduplication data and encrypted batches leave the runner."""
+"""Bounded collection with encrypted archives, URL deduplication and numeric research signals."""
 from __future__ import annotations
 
 import gzip
@@ -120,7 +120,7 @@ def main():
     signals = []
     feature_status = "complete"
     try:
-        recent = board_news.merge(old.get("board_features", []), live, history, at)
+        recent = board_news.merge(old.get("board_features", []), live, history, datetime.now(timezone.utc))
         used = 0
         for r in sorted(recent, key=lambda x:x["received"], reverse=True):
             board_news.validate(r)
@@ -132,7 +132,14 @@ def main():
         print("Signal projection failed", type(exc).__name__)
         signals = []
         feature_status = "failed"
+    checks = {name:[s for s in old.get("board_checks", {}).get(name, [])
+                   if stamp(end-timedelta(hours=3)) <= s <= at] for name in FEEDS}
+    checked = board_news._stamp(datetime.now(timezone.utc))
+    for name in FEEDS:
+        if feature_status == "complete" and stats[name]["status"] == "complete" and not stats[name].get("hold"):
+            checks[name].append(checked)
     pointer.write_text(json.dumps(dict(version=2, at=at, feeds=stats, batches=batches, urls=urls, history=hist,
+                                  board_checks=checks,
                                   board_features=signals, board_status=feature_status,
                                   history_state={k:v[4] for k,v in results.items()}, history_checked=last,
                                   hold={k:v[5] for k,v in results.items()}),
