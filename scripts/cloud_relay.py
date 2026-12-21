@@ -114,12 +114,31 @@ def main():
     hist = {k:v[3] for k,v in results.items()}
     last = dict(old.get("history_checked", {}))
     last.update({k:at for k,r in hist.items() if r.get("status") not in ("not_due","backoff")})
+    # Compute text signals in this runner. The news archive stays encrypted.
+    # A projection failure must never drop an encrypted collection.
+    from scripts import board_news
+    signals = []
+    feature_status = "complete"
+    try:
+        recent = board_news.merge(old.get("board_features", []), live, history, at)
+        used = 0
+        for r in sorted(recent, key=lambda x:x["received"], reverse=True):
+            board_news.validate(r)
+            used += len(json.dumps(r))
+            if used > 940000 or r["received"] < stamp(end-timedelta(days=3)):
+                break
+            signals.append(r)
+    except Exception as exc:
+        print("Signal projection failed", type(exc).__name__)
+        signals = []
+        feature_status = "failed"
     pointer.write_text(json.dumps(dict(version=2, at=at, feeds=stats, batches=batches, urls=urls, history=hist,
+                                  board_features=signals, board_status=feature_status,
                                   history_state={k:v[4] for k,v in results.items()}, history_checked=last,
                                   hold={k:v[5] for k,v in results.items()}),
                                  sort_keys=True, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({"live":stats, "history":hist}))
-    if any(v["status"] == "failed" for v in [*stats.values(), *hist.values()]):
+    if feature_status == "failed" or any(v["status"] == "failed" for v in [*stats.values(), *hist.values()]):
         raise SystemExit(2)
 
 
