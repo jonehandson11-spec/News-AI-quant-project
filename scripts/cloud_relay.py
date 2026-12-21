@@ -143,6 +143,10 @@ def main():
         try:
             local = board_news._record(row,False,datetime.now(timezone.utc))
             x = editions[local["key"]]
+            # Match the private reader's publication clock, including BBC
+            # timestamps that were rounded upward to an integral second.
+            if local["published"] != x["published"]:
+                raise ValueError("Inconsistent edition publication time")
             for entry in gv.classify(x["source"],row["title"],row["content"],x["published"],
                                      x["received"],x["key"],x["history"],revision=x["revision"],captured=x["captured"]):
                 current.setdefault((entry["kind"],entry["key"]),entry)

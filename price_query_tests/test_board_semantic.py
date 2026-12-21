@@ -17,6 +17,23 @@ def example():
 
 class Scores(unittest.TestCase):
     @unittest.skipUnless(find_spec("numpy") and find_spec("xgboost"),"CPU research worker")
+    def test_seed_duplicate_needs_archive_candidate_and_stays_historical(self):
+        from scripts import board_semantic as s
+        task,answer,r=oil(history=True)
+        done=dict(r,review=llm.accept(task,answer,ACCEPTED))
+        seed=[dict(r,history=False)]
+        self.assertFalse(s.attach([],[],[done],set(),seed))
+        self.assertFalse(s.attach([],[dict(r,history=False)],[],set(),seed))
+        self.assertFalse(s.attach([],[r],[done],set(),[dict(r,source="bbc")]))
+        log=[]
+        self.assertEqual(s.attach(log,[r],[],set(),seed),[r])
+        for _ in range(2):
+            self.assertEqual(s.attach(log,[],[done],set(),seed),[done])
+        self.assertEqual(len(log),2)
+        self.assertTrue(log[-1]["review"]["historical_only"])
+        self.assertEqual(s.gv.features([done],"Brent",ACCEPTED,live=True)["n"],0)
+
+    @unittest.skipUnless(find_spec("numpy") and find_spec("xgboost"),"CPU research worker")
     def test_partial_requires_real_ingest_and_prior_check(self):
         from scripts.board_semantic import source_health
         cut=datetime.fromisoformat('2026-12-21T13:45:00+00:00')

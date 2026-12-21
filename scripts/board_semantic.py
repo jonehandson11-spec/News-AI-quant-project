@@ -32,17 +32,25 @@ def identity(r):
 def merged(log):
     return list({identity(r):r for r in log}.values())
 
-def attach(log,candidates,signed,allowed):
+def attach(log,candidates,signed,allowed,archive=()):
     # A missing vote may gain one validated review. Never rewrite a prefix
     # already sealed into an outstanding prediction.
     book={identity(r):r for r in log}
-    for incoming in (candidates,signed):
+    # The rule ledger has a separate frozen seed. A historical re-fetch
+    # may match it exactly while still having no GVS receipt. Require a
+    # genuine relay candidate and keep its new, history-only clock.
+    archived={(r["key"],r["source"],r["published"],r["revision"]) for r in archive}
+    for is_packet,incoming in ((False,candidates),(True,signed)):
         for r in incoming:
             gv.validate(r)
-            if r["key"] not in allowed:
-                continue
             k=identity(r)
             before=book.get(k)
+            if r["key"] not in allowed:
+                match=(r["key"],r["source"],r["published"],r["revision"])
+                if not r["history"] or match not in archived:
+                    continue
+                if is_packet and before is None:
+                    continue
             if before is not None:
                 if before["review"] or not r["review"]:
                     continue
@@ -88,7 +96,7 @@ def run(state,relay,parent_time):
     pac_at,packet=receive()
     allowed={r["key"] for r in state["news"]}
     candidates=relay.get("gvs_candidates",[])
-    docs=attach(log,candidates,packet,allowed)
+    docs=attach(log,candidates,packet,allowed,e.text.load_seed())
     at=now()
     sub=dict(bars=bars,seals=book,settled=results)
     added=e.settle(sub,log,at,parent_time,learner=Frozen,identify=identify)
