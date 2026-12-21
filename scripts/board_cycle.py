@@ -1,7 +1,6 @@
 """Restart-safe research state, isolated from the encrypted news relay and the source branch."""
 import argparse
-from datetime import datetime, timezone, timedelta
-from hashlib import sha256
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -90,9 +89,29 @@ def main():
                          or os.environ.get("GITHUB_REPOSITORY")!="jonehandson11-spec/News-AI-quant-project"):
         raise RuntimeError("publish only from the main workflow")
     state,parent=restore()
+    parent_time = stamp(datetime.fromtimestamp(int(git("show","-s","--format=%ct",parent)),UTC)) if parent else None
+    relay=json.loads(args.relay.read_bytes())
     collect(state)
+    from scripts import board_engine
+    if state["bars"]:
+        latest=max(r["known"] for r in state["bars"])
+        if latest>stamp(now()):
+            time.sleep(1)
+    board_engine.run(state,relay,parent_time)
     if args.publish:
-        print("Saved",persist(state,parent))
+        oid=persist(state,parent)
+        print("Saved",oid)
+        c=state["current"]
+        report=os.environ.get("GITHUB_STEP_SUMMARY")
+        if report:
+            with open(report,"a",encoding="utf-8") as f:
+                print("### Cloud research · "+c["checked"],file=f)
+                print("Model", c["version"],"· assets",c["nAssets"],"· observations",c["nBars"],
+                      "· news features",c["nFeatures"],"· replay rows",c["nWalk"],file=f)
+                print("\nIssue",c["issue"],"· pending",c["pending"],"· settled",c["settled"],
+                      "· quarantined",c["quarantined"],file=f)
+        if not c["nBars"] or c["quarantined"]:
+            raise SystemExit("Check price coverage or quarantined commitments")
 
 if __name__=="__main__":
     main()
