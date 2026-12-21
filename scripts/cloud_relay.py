@@ -10,10 +10,6 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from pathlib import Path
 
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
 from crawler import bbc, sina
 from scripts.crawl_daily import normalize
 from scripts.relay_history import capture_history
@@ -28,6 +24,9 @@ def stamp(t):
 
 
 def seal(rows):
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     key = serialization.load_pem_public_key((ROOT / "scripts/relay_recipient.pem").read_bytes())
     raw = gzip.compress(json.dumps(rows, ensure_ascii=False).encode())
     secret, nonce = AESGCM.generate_key(bit_length=256), os.urandom(12)
@@ -87,6 +86,23 @@ def pair(name, end, urls, previous):
     return live, stats, past, history, state, until
 
 
+def review_batch(directory, batch, selected):
+    """Keep the original in cloud storage. Only send the relevant subset."""
+    batch["review_n"] = len(selected)
+    if not selected:
+        return
+    if len(selected) == batch["n"]:
+        batch["review_sha256"] = batch["sha256"]
+        return
+    pack = dict(version=2,live=[],history=[])
+    for lane,row in selected:
+        pack[lane].append(row)
+    payload = seal(pack)
+    digest = sha256(payload).hexdigest()
+    (directory / (digest + ".bin")).write_bytes(payload)
+    batch["review_sha256"] = digest
+
+
 def main():
     directory = ROOT / "relay"
     directory.mkdir(exist_ok=True)
@@ -139,7 +155,8 @@ def main():
     previous = old.get("gvs_candidates", [])
     current = {(r["kind"],r["key"]):r for r in previous}
     editions = {r["key"]:r for r in signals}
-    for row in rows:
+    selected = []
+    for i,row in enumerate(rows):
         try:
             local = board_news._record(row,False,datetime.now(timezone.utc))
             x = editions[local["key"]]
@@ -147,8 +164,11 @@ def main():
             # timestamps that were rounded upward to an integral second.
             if local["published"] != x["published"]:
                 raise ValueError("Inconsistent edition publication time")
-            for entry in gv.classify(x["source"],row["title"],row["content"],x["published"],
-                                     x["received"],x["key"],x["history"],revision=x["revision"],captured=x["captured"]):
+            entries = gv.classify(x["source"],row["title"],row["content"],x["published"],
+                                  x["received"],x["key"],x["history"],revision=x["revision"],captured=x["captured"])
+            if entries:
+                selected.append(("live" if i<len(live) else "history",row))
+            for entry in entries:
                 current.setdefault((entry["kind"],entry["key"]),entry)
         except (KeyError,ValueError,TypeError):
             gvs_ok = False
@@ -164,6 +184,11 @@ def main():
             break
         candidates.append(entry)
     print("GVS 04 candidates in relay",len(candidates),"complete projection",gvs_ok)
+    if rows:
+        if gvs_ok:
+            review_batch(directory,batches[-1],selected)
+        else:
+            batches[-1]["review_hold"] = True
     checks = {name:[s for s in old.get("board_checks", {}).get(name, [])
                    if stamp(end-timedelta(hours=3)) <= s <= at] for name in FEEDS}
     checked = board_news._stamp(datetime.now(timezone.utc))

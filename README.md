@@ -9,7 +9,7 @@
 
 两个看板都由云端更新，支持中英文。页内可查看数据源、模型版本和最近更新时间（UTC）。平均绝对误差（MAE）以百分点计，越低越好。旧版结果单独保留。
 
-[查询历史行情](https://news-price-query-en.onrender.com/) · [研究记录](docs/research-progress.md) · [指标与更新说明](web/monitor/README.md)
+[最新研究简报](https://github.com/jonehandson11-spec/News-AI-quant-project/blob/codex/board-data/report.md) · [查询历史行情](https://news-price-query-en.onrender.com/) · [运行流程](docs/cloud-boards.md) · [研究记录](docs/research-progress.md)
 
 ## 从新闻到预测
 

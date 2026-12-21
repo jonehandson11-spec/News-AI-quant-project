@@ -37,6 +37,7 @@ jobs:
         id: collect
         run: |
           python3 -m pip install --disable-pip-version-check 'beautifulsoup4>=4.12,<5' 'requests>=2.31,<3' 'cryptography>=43,<52'
+          python3 -B -m unittest price_query_tests.test_board_report.Reports.test_review_only_packet
           python3 -B -m scripts.cloud_relay
       - name: Send encrypted batches to the dedicated relay branch
         if: always() && !cancelled()
@@ -59,6 +60,7 @@ jobs:
           import json, subprocess, re
           data = json.load(open('relay/index.json'))
           keep = {'relay/'+r['sha256']+'.bin' for r in data['batches']}
+          keep.update('relay/'+r['review_sha256']+'.bin' for r in data['batches'] if r.get('review_sha256'))
           names = set(subprocess.check_output(['git', 'ls-files'], text=True).splitlines())
           assert keep <= names
           for path in names - keep - {'relay/index.json'}:

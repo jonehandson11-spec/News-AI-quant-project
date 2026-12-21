@@ -45,6 +45,8 @@ def restore():
     if git("rev-parse","FETCH_HEAD").decode().strip() != oid:
         raise RuntimeError("concurrent update")
     files=set(git("ls-tree","-r","--name-only",oid).decode().splitlines())
+    # This file is derived for readers. Never ingest prose into model state.
+    files.discard("report.md")
     parts = sorted(f for f in files if re.fullmatch(r"(?:gvs_)?news-\d{6}\.json",f))
     if not {"bars.json","attempts.json","sources.json"} <= files or files - {k+".json" for k in BOOK} - set(parts):
         raise ValueError("unexpected state files")
@@ -74,6 +76,11 @@ def persist(state,oid):
                 raise ValueError("oversized "+k)
             sha=git("hash-object","-w","--stdin",raw=data).decode().strip()
             git("update-index","--add","--cacheinfo","100644",sha,k+".json",env=env)
+        if "gvs_replay" in state and "gvs" in state.get("current",{}):
+            from scripts import board_report
+            summary=board_report.render(state).encode("utf-8")
+            sha=git("hash-object","-w","--stdin",raw=summary).decode().strip()
+            git("update-index","--add","--cacheinfo","100644",sha,"report.md",env=env)
         tree=git("write-tree",env=env).decode().strip()
         parent=["-p",oid] if oid else []
         new=git("-c","user.name=github-actions[bot]","-c","user.email=41898282+github-actions[bot]@users.noreply.github.com",

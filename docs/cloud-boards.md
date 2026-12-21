@@ -2,6 +2,18 @@
 
 [Backtest](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) 与 [Predict](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) 从同一批已提交的云端结果中分别读取历史回放和前向结算。两页均可在研究电脑关机时更新。页首时间、行情覆盖时间、文章实际收到时间和最后一次结算时间各自保留。
 
+## 谁在执行
+
+| 工序 | 执行位置 | 产物 |
+| --- | --- | --- |
+| 采集与筛选 | GitHub Actions | 新浪、BBC 原稿加密保存在云端，另按 GVS 04 筛出待评稿件。FT 暂停新增。行情由云端独立更新。 |
+| 给新稿打分 | 研究电脑定时调用已登录的 Codex 模型 | 只处理已筛选稿件，确认云端逐份收到后释放队列里的全文缓存。保留证据、版本、时间及去重记录。该任务不改评分定义。 |
+| 训练、回测 | GitHub Actions | 按发稿及修订时间做历史模拟。分别计算纯行情和加入新闻的误差，固定样本和追加回放分开。 |
+| 前向预测与结算 | GitHub Actions | 在预测起点前封存，价格到齐后配对。未及时收到的评分不能回填。 |
+| 研究简报 | GitHub Actions | 每次保存时生成[同一批数据的简报](https://github.com/jonehandson11-spec/News-AI-quant-project/blob/codex/board-data/report.md)。报告只读，训练程序不读取报告。 |
+
+评分任务使用 Codex 登录额度。电脑休眠、断网或退出登录会影响新评分。采集、回测、行情更新和已签发预测的结算仍由云端运行。研究电脑不运行第二套定时采集和训练，不需要对外开放端口。
+
 ## 运行顺序
 
 1. [新浪与 BBC](../.github/workflows/crawl.yml) 分别运行实时采集与历史回补。原稿加密中转，同时用原版 [GVS 04](../scripts/board_gvs04.py) 筛选原油和黄金相关稿件。FT 保持暂停。
