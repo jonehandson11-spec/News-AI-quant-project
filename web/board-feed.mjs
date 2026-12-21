@@ -53,15 +53,38 @@ function addQuotes(rows,bars) {
   return [...quotes.values()];
 }
 
-export function combine(name, base, c, data, bars=[], carry={rows:[]}) {
+const gvsAssets = new Set(['Brent','WTI','GC=F','GLD']);
+function verifyGvs(name,g,part) {
+  const replay=name==='backtest';
+  const rows=replay?part?.walk:part;
+  if(!g.version || !Number.isFinite(Date.parse(g.checked)) || !Array.isArray(rows) ||
+     rows.length!==(replay?g.nWalk:g.settled)) throw Error('Incomplete GVS release');
+  if(replay){
+    if(part.at!==g.backtestAt || part.version!==g.version || !Array.isArray(part.coverage?.byPhase) ||
+       !rows.every(r=>r.period==='cloud'&&['archive','later','extension'].includes(r.phase)&&r.target<=part.at&&
+       [r.price,r.no_ft,r.full,r.ridge_price,r.ridge_no_ft,r.ridge_full].every(Number.isFinite)))
+       throw Error('Incomplete GVS replay');
+  } else if(rows.filter(r=>r.arm==='news').length!==g.newsSettled || !rows.every(r=>
+       r.study==='gvs04'&&['price','news'].includes(r.arm)&&r.cutoff<=r.issued&&r.issued<r.t&&
+       r.target<=r.known&&r.known<=g.checked&&[r.shared_heads,r.pooled_xgb].every(Number.isFinite)))
+    throw Error('Invalid GVS settlement');
+  if(!rows.every(r=>gvsAssets.has(r.asset)&&r.t<r.target&&Number.isFinite(r.actual)) ||
+     new Set(rows.map(r=>[r.asset,r.t,r.arm,r.version].join('|'))).size!==rows.length)
+    throw Error('Invalid GVS hours');
+}
+
+export function combine(name, base, c, data, bars=[], carry={rows:[]}, gvs) {
   if(c.schema!==1 || !c.version || !Number.isFinite(Date.parse(c.checked)) || !Array.isArray(c.sources))
     throw Error('Unknown release');
   const q={...base.queries}, h={...base.history,checked:c.checked,sources:c.sources};
+  if(c.gvs) verifyGvs(name,c.gvs,gvs);
   if(name==='backtest'){
     if(data.at!==c.backtestAt || data.walk.length!==c.nWalk || data.version!==c.version ||
        !data.walk.every(r=>r.period==='cloud'&&r.target<=data.at&&Number.isFinite(r.actual)))
       throw Error('Incomplete replay');
     q.walk={rows:[...base.queries.walk.rows,...data.walk]};
+    // Both releases use period=cloud. Keep their clocks and denominators separate.
+    if(c.gvs) q.gvs={rows:gvs.walk,summary:gvs.summary,coverage:gvs.coverage};
     h.runs=[...base.history.runs,...data.runs];
   } else {
     if(data.length!==c.settled || bars.length!==c.nBars || !data.every(r=>
@@ -69,16 +92,16 @@ export function combine(name, base, c, data, bars=[], carry={rows:[]}) {
        [r.actual,r.shared_heads,r.pooled_xgb].every(Number.isFinite))) throw Error('Incomplete outcomes');
     if(!carry.rows.every(r=>r.issued<r.t&&r.target<=r.known&&r.known<=c.checked&&Number.isFinite(r.actual)))
       throw Error('Unsettled archive');
-    const rows=[...q.paper.rows,...carry.rows,...data];
-    h.pending=c.pending;
+    const rows=[...q.paper.rows,...carry.rows,...data,...(c.gvs?gvs:[])];
+    h.pending=c.pending+(c.gvs?.pending||0);
     h.legacyPending=c.legacyPending??base.history.pending;
     h.settled=rows.length;
     h.hours=new Set(rows.map(r=>r.asset+'|'+r.t)).size;
-    h.daily=addDaily(h.daily,rows,c.checked);
+    h.daily=addDaily(h.daily,rows,c.gvs?.checked>c.checked?c.gvs.checked:c.checked);
     q.paper={rows,source:{snapshot:rows.reduce((last,r)=>r.known>last?r.known:last,base.queries.paper.source.snapshot)}};
     q.quotes={rows:addQuotes(q.quotes.rows,bars)};
   }
-  return {...base,at:name==='backtest'?c.backtestAt:c.checked,queries:q,history:h,cloud:c};
+  return {...base,at:name==='backtest'?(c.gvs?.backtestAt||c.backtestAt):c.checked,queries:q,history:h,cloud:c};
 }
 
 export function watch(name, draw) {
@@ -102,11 +125,18 @@ export function watch(name, draw) {
       base=base||await read(new URL('./'+folders[name]+'/results.json',import.meta.url),null,30000);
       const c=await meta;
       if(!c || (latest?.cloud&&c.checked<latest.cloud.checked)) throw Error('Offline');
-      if(c.checked===latest?.cloud?.checked){show(latest,'online');return;}
-      const [data,bars,carry]=name==='backtest'?[await part('replay',c.replay)]:
-        await Promise.all([part('settled',c.settledHash),part('bars',c.barsHash),
-                           c.transition?part('transition',c.transition):undefined]);
-      show(combine(name,base,c,data,bars,carry),'online');
+      if(latest?.cloud?.gvs && (!c.gvs || c.gvs.checked<latest.cloud.gvs.checked)) throw Error('Stale GVS release');
+      if(c.checked===latest?.cloud?.checked && c.gvs?.checked===latest.cloud.gvs?.checked &&
+         c.gvs?.replay===latest.cloud.gvs?.replay && c.gvs?.settledHash===latest.cloud.gvs?.settledHash){
+        show(latest,'online');return;
+      }
+      const replay=name==='backtest';
+      const [data,bars,carry,gvs]=await Promise.all([
+        replay?part('replay',c.replay):part('settled',c.settledHash),
+        !replay?part('bars',c.barsHash):undefined,
+        !replay&&c.transition?part('transition',c.transition):undefined,
+        c.gvs?(replay?part('gvs_replay',c.gvs.replay):part('gvs_settled',c.gvs.settledHash)):undefined]);
+      show(combine(name,base,c,data,bars,carry,gvs),'online');
     }catch{show(latest||base,latest||base?'cached':'offline');}
     finally{busy=false;}
   }

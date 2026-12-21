@@ -62,7 +62,7 @@ def price_seed():
 def input_id(bars,news):
     return digest([bars,news,price_seed(),model.VERSION,text.VERSION])
 
-def seal(state, news, feeds, at, checks=None):
+def seal(state, news, feeds, at, checks=None, *, learner=None, identify=None, universe=None):
     """One deterministic issue per UTC start, never backdate a missed slot."""
     t=at.replace(second=0,microsecond=0,minute=0)+(STEP if at.minute<30 else HOUR)
     cut=t-LAG
@@ -70,13 +70,14 @@ def seal(state, news, feeds, at, checks=None):
     seals=state["seals"]
     if at<cut or key in seals or any(r["t"]==key for r in state["settled"]):
         return "outside_window"
-    assets=[a for a in prices.ASSETS if prices.eligible(a,t)]
+    provider=learner or model
+    assets=[a for a in (universe or prices.ASSETS) if prices.eligible(a,t)]
     if not assets:
         return "closed"
     mask=",".join(r["name"] for r in feeds if r["status"]=="complete" and any(
         stamp(cut-HOUR)<=seen<=stamp(cut) for seen in (checks or {}).get(r["name"],[r["at"]]))) or "price"
     bars=state["bars"]
-    raw=model.predict(bars,news,at,t,assets,mask=mask)
+    raw=provider.predict(bars,news,at,t,assets,mask=mask)
     if not raw:
         return "missing_lags"
     done=now()
@@ -86,12 +87,14 @@ def seal(state, news, feeds, at, checks=None):
     for r in raw:
         r["issued"]=stamp(done)
     seals[key]=dict(issued=stamp(done),mask=mask,n=len(raw),assets=assets,barCount=len(bars),
-                    featureCount=len(news),inputs=input_id(bars,news),commitment=digest(raw),
-                    version=model.VERSION,code=os.environ.get("GITHUB_SHA","local"),done=0,verified=False)
+                    featureCount=len(news),inputs=(identify or input_id)(bars,news),commitment=digest(raw),
+                    version=provider.VERSION,code=os.environ.get("GITHUB_SHA","local"),done=0,
+                    newsCount=sum(r["arm"]=="news" for r in raw),verified=False)
     return "sealed"
 
-def settle(state,news,asof,parent_time):
+def settle(state,news,asof,parent_time,*,learner=None,identify=None):
     """Verify every prediction before pairing. A mismatch is never scored."""
+    provider=learner or model
     bars,book,results=state["bars"],state["seals"],state["settled"]
     existing={(r["asset"],r["t"],r["arm"]) for r in results}
     if len(existing)!=len(results):
@@ -114,20 +117,21 @@ def settle(state,news,asof,parent_time):
             continue
         x=bars[:batch["barCount"]]
         z=news[:batch["featureCount"]]
-        if batch["version"]!=model.VERSION or input_id(x,z)!=batch["inputs"]:
+        if batch["version"]!=provider.VERSION or (identify or input_id)(x,z)!=batch["inputs"]:
             batch["problem"]="version_changed"
             continue
-        raw=model.predict(x,z,batch["issued"],t,batch["assets"],mask=batch["mask"])
+        raw=provider.predict(x,z,batch["issued"],t,batch["assets"],mask=batch["mask"])
         if digest(raw)!=batch["commitment"]:
             batch["problem"]="reproduction_failed"
             continue
-        waiting,observed=model.settle(raw,bars,asof)
+        waiting,observed=provider.settle(raw,bars,asof)
         for r in observed:
             k=(r["asset"],r["t"],r["arm"])
             if k not in existing:
                 results.append(r)
                 existing.add(k)
         batch["done"]=len(observed)
+        batch["newsDone"]=sum(r["arm"]=="news" for r in observed)
         if not waiting:
             del book[t]
     return len(results)-before
@@ -178,6 +182,8 @@ def run(state, relay, parent_time):
     if "transition" in state:
         audit_settled(state["transition"]["rows"],last)
         summary.update(transition=digest(state["transition"]),legacyPending=8-len(state["transition"]["rows"]))
+    if "gvs" in previous:
+        summary["gvs"]=previous["gvs"]
     state["current"]=summary
     print("Cloud check",last,"bars",len(state["bars"]),"news",len(news),"replayed",len(replay["walk"]),
           "issuance",issued,"pending",summary["pending"],"settled",len(results),"new pairs",added,

@@ -66,7 +66,7 @@ class BoardClocks(unittest.TestCase):
     def test_known_at_fetch_close_to_close_and_open_to_close(self):
         result = p._chart(A,S,raw(chart()),RECEIPT)
         self.assertEqual(result,[dict(asset=A,symbol=S,t="2026-12-21T11:00:00Z",
-                           target="2026-12-21T12:00:00Z",start=88.01,end=87.88,
+                           target="2026-12-21T12:00:00Z",start=88.01,end=87.88,high=91,low=83,
                            known="2026-12-21T12:33:31Z")])
         for asset, kind, expected in [("XOM","EQUITY",88.08),("GLD","ETF",88.01)]:
             x = chart(asset,"2026-12-18T16:30",kind)

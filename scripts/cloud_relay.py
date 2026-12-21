@@ -132,6 +132,34 @@ def main():
         print("Signal projection failed", type(exc).__name__)
         signals = []
         feature_status = "failed"
+    # Preserve the frozen eligibility test even if the private reader is
+    # temporarily offline. No anonymous rule sign can count as a review.
+    from scripts import board_gvs04 as gv
+    gvs_ok = feature_status == "complete"
+    previous = old.get("gvs_candidates", [])
+    current = {(r["kind"],r["key"]):r for r in previous}
+    editions = {r["key"]:r for r in signals}
+    for row in rows:
+        try:
+            local = board_news._record(row,False,datetime.now(timezone.utc))
+            x = editions[local["key"]]
+            for entry in gv.classify(x["source"],row["title"],row["content"],x["published"],
+                                     x["received"],x["key"],x["history"],revision=x["revision"],captured=x["captured"]):
+                current.setdefault((entry["kind"],entry["key"]),entry)
+        except (KeyError,ValueError,TypeError):
+            gvs_ok = False
+    candidates = []
+    length = 0
+    for entry in sorted(current.values(),key=lambda x:x["received"],reverse=True):
+        if entry["received"]<stamp(end-timedelta(days=3)):
+            break
+        gv.validate(entry)
+        length += len(json.dumps(entry))
+        if length>680000:
+            gvs_ok = gvs_ok and entry["received"]<stamp(end-timedelta(hours=6))
+            break
+        candidates.append(entry)
+    print("GVS 04 candidates in relay",len(candidates),"complete projection",gvs_ok)
     checks = {name:[s for s in old.get("board_checks", {}).get(name, [])
                    if stamp(end-timedelta(hours=3)) <= s <= at] for name in FEEDS}
     checked = board_news._stamp(datetime.now(timezone.utc))
@@ -140,6 +168,7 @@ def main():
             checks[name].append(checked)
     pointer.write_text(json.dumps(dict(version=2, at=at, feeds=stats, batches=batches, urls=urls, history=hist,
                                   board_checks=checks,
+                                  gvs_candidates=candidates,gvs_ok=gvs_ok,
                                   board_features=signals, board_status=feature_status,
                                   history_state={k:v[4] for k,v in results.items()}, history_checked=last,
                                   hold={k:v[5] for k,v in results.items()}),

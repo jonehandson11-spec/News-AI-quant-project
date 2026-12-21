@@ -14,6 +14,7 @@
 .boardStatus[data-live=true],.boardScroll button{color:#006d65}
 .boardCounts{margin:5px 0 11px}
 .boardMeta{margin:10px 0;color:#516b81;font-size:13px;font-variant-numeric:tabular-nums}
+.boardMeta,.boardCounts,.boardBox p{line-height:1.55;overflow-wrap:anywhere}
 .boardScope{display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;margin-top:16px;background:#e6edf2;border-radius:9px}
 .boardScope button{border:0;border-radius:6px;color:#405b72;background:transparent;padding:7px 12px;font:600 13px system-ui;cursor:pointer}
 .boardScope button[aria-pressed=true]{color:#05695e;background:white;box-shadow:0 1px 3px #29496019}
@@ -47,6 +48,8 @@
  #research .badge svg{width:18px}
  .boardNav a,.boardLang button{font-size:12px;padding:6px 8px}
  .boardFilters label{flex:1 1 43%}
+ .boardScope:has([data-scope=gvs-news]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .boardScope button{padding:7px 5px;font-size:12px}
  .boardTabs{gap:2px 6px}
  .boardTabs button{padding:7px 4px;font-size:13px}
  .boardCounts,.boardStatus{font-size:12px}

@@ -12,7 +12,8 @@ from scripts import board_prices as prices
 
 REF = "refs/heads/codex/board-data"
 UTC = timezone.utc
-BOOK = ("bars","attempts","sources","news","seals","replay","settled","current","transition")
+BOOK = ("bars","attempts","sources","news","seals","replay","settled","current","transition",
+        "gvs_news","gvs_seals","gvs_replay","gvs_settled")
 ROOT = Path(__file__).resolve().parents[1]
 
 def now():
@@ -44,14 +45,15 @@ def restore():
     if git("rev-parse","FETCH_HEAD").decode().strip() != oid:
         raise RuntimeError("concurrent update")
     files=set(git("ls-tree","-r","--name-only",oid).decode().splitlines())
-    parts = sorted(f for f in files if re.fullmatch(r"news-\d{6}\.json",f))
+    parts = sorted(f for f in files if re.fullmatch(r"(?:gvs_)?news-\d{6}\.json",f))
     if not {"bars.json","attempts.json","sources.json"} <= files or files - {k+".json" for k in BOOK} - set(parts):
         raise ValueError("unexpected state files")
     data={f[:-5]:json.loads(git("show",oid+":"+f)) for f in files-set(parts)}
-    for i,f in enumerate(parts,1):
-        if f!="news-%06d.json"%i or len(data["news"])!=i*10000:
-            raise ValueError("non-contiguous news state")
-        data["news"].extend(json.loads(git("show",oid+":"+f)))
+    for field in ("news","gvs_news"):
+        for i,f in enumerate([p for p in parts if p.startswith(field+"-")],1):
+            if f!=field+"-%06d.json"%i or len(data[field])!=i*10000:
+                raise ValueError("non-contiguous news state")
+            data[field].extend(json.loads(git("show",oid+":"+f)))
     return data,oid
 
 def persist(state,oid):
@@ -61,10 +63,11 @@ def persist(state,oid):
         env=dict(os.environ,GIT_INDEX_FILE=str(Path(work)/"index"))
         git("read-tree","--empty",env=env)
         files=dict(state)
-        if "news" in state:
-            files["news"]=state["news"][:10000]
-            for start in range(10000,len(state["news"]),10000):
-                files["news-%06d"%(start//10000)]=state["news"][start:start+10000]
+        for field in ("news","gvs_news"):
+            if field in state:
+                files[field]=state[field][:10000]
+                for start in range(10000,len(state[field]),10000):
+                    files[field+"-%06d"%(start//10000)]=state[field][start:start+10000]
         for k,v in sorted(files.items()):
             data=encode(v)
             if len(data)>48_000_000:
@@ -111,7 +114,10 @@ def main():
         if latest>stamp(now()):
             time.sleep(1)
     held=state.get("current",{}).get("quarantined",0)
+    prior_gvs=state.get("current",{}).get("gvs",{}).get("quarantined",0)
     board_engine.run(state,relay,parent_time)
+    from scripts import board_semantic
+    board_semantic.run(state,relay,parent_time)
     if args.publish:
         oid=persist(state,parent)
         print("Saved",oid)
@@ -124,7 +130,10 @@ def main():
                       "· news features",c["nFeatures"],"· replay rows",c["nWalk"],file=f)
                 print("\nIssue",c["issue"],"· pending",c["pending"],"· settled",c["settled"],
                       "· quarantined",c["quarantined"],file=f)
-        if not c["nBars"] or c["quarantined"]>held:
+                g=c["gvs"]
+                print("\nGVS 04",g["version"],"· replay",g["nWalk"],"· news scores",g["scored"],
+                      "· pending",g["pending"],"· news pending",g["newsPending"],"· settled",g["settled"],file=f)
+        if not c["nBars"] or c["quarantined"]>held or c["gvs"]["quarantined"]>prior_gvs:
             raise SystemExit("Check price coverage or quarantined commitments")
 
 if __name__=="__main__":

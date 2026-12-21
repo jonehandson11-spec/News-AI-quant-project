@@ -201,9 +201,9 @@ def _chart(asset, symbol, raw, received, *, archive_continuous=False):
             unit = .1 if asset == "GC=F" else .01
             if any(abs(x/unit - round(x/unit)) > .01 for x in (o,h,lo,c)):
                 continue
-        valid[t] = o,c
+        valid[t] = o,c,h,lo
     results = []
-    for t,(o,c) in sorted(valid.items()):
+    for t,(o,c,h,lo) in sorted(valid.items()):
         if not archive_continuous and contract(asset, t) != symbol:
             continue
         if asset in ROOTS or asset == "GLD":
@@ -211,7 +211,7 @@ def _chart(asset, symbol, raw, received, *, archive_continuous=False):
                 continue
             o = valid[t-H][1]
         results.append(dict(asset=asset, symbol=symbol, t=_stamp(t), target=_stamp(t+H),
-                            start=o, end=c, known=_ceil(received)))
+                            start=o, end=c, high=h, low=lo, known=_ceil(received)))
     return results
 
 

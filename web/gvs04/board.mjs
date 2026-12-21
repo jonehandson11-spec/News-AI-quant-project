@@ -17,6 +17,11 @@ const initialLanguage = () => {
 
 function createBoard({createElement:h, useState, useEffect, Fragment}, Provider, charts) {
   function text(en) { return (zh, english) => en ? english : zh; }
+  const phaseName = (t,key) => ({
+    archive:t('原始样本','Original sample'), later:t('12 月','December'), extension:t('新增','Extension')
+  })[key];
+  const reviewNote = (t,g) => t('原始 971 份判读来自 GPT-6，新增由 Codex 专用子代理处理','971 original reviews by GPT-6. New reviews by a dedicated Codex subagent')+
+    ' · '+g.model+' · '+t('FT 仅存量','Historical FT only');
   function select(label, value, options, set) {
     return h('label', null, label, h('select', {
       value, onChange: e => set(e.target.value)
@@ -45,6 +50,7 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
   function Sources({history, data, en}) {
     const t = text(en);
     const cloud = data.cloud;
+    const g=cloud?.gvs;
     const names = {bbc:'BBC', sina:t('新浪财经','Sina Finance'), ft:'FT', 'GC=F':t('黄金期货','Gold futures')};
     const news = (history.sources || []).filter(r => ['bbc','sina','ft'].includes(r.name));
     const prices = (history.sources || []).filter(r => !news.includes(r));
@@ -55,6 +61,11 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
         news.map(r => [names[r.name],state(r),utc(r.at),human(r.n),utc(r.received)]),
         (cloud ? t('采集批次','Collector batch')+' '+utc(cloud.sourceAt)+' UTC · '+cloud.signalVersion+' · ' : '')+
         t('FT 仅保留历史资料。批次条数不代表进入模型的文章数。','FT is historical only. Batch counts precede model filtering.')),
+      g && table(t('GVS 04 · 云端新闻评分','GVS 04 · Cloud news reviews'),
+        [t('符合条件的新闻','Eligible articles'),t('LLM 命中','LLM scored'),t('未评','Unscored'),
+          t('最近接收 UTC','Last receipt UTC'),t('最近评分完成 UTC','Latest review UTC'),t('最近检查 UTC','Checked UTC')],
+        [[human(g.eligible),human(g.scored),human(g.missing),utc(g.lastReceipt),utc(g.latestScore),utc(g.checked)]],
+        reviewNote(t,g)),
       table(t('行情覆盖','Price coverage'),
         [t('资产','Asset'),t('状态','Status'),t('覆盖至 UTC','Coverage UTC'),t('最近实收 UTC','Last receipt UTC'),...(cloud?[t('本批新增小时','New bars')]:[])],
         prices.map(r => [names[r.name] || r.name,state(r),utc(r.at),utc(r.received),...(cloud?[human(r.n)]:[])]),
@@ -85,20 +96,30 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
         [t('输入版本','Input version'),t('共同小时','Matched hours'),'Ridge MAE','XGBoost MAE'],values,
         t('只比较相同合约、时点和实际收益。MAE 单位为百分点，越小越好。','Same contract, time and realised return. Lower MAE in percentage points is better.')));
   }
-  function Runs({history, en}) {
+  function Runs({history, data, en}) {
     const t = text(en), runs = [...(history.runs || [])].reverse();
+    const g=data.cloud?.gvs, coverage=data.queries.gvs?.coverage;
+    if(g && coverage) runs.unshift({at:g.backtestAt,study:'gvs04',rows:coverage.byPhase,
+      fixedVersion:g.version,equityVersion:'GLD',status:'complete',reused:null});
+    const keyOf=r=>r.study==='gvs04'?'gvs04/'+r.at:r.at;
     const [run,setRun] = useState('');
     const [day,setDay] = useState('');
     const filtered = runs.filter(r => !day || date(r.at) === day);
     const complete = filtered.filter(r => r.status === 'complete');
-    const selected = complete.find(r => r.at === run) || complete[0];
+    const selected = complete.find(r => keyOf(r) === run) || complete[0];
     const cloud = selected?.rows[0]?.period === 'cloud';
     const period = p => p === 'archive' ? t('历史','Archive') : p === 'december' ? t('12 月','December') : p;
     return h(Fragment,null,
       h('div',{className:'boardFilters'},
         select(t('运行日 UTC','Run date UTC'),day,[['',t('全部日期','All dates')],...unique(runs.map(r=>date(r.at))).reverse().map(k=>[k,k])],
           value=>{setDay(value);setRun('');}),
-        !!complete.length && select(t('完成时间 UTC','Completed UTC'),selected.at,complete.map(r=>[r.at,utc(r.at)]),setRun)),
+        !!complete.length && select(t('完成时间 UTC','Completed UTC'),keyOf(selected),complete.map(r=>[keyOf(r),utc(r.at)+(r.study==='gvs04'?' · GVS 04':'')]),setRun)),
+      selected?.study==='gvs04' ? table(t('GVS 04 · 各样本期误差','GVS 04 · Error by period'),
+        [t('资产','Asset'),t('样本期','Period'),t('模型','Model'),t('小时','Hours'),t('交易日','Sessions'),
+          t('纯行情','Prices only'),t('不含 FT','Without FT'),t('GVS 04 完整版','GVS 04 full')],
+        selected.rows.map(r=>[r.asset,phaseName(t,r.phase),r.model==='shared_heads'?'Ridge':'XGBoost',
+          human(r.n),human(r.sessions),number(r.price),number(r.no_ft),number(r.with_ft)]),
+        g.version+' · '+t('MAE 单位为百分点，越低越好。新增样本只含新浪与 BBC。','Lower MAE in percentage points is better. Extension uses Sina and BBC only.')) :
       cloud ? table(t('云端回测 · 新浪与 BBC','Cloud replay · Sina & BBC'),
         [t('资产','Asset'),t('模型','Model'),t('样本数','Samples'),t('纯行情','Prices only'),t('行情与新闻','Prices + news')],
         selected.rows.map(r => [r.asset,r.model === 'shared_heads'?'Ridge':'XGBoost',human(r.n),number(r.price),number(r.no_ft)]),
@@ -109,36 +130,63 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
         t('下表为独立的例行实验。三列误差均为 MAE，单位为百分点。与逐时 GVS 回测的样本范围不同。','MAE in percentage points for a separate experiment. Coverage differs from the hourly GVS analysis.')),
       table(t('运行记录','Run history'),[t('时间 UTC','Time UTC'),t('状态','Status'),t('结果复用','Reused'),t('期货版本','Futures version'),t('公司及 GLD 版本','Equities & GLD version')],
         filtered.map(r => [r.status === 'complete' ?
-          h('button',{type:'button','aria-pressed':r.at===selected?.at,onClick:()=>setRun(r.at)},utc(r.at)) :
-          utc(r.at),h(State,{value:r.status,en}),r.status!=='complete'?'—':r.reused?t('是','Yes'):t('否','No'),r.fixedVersion||'—',r.equityVersion||'—']),
+          h('button',{type:'button','aria-pressed':r===selected,onClick:()=>setRun(keyOf(r))},utc(r.at)+(r.study==='gvs04'?' · GVS 04':'')) :
+          utc(r.at),h(State,{value:r.status,en}),r.status!=='complete'||r.reused==null?'—':r.reused?t('是','Yes'):t('否','No'),r.fixedVersion||'—',r.equityVersion||'—']),
         t('点击完成时间查看该批次。未完成的记录显示启动时间。重复运行的样本不能累加。','Select a completion time to inspect a run. Incomplete runs show start times. Repeated samples are not additive.')));
   }
   function Rolling({data, en}) {
     const t = text(en), {T,metrics} = charts.useLabels();
     const [asset,setAsset] = useState('Brent');
     const [selectedPeriod,setPeriod] = useState('');
+    const [phase,setPhase] = useState('archive');
+    const [model,setModel] = useState('pooled_xgb');
     const [day,setDay] = useState('');
     const [point,setPoint] = useState('');
     const [bin,setBin] = useState(-1);
     const [metric,setMetric] = useState('delta');
     const [oldBase,setBase] = useState('price');
     const rows = data.queries.walk?.rows || [];
+    const gvs = data.queries.gvs;
+    const review = gvs?.rows.filter(r=>r.asset===asset) || [];
     const periods = unique(rows.filter(r=>r.asset===asset).map(r=>r.period));
+    if(review.length) periods.unshift('gvs04');
     const period = periods.includes(selectedPeriod) ? selectedPeriod :
-      periods.includes('cloud') ? 'cloud' : periods.includes('december') ? 'december' : periods[0];
+      review.length?'gvs04':periods.includes('cloud') ? 'cloud' : periods.includes('december') ? 'december' : periods[0];
     const cloud = period === 'cloud';
-    const base = cloud ? 'price' : oldBase;
-    const scope = rows.filter(r => r.asset === asset && r.period === period);
+    const llm = period === 'gvs04', extension=llm&&phase==='extension';
+    const fixed=llm&&!extension;
+    const ridge=llm&&model==='shared_heads';
+    const hasFT=!cloud&&!extension;
+    const phaseRows=review.filter(r=>r.phase===phase);
+    // The historical rule baseline is valid only on the exact matched panel.
+    const original = fixed ? new Map(data.queries.hours.rows.filter(r=>r.asset===asset&&r.model===model&&r.period===phase)
+      .map(r=>[r.t,r])) : null;
+    const matched = fixed && phaseRows.length && phaseRows.every(r=>{
+      const old=original.get(r.t);
+      return old && old.contract===r.contract && old.target===r.target && Math.abs(old.actual-r.actual)<1e-8 &&
+             Number.isFinite(old.rule);
+    });
+    const labels = [['price',t('纯行情','Prices only')]];
+    if(matched) labels.push(['rule',t('原规则评分','Original rules')]);
+    if(hasFT) labels.push(['no_ft',t('不含 FT','Without FT')]);
+    const base = labels.some(([k])=>k===oldBase) ? oldBase : 'price';
+    const scope = llm ? phaseRows.map(r=>({...r,rule:matched?original.get(r.t).rule:null,
+      ...(ridge?{price:r.ridge_price,full:r.ridge_full,no_ft:r.ridge_no_ft}:{})})) :
+      rows.filter(r => r.asset === asset && r.period === period);
     const days = unique(scope.map(r => date(r.t))).reverse();
-    const results = scope.filter(r => !day || date(r.t) === day)
+    const currentDay = days.includes(day)?day:'';
+    const results = scope.filter(r => !currentDay || date(r.t) === currentDay)
       .sort((a,b) => a.t.localeCompare(b.t)).map(r => charts.row(r,base,'full'));
-    const bins = charts.bins(results,metric,T);
+    const bins = results.length ? charts.bins(results,metric,T) : [];
     const filtered = bins[bin]?.rows || results;
     const current = filtered.find(r => r.t === point) || filtered.at(-1);
     const reset = setter => value => {setter(value);setBin(-1);setPoint('');setDay('');};
-    const labels = [['price',t('纯行情','Prices only')],['no_ft',t('不含 FT','Without FT')]];
-    const choices = ['cloud','december','archive'].filter(k=>periods.includes(k)).map(k=>[k,k==='cloud'?
-      t('云端 · 双源','Cloud · 2 feeds'):k==='archive'?t('原版 · 历史样本','Original · Archive'):t('原版 · 12 月','Original · December')]);
+    const choices = [['gvs04','GVS 04 · LLM'],['cloud',t('云端 · 双源规则','Cloud · 2-feed rules')],
+      ['december',t('归档 · 12 月','Archive · December')],['archive',t('归档 · 历史样本','Archive · Original')]]
+      .filter(([k])=>periods.includes(k));
+    const phases=['archive','later','extension'].map(k=>[k,phaseName(t,k)+' · '+
+      human(review.filter(r=>r.phase===k).length)+t(' 小时',' h')]);
+    const coverage=gvs?.coverage;
     const last = days[0];
     const isStock = !['Brent','WTI','GC=F','GLD'].includes(asset);
     const selectedId = current?.t || '';
@@ -149,18 +197,31 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
     },[selectedId,filtered.length]);
     return h('article',{className:'gv'},
       h('div',{className:'boardFilters'},
-        select(t('资产','Asset'),asset,unique(rows.map(r=>r.asset)).map(k=>[k,k]),reset(setAsset)),
+        select(t('资产','Asset'),asset,unique([...rows,...(gvs?.rows||[])].map(r=>r.asset)).map(k=>[k,k]),
+          reset(v=>{setAsset(v);setPeriod('');})),
         select(t('版本与样本期','Version & period'),period,choices,reset(setPeriod)),
-        select(t('日期 UTC','Day UTC'),day,[['',t('全部日期','All dates')],...days.map(k=>[k,k])],
+        llm && select(t('样本期','Period'),phase,phases,reset(setPhase)),
+        llm && select(t('模型','Model'),model,[['pooled_xgb','XGBoost'],['shared_heads','Ridge']],v=>{setModel(v);setBin(-1);}),
+        labels.length>1 && select(t('基准','Baseline'),base,labels,value=>{setBase(value);setBin(-1);}),
+        !!scope.length && select(t('日期 UTC','Day UTC'),currentDay,[['',t('全部日期','All dates')],...days.map(k=>[k,k])],
           value=>{setDay(value);setPoint('');setBin(-1);}),
-        !cloud && select(t('基准','Baseline'),base,labels,value=>{setBase(value);setBin(-1);}),
-        select(t('起点 UTC','Start UTC'),selectedId,[...filtered].reverse().map(r=>[r.t,utc(r.t)]),setPoint)),
-      h('div',{className:'gvCaption'},'XGBoost · ',cloud ?
+        !!filtered.length && select(t('起点 UTC','Start UTC'),selectedId,[...filtered].reverse().map(r=>[r.t,utc(r.t)]),setPoint)),
+      h('div',{className:'gvCaption'},ridge?'Ridge · ':'XGBoost · ',llm?
+        (extension?t('新增回放只使用新浪与 BBC，需行情与评分齐备。','Extension requires prices and all relevant Sina and BBC reviews. '):
+         t('原版 GVS 04 四层评分。','Original four-layer GVS 04. '))+
+        t('按发布时间回放，含事后补评。','Replayed by publication time, including retrospective reviews. '):cloud ?
         t('基准为纯行情，候选加入新浪与 BBC 的规则评分，按发布时间回放。','Prices only vs. prices with Sina and BBC rule scores, using historical publication times. ') :
         t('候选为含 FT 的历史三源模型。','Candidate includes historical FT. '),
         t('误差变化为正表示变差。','A positive error change is worse. '),
         isStock ? t('公司按小时开盘至收盘。','Stocks use hourly open to close.') : t('按前收至期末计算。','Previous close to period end.'),
         ' · ',t('样本截至','Through'),' ',last || '—'),
+      llm && h('p',{className:'boardMeta'},reviewNote(t,data.cloud.gvs)),
+      extension && h('p',{className:'boardMeta'},t('四项资产合计','All four assets'),' · ',
+        [[t('候选小时','Candidate hours'),coverage.candidate],[t('行情不足','Missing prices'),coverage.incomplete],
+         [t('无匹配新闻','No matches'),coverage.noMatches],[t('评分不全','Incomplete reviews'),coverage.unscored],
+         [t('已纳入','Included'),coverage.extension]].map(([label,n])=>label+' '+human(n)).join(' · ')),
+      !scope.length ? h('section',{className:'panel boardBox'},h('h2',null,
+        t('该资产暂无符合条件的小时','No eligible hours for this asset yet'))) : h(Fragment,null,
       h('div',{className:'gvHint'},
         h('span',null,t('已选小时','Selected hours'),' ',h('b',null,filtered.length),' / ',scope.length),
         h('span',null,'MAE · pp　',t('基准','Baseline'),' ',h('b',null,number(mae(filtered,base))),'　',t('候选','Candidate'),' ',h('b',null,number(mae(filtered,'full'))))),
@@ -173,9 +234,9 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
           h(charts.Histogram,{bins,bin,setBin,metric,selected:current}))),
       h('div',{className:'rollingDetail'},table(t('逐小时结果','Hourly results'),
         [t('起点 UTC','Start UTC'),t('终点 UTC','End UTC'),t('实际 %','Actual %'),t('基准 %','Baseline %'),t('候选 %','Candidate %'),
-         t('误差变化 pp','Δ error pp'),t('新闻','News'),...(cloud?[]:['FT']),t('合约 / 标的','Contract / asset'),t('起价','Start price'),t('终价','End price')],
+         t('误差变化 pp','Δ error pp'),t('新闻','News'),...(hasFT?['FT']:[]),t('合约 / 标的','Contract / asset'),t('起价','Start price'),t('终价','End price')],
         [...filtered].reverse().map(r=>[h('button',{'aria-pressed':r===current,onClick:()=>setPoint(r.t)},utc(r.t)),utc(r.target),
-          number(r.actual),number(r.base),number(r.next),number(r.delta),human(r.n),...(cloud?[]:[human(r.ft)]),r.contract||r.asset,number(r.start),number(r.end)]))));
+          number(r.actual),number(r.base),number(r.next),number(r.delta),human(r.n),...(hasFT?[human(r.ft)]:[]),r.contract||r.asset,number(r.start),number(r.end)])))));
   }
   function Scope({value,options,onChange,label}) {
     return h('div',{className:'boardScope',role:'group','aria-label':label},
@@ -184,32 +245,47 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
   }
   function Paper({data,en}) {
     const t=text(en), cloud=data.cloud, paper=data.queries.paper.rows;
-    const [archive,setArchive]=useState(false);
+    const [selected,setSelected]=useState('');
     if (!cloud) return h(charts.paper);
-    const rows=paper.filter(r=>(r.study==='cloud')!==archive);
+    const g=cloud.gvs;
+    const group=selected||(g?'gvs-news':'cloud');
+    const archive=group==='legacy', gvs=group.startsWith('gvs-'), llm=group==='gvs-news';
+    const stats=gvs?g:cloud;
+    const pending=archive?data.history.legacyPending:gvs?(llm?g.newsPending:g.pending-g.newsPending):cloud.pending;
+    const rows=paper.filter(r=>archive?!['cloud','gvs04'].includes(r.study):
+      gvs?r.study==='gvs04'&&r.arm===(llm?'news':'price'):r.study==='cloud');
     const last=rows.reduce((m,r)=>m>r.known?m:r.known,'');
     const reasons={
       missing_lags:t('行情尚未补齐，本轮未签发。','No issue this cycle because required quotes were missing.'),
       missed:t('已错过签发时间，本轮留空。','The issue window closed. No prediction was backfilled.'),
       closed:t('当前不在可预测的交易时段。','No eligible trading hours in this cycle.'),
       outside_window:t('本轮没有新增签发。','No new issuance this cycle.'),
-      sealed:t('已在目标时段前封存预测。','Predictions were committed before the target hour.')
+      sealed:t('本版本已在目标时段前封存预测。','This version committed forecasts before the target hour.')
     };
     return h(Fragment,null,
-      h(Scope,{value:archive?'legacy':'cloud',onChange:k=>setArchive(k==='legacy'),
+      h(Scope,{value:group,onChange:setSelected,
         label:t('结算范围','Forecast set'),options:[
-          ['cloud',t('云端','Cloud')+' · '+human(cloud.settled)],
-          ['legacy',t('原版封存','Archive')+' · '+human(paper.length-cloud.settled)]]}),
+          ...(g?[
+            ['gvs-news','GVS 04 · LLM · '+human(g.newsSettled)],
+            ['gvs-price',t('GVS 04 · 纯行情','GVS 04 · Prices only')+' · '+human(g.settled-g.newsSettled)]
+          ]:[]),
+          ['cloud',t('云端双源规则','Cloud rules')+' · '+human(cloud.settled)],
+          ['legacy',t('原版封存','Archive')+' · '+human(paper.length-cloud.settled-(g?.settled||0))]]}),
       h('p',{className:'boardMeta'},archive ?
         t('原版模型的历史结算，另有 ','Archived settlements. ')+human(data.history.legacyPending)+
           t(' 条原版待结算，单独记录。',' original pending records tracked separately.') :
-        (cloud.lastIssue?t('最近签发 ','Last issue ')+utc(cloud.lastIssue)+' UTC　·　':t('尚无签发。','No forecasts issued yet. '))+(reasons[cloud.issue]||'')+
-          (cloud.quarantined?'　'+t('待核验 ','Under review ')+human(cloud.quarantined):'')),
-      rows.length?h(charts.paper,{key:archive?'legacy':'cloud',paperRows:rows,observedAt:last}):
+        stats.version+' · '+t('本组待结算 ','Pending in group ')+human(pending)+' · '+
+        (stats.lastIssue?t('版本最近签发 ','Last issue for version ')+utc(stats.lastIssue)+' UTC · ':t('该版本尚无签发。','Version has no issues yet. '))+
+        (reasons[stats.issue]||'')+(stats.quarantined?'　'+t('该版本待核验 ','Version under review ')+human(stats.quarantined):'')),
+      gvs && h('p',{className:'boardMeta'},llm?
+        t('两油与黄金须在截止前收到新闻并完成对应评分。公司见云端双源规则。','Oil and gold require news and completed reviews by cutoff. For companies see Cloud rules. ')+reviewNote(t,g):
+        t('两油与黄金的纯行情对照，未要求同期有新闻。','Oil and gold price controls do not require news.')),
+      rows.length?h(charts.paper,{key:group,paperRows:rows,observedAt:last}):
         h('section',{className:'panel boardBox'},
-          h('h2',null,t('云端尚无已结算预测','No settled cloud forecasts yet')),
-          h('p',null,cloud.pending?
+          h('h2',null,t('该组尚无已结算预测','No settled forecasts in this group yet')),
+          h('p',null,pending?
             t('预测已封存。收到对应时段和合约的收盘价，并核对签发记录后，才会显示误差。','Forecasts are sealed. Errors appear after verifying the commitment and the matching closing price for the same instrument and hour.'):
+            llm?t('当前没有待结算的 LLM 预测。纯行情签发单独计数。','No LLM forecasts are pending. Price-only issues are counted separately.'):
             t('首批预测将在交易时段内、有足够行情时签发。原有结果可在“原版封存”中查看。','Issuance requires an eligible trading hour and timely prices. Earlier results are available under Archive.'))));
   }
   function Quotes({data,en}) {
@@ -227,13 +303,17 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
     const [day,setDay]=useState('');
     const [asset,setAsset]=useState('Brent');
     const [windowKey,setWindow] = useState('');
+    const [paired,setPaired] = useState(false);
     const keyOf = r => [r.t,r.target,r.contract || r.asset,r.actual].join('|');
     const windows = new Map();
     const groups = new Map();
     const cloudDays = new Map();
+    const rank = study=>study==='gvs04'?2:study==='cloud'?1:0;
     for(const row of paper) {
       const settledDay=date(row.known);
-      if(row.study==='cloud') cloudDays.set(settledDay,(cloudDays.get(settledDay)||0)+1);
+      if(!cloudDays.has(settledDay)) cloudDays.set(settledDay,{news:0,price:0,cloud:0,legacy:0});
+      const daily=cloudDays.get(settledDay);
+      daily[row.study==='gvs04'?row.arm:row.study==='cloud'?'cloud':'legacy']++;
       if(row.asset!==asset || day && day!==date(row.known)) continue;
       windows.set(keyOf(row),utc(row.t)+' · '+(row.contract||row.asset)+' · '+number(row.actual)+'%');
       if(windowKey && keyOf(row)!==windowKey) continue;
@@ -242,27 +322,40 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
       groups.get(key).push(row);
     }
     const days=data.history?.daily||[];
+    const compare=!!data.cloud?.gvs&&['Brent','WTI','GC=F','GLD'].includes(asset);
+    const entries=[...groups.values()].sort((a,b)=>rank(b[0].study)-rank(a[0].study));
+    const pairs = compare&&paired ? entries.filter(rr=>rr[0].study==='gvs04').map(rr=>{
+      const peer=groups.get(['gvs04',rr[0].version,rr[0].arm==='price'?'news':'price'].join('/'))||[];
+      const keys=new Set(peer.map(keyOf));
+      return rr.filter(r=>keys.has(keyOf(r)));
+    }).filter(rr=>rr.length) : entries;
     return h(Fragment,null,
       h('div',{className:'boardFilters'},
         select(t('资产','Asset'),asset,unique(paper.map(r=>r.asset)).map(k=>[k,k]),v=>{setAsset(v);setWindow('');}),
+        compare && select(t('样本','Sample'),paired?'paired':'all',[
+          ['all',t('各版本全部结算','All settlements')],['paired',t('GVS 04 同小时对照','GVS 04 matched hours')]
+        ],v=>setPaired(v==='paired')),
         select(t('结算日 UTC','Settled UTC'),day,[['',t('全部日期','All dates')],...days.map(r=>[r.day,r.day])],v=>{setDay(v);setWindow('');}),
         select(t('起点 UTC · 合约 · 实际收益','Start UTC · Contract · Actual return'),windowKey,
           [['',t('全部时点','All hours')],...[...windows].sort(([a],[b])=>b.localeCompare(a))],setWindow)),
       table(t('已结算版本对比','Settled model comparison'),
         [t('研究','Study'),t('版本','Version'),t('输入','Input'),t('共同小时','Matched hours'),'Ridge MAE','XGBoost MAE'],
-        [...groups.values()].sort((a,b)=>Number(b[0].study==='cloud')-Number(a[0].study==='cloud')).map(rr=>{
-          const r=rr[0],cloud=r.study==='cloud';
-          return [cloud?t('云端','Cloud'):r.study,r.version,
-            cloud?(r.arm==='news'?t('行情与新闻','Prices + news'):t('纯行情','Prices only')):r.arm,
+        pairs.map(rr=>{
+          const r=rr[0],gvs=r.study==='gvs04',cloud=r.study==='cloud';
+          return [gvs?'GVS 04':cloud?t('云端双源规则','Cloud rules'):r.study,r.version,
+            cloud||gvs?(r.arm==='news'?(gvs?t('行情与 LLM','Prices + LLM'):t('行情与新闻','Prices + news')):t('纯行情','Prices only')):r.arm,
             rr.length,number(mae(rr,'shared_heads')),number(mae(rr,'pooled_xgb'))];
         }),
+        compare&&paired?t('仅含同版、同合约与同一实际收益的 LLM 和纯行情配对。MAE 单位为百分点。','Only LLM and price controls matched by version, hour, contract and realised return. MAE in percentage points.'):
         windowKey?t('同一标的、合约、时点和实际收益。MAE 单位为百分点，越小越好。','Same asset, contract, time and realised return. Lower MAE in percentage points is better.'):
         t('每行在相同时点对比两种模型的 MAE，单位为百分点。选择起点可核对各版本的同一小时。','Compare MAE in percentage points within each row. Select a start time to match versions on a single hour.')),
       table(t('全部资产 · 结算记录','All assets · Settlement log'),
-        [t('结果可见日 UTC','Label first seen UTC'),t('云端','Cloud'),t('原版','Archive'),t('已结算记录','Settled records'),t('去重资产小时','Distinct asset-hours')],
+        [t('结果可见日 UTC','Label first seen UTC'),...(data.cloud?.gvs?['GVS 04 · LLM',t('GVS 04 · 纯行情','GVS 04 · Prices')]:[]),
+          t('云端双源规则','Cloud rules'),t('原版','Archive'),t('已结算记录','Settled records'),t('去重资产小时','Distinct asset-hours')],
         [...days].reverse().map(r=>{
-          const count=cloudDays.get(r.day)||0;
-          return [r.day,human(count),human(r.n-count),human(r.n),human(r.hours)];
+          const c=cloudDays.get(r.day);
+          return [r.day,...(data.cloud?.gvs?[human(c?.news||0),human(c?.price||0)]:[]),
+            human(c?.cloud||0),human(c?.legacy||0),human(r.n),human(r.hours)];
         }),
         t('每个输入和版本单独计数。同一资产起点在当日只计一个资产小时。','Each input and version is counted separately. Asset start times are deduplicated within each day.')));
   }
@@ -275,7 +368,8 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
     const history=data?.history||{};
     const runs=history.runs||[];
     const cloud=data?.cloud;
-    const freshAt=cloud?.checked||data?.at;
+    const g=cloud?.gvs;
+    const freshAt=g?.checked||cloud?.checked||data?.at;
     const stale=Date.parse(freshAt)<clock-(forward||cloud?60:360)*60000;
     const mode=forward?'Predict':'Backtest';
     useEffect(()=>{
@@ -302,7 +396,15 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
        [['companies',t('公司回放','Companies')],['gold',t('黄金回放','Gold')],['drivers',t('驱动因素','Drivers')],['assets',t('资产变量','Variables')]];
     const last=key=>data?.queries[key]?.rows.reduce((m,r)=>m>r.t?m:r.t,'');
     const frozen=['replay','versions'].includes(tab)&&!forward;
-    const summary=cloud ? [cloud.version, ...(forward ?
+    const summary=g ? [g.version, ...(forward ? [
+      t('GVS 已结算','GVS settled')+' '+human(g.settled)+' (LLM '+human(g.newsSettled)+')',
+      t('GVS 待结算','GVS pending')+' '+human(g.pending)+' (LLM '+human(g.newsPending)+')',
+      t('双源规则已结算','Cloud rules settled')+' '+human(cloud.settled),
+      t('合计去重资产小时','Distinct asset-hours overall')+' '+human(history.hours)] : [
+      t('GVS 资产小时','GVS asset-hours')+' '+human(g.nWalk),
+      t('回测完成','Replay finished')+' '+utc(g.backtestAt)+' UTC',
+      t('双源规则资产小时','Rule asset-hours')+' '+human(cloud.nWalk)])] :
+      cloud ? [cloud.version, ...(forward ?
       [t('云端已结算','Cloud settled')+' '+human(cloud.settled),t('云端待结算','Cloud pending')+' '+human(cloud.pending),
         t('原版已结算','Archived settlements')+' '+human(history.settled-cloud.settled),
         t('合计去重资产小时','Distinct asset-hours overall')+' '+human(history.hours)] :
