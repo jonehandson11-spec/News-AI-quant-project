@@ -15,7 +15,26 @@ const initialLanguage = () => {
   catch { return false; }
 };
 
-function createBoard({createElement:h, useState, useEffect, Fragment}, Provider, charts) {
+// Keep zoom a presentation-only window; never change statistics or table filters.
+const clampZoom = (value, min, max) => Math.min(max, Math.max(min, value));
+function zoomRange(total, current, anchor, direction) {
+  const size = current[1] - current[0];
+  const min = Math.min(3, total);
+  const next = clampZoom(direction < 0 ? Math.floor(size * .58) : Math.ceil(size / .58), min, total);
+  if (next === size) return current;
+  const start = clampZoom(anchor - Math.floor(next / 2), 0, total - next);
+  return [start, start + next];
+}
+function nearestCurvePoint(rows, svg, clientX) {
+  const rect = svg.getBoundingClientRect(), width = svg.viewBox.baseVal.width;
+  if (!rect.width || width <= 57) return null;
+  const fraction = ((clientX - rect.left) * width / rect.width - 45) / (width - 57);
+  if (fraction < 0 || fraction > 1) return null;
+  const time = Date.parse(rows[0].t) + fraction * (Date.parse(rows.at(-1).t) - Date.parse(rows[0].t));
+  return rows.reduce((a,b) => Math.abs(Date.parse(a.t) - time) <= Math.abs(Date.parse(b.t) - time) ? a : b);
+}
+
+function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, Provider, charts) {
   function text(en) { return (zh, english) => en ? english : zh; }
   const phaseName = (t,key) => ({
     archive:t('原始样本','Original sample'), later:t('12 月','December'), extension:t('新增','Extension')
@@ -134,6 +153,53 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
           utc(r.at),h(State,{value:r.status,en}),r.status!=='complete'||r.reused==null?'—':r.reused?t('是','Yes'):t('否','No'),r.fixedVersion||'—',r.equityVersion||'—']),
         t('点击完成时间查看该批次。未完成的记录显示启动时间。重复运行的样本不能累加。','Select a completion time to inspect a run. Incomplete runs show start times. Repeated samples are not additive.')));
   }
+  function ZoomCurve({rows, selected, onPick, en}) {
+    const t = text(en), ref = useRef(null);
+    const [range, setRange] = useState(null);
+    const total = rows.length;
+    const window = range && range[1] <= total ? range : [0,total];
+    const visible = rows.slice(...window);
+    const current = visible.find(row => row.t === selected?.t) ?? visible[Math.floor(visible.length / 2)];
+    const setZoom = (direction, anchor = current) => {
+      if (!anchor) return;
+      const i = rows.findIndex(row => row.t === anchor.t);
+      if (i < 0) return;
+      const next = zoomRange(total, window, i, direction);
+      if (next === window) return;
+      setRange(next[1] - next[0] === total ? null : next);
+      if (selected?.t !== anchor.t) onPick(anchor);
+    };
+    const fromPointer = (ev) => {
+      const svg = ev.target.closest?.('svg[data-plot="curve"]');
+      if (!svg || !visible.length) return null;
+      const rect = svg.getBoundingClientRect(), height = svg.viewBox.baseVal.height;
+      const y = (ev.clientY - rect.top) * height / rect.height;
+      return y >= 16 && y <= 206 ? nearestCurvePoint(visible, svg, ev.clientX) : null;
+    };
+    // A native non-passive listener is needed only for the opted-in wheel gesture.
+    useEffect(() => {
+      const el = ref.current;
+      if (!el) return;
+      const wheel = ev => {
+        if (!(ev.ctrlKey || ev.metaKey) || !ev.deltaY || total <= 3) return;
+        const row = fromPointer(ev);
+        if (!row) return;
+        ev.preventDefault();
+        setZoom(ev.deltaY < 0 ? -1 : 1, row);
+      };
+      el.addEventListener('wheel', wheel, {passive:false});
+      return () => el.removeEventListener('wheel', wheel);
+    });
+    return h(Fragment,null,
+      h('div',{className:'gvRow',role:'group','aria-label':t('图表缩放','Chart zoom')},
+        h('button',{type:'button',disabled:visible.length<=3,onClick:()=>setZoom(-1)},t('放大选中点','Zoom in on point')),
+        h('button',{type:'button',disabled:visible.length>=total,onClick:()=>setZoom(1)},t('缩小','Zoom out')),
+        h('button',{type:'button',disabled:visible.length>=total,onClick:()=>setRange(null)},t('重置缩放','Reset zoom')),
+        h('span',{role:'status'},visible.length+' / '+total+t(' 点',' points'))),
+      h('p',{className:'gvFoot'},t('双击数据点，或按 Ctrl / ⌘ 滚动，放大该点附近。','Double-click a point or Ctrl / ⌘ + scroll to zoom around it.')),
+      h('div',{ref,onDoubleClick:ev=>{const row=fromPointer(ev);if(row)setZoom(-1,row);}},
+        h(charts.Line,{rows:visible,selected:current,onPick,inside:charts.all})));
+  }
   function Rolling({data, en}) {
     const t = text(en), {T,metrics} = charts.useLabels();
     const [asset,setAsset] = useState('Brent');
@@ -227,7 +293,7 @@ function createBoard({createElement:h, useState, useEffect, Fragment}, Provider,
         h('span',null,'MAE · pp　',t('基准','Baseline'),' ',h('b',null,number(mae(filtered,base))),'　',t('候选','Candidate'),' ',h('b',null,number(mae(filtered,'full'))))),
       h('div',{className:'gvTwin'},
         h('section',{className:'panel'},h('h2',null,t('实际与预测收益','Actual and predicted returns')),
-          h(charts.Line,{rows:filtered,selected:current,onPick:r=>setPoint(r.t),inside:charts.all})),
+          h(ZoomCurve,{key:JSON.stringify([asset,period,phase,model,base,currentDay,bin,metric]),rows:filtered,selected:current,onPick:r=>setPoint(r.t),en})),
         h('section',{className:'panel'},h('div',{className:'gvRow'},
           select(t('分布','Distribution'),metric,['delta','abs','actual','n'].map(k=>[k,metrics[k]]),v=>{setMetric(v);setBin(-1);}),
           h('button',{disabled:bin<0,onClick:()=>setBin(-1)},t('清除分组','Clear bin'))),
