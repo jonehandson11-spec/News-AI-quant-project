@@ -14,6 +14,7 @@ from http.cookies import SimpleCookie
 import webbrowser
 
 from news_price_query.prices import FutuPriceProvider
+from web.board_api import BoardStore, MAX_BOARD_BYTES
 from web.monitor_api import MAX_BODY_BYTES, MonitorError, MonitorStore, parse_replay, parse_news
 from web.service import LocalNewsStore, QueryService
 
@@ -69,6 +70,8 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
     replays = MonitorStore(WEB_ROOT / "monitor" / "replay.json", parse_replay)
     news = MonitorStore(WEB_ROOT / "monitor" / "news.json", parse_news)
     feeds = {MONITOR_API: monitor, REPLAY_API: replays, NEWS_API: news}
+    boards = {"/api/board-" + kind: BoardStore(kind) for kind in ("backtest", "predict")}
+    feeds.update(boards)
     fallbacks = {"/monitor/snapshot.json": monitor.read(), "/monitor/replay.json": replays.read(),
                  "/monitor/news.json": news.read()}
 
@@ -163,7 +166,10 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
 
         def _read_monitor(self, path):
             if path in feeds or path in fallbacks:
-                body = feeds[path].read() if path in feeds else fallbacks[path]
+                if path in boards and parse_qs(urlsplit(self.path).query).get("meta") == ["1"]:
+                    body = boards[path].metadata()
+                else:
+                    body = feeds[path].read() if path in feeds else fallbacks[path]
                 self._json_bytes(200 if body else 503, body or b'{"error":"Snapshot unavailable"}',
                                  cors=path in feeds)
             else:
@@ -186,7 +192,8 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
                 self._json(400, {"error": "Invalid content length"})
                 return
             length = int(lengths[0])
-            if length > MAX_BODY_BYTES:
+            limit = MAX_BOARD_BYTES if isinstance(store, BoardStore) else MAX_BODY_BYTES
+            if length > limit:
                 self._json(413, {"error": "Snapshot too large"})
                 return
             signatures = self.headers.get_all("X-Monitor-Signature", [])
