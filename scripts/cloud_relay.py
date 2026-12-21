@@ -202,6 +202,7 @@ def main():
         source=stats[name]
         inserted=sum(r["source"]==name and not r["history"] and r["key"] not in prior_keys for r in signals)
         health.append(dict(name=name,checked=checked,observed=source.get("at",at),
+                           issuer_v=issuer.VERSION if gvs_ok else None,
                            status=source["status"],hold=bool(source.get("hold")),projected=gvs_ok,
                            discovered=source.get("counts",{}).get("discovered",0),inserted=inserted))
         if feature_status == "complete" and stats[name]["status"] == "complete" and not stats[name].get("hold"):

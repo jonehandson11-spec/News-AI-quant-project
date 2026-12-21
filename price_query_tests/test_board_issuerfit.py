@@ -203,7 +203,10 @@ class IssuerForecasts(unittest.TestCase):
     def test_cycle_restores_article_and_review_prefix_after_new_batch(self):
         state = dict(news=list(self.news),bars=list(self.bars),current={})
         relay = dict(gvs_health=[dict(name="sina",checked=stamp(CUT),observed=stamp(CUT),
-                    status="complete",discovered=2,projected=True,hold=False)])
+                    status="complete",discovered=2,projected=True,hold=False,issuer_v=f.spec.VERSION)])
+        self.assertEqual(len(f.issuer_health(relay,CUT)),1)
+        obsolete=dict(relay["gvs_health"][0],issuer_v="old")
+        self.assertFalse(f.issuer_health({"gvs_health":[obsolete]},CUT))
         self.enterContext(patch.object(bn,"load_seed",return_value=[]))
         def cycle(clock,packet,parent):
             with patch.object(f,"receive",return_value=(stamp(clock),packet)), \

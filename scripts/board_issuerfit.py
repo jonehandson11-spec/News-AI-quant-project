@@ -273,6 +273,13 @@ class Frozen:
         return output
 
 
+def issuer_health(relay,cut):
+    # Keep failed or obsolete checks visible so an older success cannot win.
+    checks=[dict(r,projected=bool(r.get("projected") and r.get("issuer_v")==spec.VERSION))
+            for r in relay.get("gvs_health",[])]
+    return sem.source_health({"gvs_health":checks},cut)
+
+
 def run(state,relay,parent_time):
     log=state.setdefault("issuer_news",[])
     results=state.setdefault("issuer_settled",[])
@@ -314,7 +321,7 @@ def run(state,relay,parent_time):
     sub=dict(bars=bars,seals=book,settled=results)
     origin=now()
     target=origin.replace(minute=0,second=0,microsecond=0)+(e.STEP if origin.minute<30 else e.HOUR)
-    feeds=sem.source_health(relay,target-e.LAG)
+    feeds=issuer_health(relay,target-e.LAG)
     issued=e.seal(sub,log,feeds,origin,learner=learner,identify=learner.identify,universe=ASSETS)
     if issued=="sealed":
         book[stamp(target)]["ruleCount"]=len(extra)
