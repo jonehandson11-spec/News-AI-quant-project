@@ -92,6 +92,32 @@ def _issuer_line(label, rows, prefix):
             f"{gain(price)} | {gain(rule)} | {accuracy} |")
 
 
+def leave_one_day(rows):
+    """Sensitivity of aggregate losses. Keep the original predictions fixed."""
+    days = Counter(r["t"][:10] for r in rows)
+    if len(days)<2:
+        return "不足两个有新闻的日期，无法逐日剔除。"
+    parts=[]
+    for model, prefix in (("XGBoost",""),("Ridge","ridge_")):
+        losses=Counter()
+        residuals=Counter()
+        for r in rows:
+            day=r["t"][:10]
+            losses[day]+=abs(r[prefix+"rule"]-r["actual"])
+            residuals[day]+=abs(r[prefix+"full"]-r["actual"])
+        baseline=sum(losses.values())
+        total=sum(residuals.values())
+        gains=[(100*(1-(total-residuals[d])/(baseline-losses[d])),d)
+               for d in days if baseline-losses[d]>1e-12]
+        if gains:
+            lo,first=min(gains)
+            hi,last=max(gains)
+            parts.append(f"{model} 最低 {lo:+.2f}%（去掉 {first}），最高 {hi:+.2f}%（去掉 {last}）")
+    if not parts:
+        return "逐日剔除后规则误差为零，无法计算相对改善。"
+    return "固定原预测，每次剔除一个有新闻的 UTC 日期再算相对规则的 MAE 改善。"+"。".join(parts)+"。这项检查只衡量单日影响。"
+
+
 def issuer_report(state):
     meta = state["current"]["issuer"]
     replay = state["issuer_replay"]
@@ -145,8 +171,15 @@ def issuer_report(state):
     out += ["", f'前向按同一次签发、同一来源组合、相同实际收益匹配三组。已结算 {meta["settled"]} 条'
             f'（LLM {meta["newsSettled"]}），待结 {meta["pending"]} 条（LLM {meta["newsPending"]}），'
             f'隔离 {meta["quarantined"]} 条。三组分别计数。']
-    if not decisions["up"] and not decisions["down"]:
-        out.append("当前没有可确认的经营方向。差异可来自事件类型、中性、弃权和热度，不能归因于方向判断。")
+    used=profile.get("used")
+    if hits and used:
+        out.append(f'有新闻回放实际涉及 {used["items"]} 篇稿件、{used["editions"]} 个版本、'
+                   f'{used["pairs"]} 份公司判读，其中有经营方向 {used["directional"]} 份，'
+                   f'有实值 {used["numeric"]} 份。多个小时可以引用同一稿件。')
+    if hits and (not (decisions["up"] or decisions["down"]) or (used and not used["directional"])):
+        out.append("有新闻回放没有可确认的经营方向。差异可来自事件类型、中性、弃权和热度，不能归因于方向判断。")
+    if hits:
+        out.append(leave_one_day(hits))
     if not hits:
         out.append("暂无完整判读且有新闻的回放小时，不能判断新闻增益。")
     if not forward:

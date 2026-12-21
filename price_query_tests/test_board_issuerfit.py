@@ -140,6 +140,8 @@ class IssuerForecasts(unittest.TestCase):
         b = walk(self.seed+[crossing],self.log)
         self.assertEqual(a["walk"],b["walk"])
         self.assertEqual(a["coverage"]["hits"],1)
+        used=a["coverage"]["used"]
+        self.assertEqual((used["items"],used["editions"],used["pairs"]),(1,1,1))
         self.assertEqual(len(a["walk"]),1)
         row = a["walk"][0]
         self.assertEqual((row["asset"],row["t"],row["n"]),("XOM",stamp(T),1))

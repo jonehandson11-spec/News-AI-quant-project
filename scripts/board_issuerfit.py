@@ -208,6 +208,20 @@ def replay(bars,news,log,at,seed=None):
     if len({(r["asset"],r["t"]) for r in walk})!=len(walk):
         raise ValueError("Duplicate company replay")
     coverage={k:sum(d[k] for d in by.values()) for k in next(iter(by.values()))}
+    pairs=set()
+    items=set()
+    for r in walk:
+        if not r["n"]:
+            continue
+        docs=list(bn.selected(ratings.ix,r["asset"],m._dt(r["cutoff"])))
+        if len(docs)!=r["n"]:
+            raise ValueError("Issuer attribution drift")
+        for _,x in docs:
+            pairs.add((r["asset"],x["key"]))
+            items.add(x["item"])
+    coverage["used"]=dict(items=len(items),editions=len({k for _,k in pairs}),pairs=len(pairs),
+        directional=sum(ratings.book[p]["review"]["decision"] in ("up","down") for p in pairs),
+        numeric=sum(ratings.book[p]["review"]["actual"] is not None for p in pairs))
     coverage.update(byAsset=by,priorProxies=sum(ratings.values(a,r)[-1] is not None for (a,_),r in ratings.book.items()),
                     trainingHits=sum(n>0 and v is not None for r,_,n,v in rows if r.period=="archive"),
                     trainingMissing=sum(v is None for r,_,n,v in rows if r.period=="archive"))
@@ -307,7 +321,7 @@ def run(state,relay,parent_time):
     bar_count=sum(r["asset"] in ASSETS for r in bars)
     if (test.get("slot")!=slot or test.get("version")!=VERSION or
             test.get("nReviews")!=len(log) or test.get("nArticles")!=len(allowed)
-            or test.get("barCount")!=bar_count):
+            or test.get("barCount")!=bar_count or "used" not in test.get("coverage",{})):
         test=replay(bars,news,log,at)
         test.update(slot=slot,nReviews=len(log),nArticles=len(allowed),
                     at=stamp(now()),barCount=bar_count)

@@ -62,6 +62,15 @@ class Reports(unittest.TestCase):
         del state["current"]["issuer"]
         self.assertNotIn("公司 GVS 04",br.render(state))
 
+    def test_company_day_sensitivity(self):
+        x=dict(actual=0.,rule=1.,full=0.5,ridge_rule=2.,ridge_full=2.,t="2026-12-01T10:00:00Z")
+        y=dict(x,t="2026-12-02T10:00:00Z",full=1.5)
+        self.assertIn("不足两个",br.leave_one_day([x]))
+        text=br.leave_one_day([x,x,y])
+        self.assertIn("最低 -50.00%（去掉 2026-12-01）",text)
+        self.assertIn("最高 +50.00%（去掉 2026-12-02）",text)
+        self.assertIn("Ridge 最低 +0.00%",text)
+
     def test_company_no_mixed_or_missing_controls(self):
         state=self.issuer_state()
         p,r,n=state["issuer_settled"]

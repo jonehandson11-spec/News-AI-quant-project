@@ -156,6 +156,7 @@ def main():
     current = {(r["kind"],r["key"]):r for r in previous}
     editions = {r["key"]:r for r in signals}
     selected = []
+    issuer_pairs=set()
     for i,row in enumerate(rows):
         try:
             local = board_news._record(row,False,datetime.now(timezone.utc))
@@ -166,7 +167,9 @@ def main():
                 raise ValueError("Inconsistent edition publication time")
             entries = gv.classify(x["source"],row["title"],row["content"],x["published"],
                                   x["received"],x["key"],x["history"],revision=x["revision"],captured=x["captured"])
-            if entries or issuer.classify(x):
+            company=issuer.classify(x)
+            issuer_pairs.update((v["asset"],v["key"]) for v in company)
+            if entries or company:
                 selected.append(("live" if i<len(live) else "history",row))
             for entry in entries:
                 current.setdefault((entry["kind"],entry["key"]),entry)
@@ -188,6 +191,7 @@ def main():
         if gvs_ok:
             review_batch(directory,batches[-1],selected)
             batches[-1]["issuer_v"]=issuer.VERSION
+            batches[-1]["issuer_pairs"]=len(issuer_pairs)
         else:
             batches[-1]["review_hold"] = True
     checks = {name:[s for s in old.get("board_checks", {}).get(name, [])
