@@ -67,6 +67,37 @@ def selection(index,ts,items,limit=2):
         r'\b201\d\b|\b202[0-3]\b|announcement has just been published|to release|conference call|to report|to announce',
         v['title'],re.I)]
     return sorted(allowed,key=priority,reverse=True)[:limit]
+def afm_pairs(index,ts):
+    # A full register export is large. Check at most twice a day and take at most two originals.
+    from urllib.robotparser import RobotFileParser
+    gate=hosthash('www.afm.nl')
+    if gate in index['hold'] and index['hold'][gate]>ts:return [],0
+    index['hold'][gate]=ts+43200
+    policy=RobotFileParser()
+    def fetch(url):
+        if io.checkurl(url)!='www.afm.nl':raise ValueError('afm_host')
+        if url!=parser.AFM+'/robots.txt' and not policy.can_fetch(io.UA,url):raise ValueError('afm_policy')
+        r=io.fetch(('SHEL','AFM',url))
+        apply_cooldown(index,[r])
+        if r['status']!=200 or 'sha256' not in r:raise ValueError('afm_unavailable')
+        return r
+    pairs=[];fail=0
+    try:
+        policy.parse(parser.raw(fetch(parser.AFM+'/robots.txt')).decode('utf8','replace').splitlines())
+        if (policy.crawl_delay(io.UA) or 0)>1 or policy.request_rate(io.UA):raise ValueError('afm_interval')
+        rows=parser.afm_shell(fetch(parser.AFM_XML))
+        for v in selection(index,ts,rows,2):
+            try:
+                detail=fetch(v['url'])
+                pdf=fetch(parser.afm_pdf(v,detail))
+                if not parser.raw(pdf).startswith(b'%PDF-'):raise ValueError('afm_original')
+                # The receipt clock belongs to the actual bytes, identity to the public register.
+                pairs.append((v,dict(pdf,url=v['url'])))
+            except Exception:
+                fail+=1
+                if 'www.afm.nl' in io.blocked:break
+    except Exception:fail+=1
+    return pairs,fail
 def harvest(index,at):
     ts=int(at.timestamp());failure=0
     io.blocked.clear()
@@ -96,6 +127,10 @@ def harvest(index,at):
             if r.get('error')!='source_cooldown':index['hold'][article(v)]=int(dt.datetime.fromisoformat(r['received_at']).timestamp())+21600
             continue
         pairs.append((v,r))
+    # Run after the existing sources to preserve their order and transfer budget.
+    extra,errors=afm_pairs(index,ts)
+    pairs.extend(extra);failure+=errors
+    if extra:checked.append('SHEL')
     return pairs,dict(indexes_ok=len(checked),issuers_checked=len(set(checked)),failures=failure,skipped=len(jobs)-len(catalog))
 def local_packets(files,root,index):
     # Offline acceptance test only. Never copy raw test packets to the repository.
@@ -113,6 +148,8 @@ def deliver(v,r,key,index,dest):
     content=parser.raw(r)
     try:result=parser.extract(content)
     except Exception as exc:raise ValueError('document_parse') from exc
+    if v['article_id'].startswith('AFM:'):
+        if result['format']!='pdf' or 'shell plc' not in result['text'].casefold():raise ValueError('afm_identity')
     # A linked SEC acceptance is not evidence of the original issuer PDF release time.
     published=v.get('published_at') or result.get('published_at')
     modified=result.get('revised_at')

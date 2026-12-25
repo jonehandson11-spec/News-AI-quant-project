@@ -28,6 +28,7 @@ ALLOWED={urlsplit(u).hostname for a,s,u in fetchlist(now())}|{
  'www.sec.gov','www1.hkexnews.hk','www.dhtankers.com','s24.q4cdn.com','s23.q4cdn.com',
  'www.shell.com','ir.plains.com','ml-eu.globenewswire.com','www.aramco.com','investor.phillips66.com',
  'corporate.exxonmobil.com','filecache.investorroom.com','investorcenter.slb.com','pipeline2.kindermorgan.com'}
+ALLOWED.add('www.afm.nl')
 lock=threading.Lock();next_t={};blocked=set()
 def checkurl(url):
  p=urlsplit(url)
@@ -49,6 +50,7 @@ def fetch(job):
    host=checkurl(actual);pace(host)
    with requests.get(actual,headers={'User-Agent':UA},timeout=(6,15),stream=True,allow_redirects=False) as res:
     if res.status_code in [301,302,307,308]:
+     if s=='AFM':raise ValueError('afm_redirect')
      actual=urljoin(actual,res.headers['Location']);continue
     result.update(status=res.status_code,final_url=actual)
     if res.status_code in (401,403,429):

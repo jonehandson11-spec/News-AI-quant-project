@@ -98,6 +98,48 @@ def listing(r,days=31):
    add(u,title)
   if not rows:raise ValueError('empty_or_dynamic_listing')
  return list(rows.values())
+# Public issuer originals archived by the Dutch Authority for the Financial Markets.
+# Only the stable register detail address is retained. Download links are temporary.
+AFM='https://www.afm.nl'
+AFM_XML=AFM+'/export.aspx?type=fb94a1d1-ee14-4103-b6ca-02ad6ec9d8b6&format=xml'
+AFM_DETAIL=AFM+'/en/sector/registers/meldingenregisters/openbaarmaking-voorwetenschap/details?id='
+def afm_shell(r):
+ from lxml import etree
+ b=raw(r)
+ if r['url']!=AFM_XML or b'<!DOCTYPE' in b.upper():raise ValueError('afm_source')
+ root=etree.fromstring(b,parser=etree.XMLParser(resolve_entities=False,no_network=True,load_dtd=False))
+ if root.tag!='register' or root.get('name')!='openbaarmaking-voorwetenschap':raise ValueError('afm_register')
+ day=dt.datetime.fromisoformat(r['received_at']).date()
+ rows={}
+ for row in root.iterchildren('vermelding'):
+  if (row.findtext('statutairenaam') or '').strip().casefold()!='shell plc':continue
+  title=tidy(row.findtext('titel') or '')
+  if not re.search(r'quarter.*(?:results|update note)|annual results|first oil|first gas|start.up|shutdown|outage|resumes production|update on its facilities',title,re.I):continue
+  if re.search(r'buyback|dividend|equivalent|conference call',title,re.I):continue
+  key=row.findtext('formid') or ''
+  if not re.fullmatch(r'C\d{4}-\d{4,9}',key):continue
+  # The source supplies a local date without a verified offset. It only limits the search.
+  try:stamp=dt.datetime.strptime(row.findtext('publicationdate') or '','%m/%d/%Y %I:%M:%S %p').date()
+  except ValueError:continue
+  if not 0<=(day-stamp).days<=120:continue
+  rows[key]=(stamp,dict(a='SHEL',source='IR',article_id='AFM:'+key,url=AFM_DETAIL+key,
+             title=title,published_at=None,listing_sha=r['sha256'],
+             revision=bool(re.search(r'correction|revised|replacement|erratum',title,re.I))))
+ return [v for _,v in sorted(rows.values(),key=lambda x:x[0],reverse=True)]
+def afm_pdf(v,r):
+ key=v['article_id'].removeprefix('AFM:')
+ if v['url']!=r['url'] or r['url']!=AFM_DETAIL+key:raise ValueError('afm_key')
+ doc=html.fromstring(raw(r).decode('utf8','replace'))
+ if 'shell plc' not in tidy(doc.text_content()).casefold():raise ValueError('afm_company')
+ links=set()
+ for link in doc.xpath('//a[@href]'):
+  name=tidy(link.text_content())
+  if not name.startswith(key+'_') or not re.search(r'\.pdf\b',name,re.I):continue
+  href=link.get('href')
+  if not re.fullmatch(r'/downloadregisterfile\.aspx\?type=openbaarmaking-voorwetenschap&enc=[a-zA-Z0-9+/%=_-]{20,1800}',href):continue
+  links.add(AFM+href)
+ if len(links)!=1:raise ValueError('afm_single_file_required')
+ return links.pop()
 def extract(b):
  tables=[];lines=[];clocks={};format='html'
  if b[:5]==b'%PDF-':
