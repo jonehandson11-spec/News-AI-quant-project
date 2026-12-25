@@ -128,7 +128,7 @@
       "CNQ"
     ],
     "sec": "https://data.sec.gov/submissions/CIK0001017413.json",
-    "ir": "https://www.cnrl.com/news/"
+    "ir": "https://www.cnrl.com/investors/news-releases/"
   },
   "0883.HK": {
     "name": "CNOOC Limited",
@@ -154,7 +154,7 @@
       "沙特阿美",
       "2222"
     ],
-    "ir": "https://www.prnewswire.com/news/aramco/"
+    "ir": "https://www.aramco.com/api/v1/com/rss/news?sc_lang=en"
   },
   "PSX": {
     "name": "Phillips 66",
@@ -165,7 +165,7 @@
       "菲利普斯66"
     ],
     "sec": "https://data.sec.gov/submissions/CIK0001534701.json",
-    "ir": "https://www.prnewswire.com/news/phillips-66/"
+    "ir": "https://investor.phillips66.com/rss/pressrelease.aspx"
   },
   "VLO": {
     "name": "Valero Energy",
@@ -188,7 +188,7 @@
       "马拉松石油"
     ],
     "sec": "https://data.sec.gov/submissions/CIK0001510295.json",
-    "ir": "https://www.prnewswire.com/news/marathon-petroleum-corporation/"
+    "ir": "https://ir.marathonpetroleum.com/rss/pressrelease.aspx"
   },
   "0386.HK": {
     "name": "China Petroleum & Chemical Corporation",

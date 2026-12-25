@@ -36,6 +36,40 @@ def listing(r,days=31):
    if '0'+a[:4] not in v['STOCK_CODE'].split('<br/>') or not v['FILE_LINK'].startswith('/listedco/'):raise ValueError('issuer_identity')
    t=dt.datetime.strptime(v['DATE_TIME'],'%d/%m/%Y %H:%M').replace(second=59,tzinfo=ZoneInfo('Asia/Hong_Kong'))
    add('https://www1.hkexnews.hk'+v['FILE_LINK'],v['TITLE'],z(t),'HKEX:'+str(v['NEWS_ID']))
+ elif kind=='IR' and a in ('MPC','PSX','2222.SR'):
+  # Issuer RSS is the source of the original publication clock; no SEC clock substitution.
+  from email.utils import parsedate_to_datetime
+  from lxml import etree
+  if len(b)>2_000_000 or b'<!DOCTYPE' in b.upper():raise ValueError('bad_feed')
+  channel=etree.fromstring(b,parser=etree.XMLParser(resolve_entities=False,no_network=True,load_dtd=False))
+  feed=channel.xpath('/rss/channel/item')
+  if not 1<=len(feed)<=250:raise ValueError('unexpected_feed')
+  host=urlsplit(CONFIG[a]['ir']).hostname
+  prefix={'MPC':'/investor/news-releases/news-details/','PSX':'/financial-information/news-releases/news-release-details/','2222.SR':'/en/news-media/news/'}[a]
+  since=ts-dt.timedelta(days=120)
+  for item in feed:
+   url=(item.findtext('link') or '').strip();u=urlsplit(url)
+   title=(item.findtext('title') or '').strip()
+   if u.hostname!=host or not u.path.startswith(prefix) or not title:continue
+   if re.search(r'\bto (?:announce|speak|report|release)\b|conference call|quarterly dividend|board of directors|official fuel partner',title,re.I):continue
+   try:date=parsedate_to_datetime(item.findtext('pubDate') or '')
+   except (ValueError,TypeError,OverflowError):continue
+   if date is None or date.tzinfo is None:continue
+   add(url,title,z(date))
+ elif kind=='IR' and a=='CNQ.TO':
+  # Calendar-day precision is insufficient for a trading cutoff. Never invent an hour.
+  doc=html.fromstring(b.decode('utf8','replace'))
+  cards=doc.xpath('//cnrl-news-release-card[@link]')
+  if not cards:raise ValueError('empty_issuer_cards')
+  for card in cards:
+   link=card.get('link','')
+   match=re.fullmatch(r'/wp-content/uploads/(20\d\d)/(\d\d)/[^/?#]+[.]pdf',link,re.I)
+   if not match or re.search('dividend|voting-results',link,re.I):continue
+   try:date=dt.date(int(match[1]),int(card.get('month')),int(card.get('day')))
+   except (ValueError,TypeError):continue
+   if date.month!=int(match[2]) or not 0<=(ts.date()-date).days<=120:continue
+   title=tidy(card.text_content())
+   if title and 'Canadian Natural' in title:add(link,title)
  elif a in ('KMI','VLO'):
   for q in json.loads(b)['GetFinancialReportListResult']:
    for d in q['Documents']:
@@ -50,6 +84,9 @@ def listing(r,days=31):
    if p.hostname!=host and not (a=='PAA' and p.hostname=='ir.plains.com'):continue
    path=p.path.rstrip('/')
    if host=='www.prnewswire.com':
+    # Legacy wire pages can consist entirely of decade-old material.
+    stamp=re.search(r'\b(20\d\d)\b',tidy(x.text_content())[:42])
+    if not stamp or not ts.year-1<=int(stamp[1])<=ts.year:continue
     if not re.match(r'^/news-releases/[^/]+-\d{7,}\.html$',path):continue
     if not re.search({'CVX':'chevron','PSX':'phillips-66','MPC':'marathon-petroleum','2222.SR':'aramco'}[a],path,re.I):continue
    elif a=='TTE':
