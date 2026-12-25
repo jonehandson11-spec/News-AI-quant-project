@@ -1,0 +1,283 @@
+{
+  "XOM": {
+    "name": "Exxon Mobil Corporation",
+    "market": "XNYS",
+    "aliases": [
+      "XOM",
+      "Exxon Mobil Corporation",
+      "ExxonMobil",
+      "Exxon Mobil",
+      "埃克森美孚"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0002115436.json",
+    "ir": "https://investor.exxonmobil.com/company-information/press-releases"
+  },
+  "SHEL": {
+    "name": "Shell plc",
+    "market": "XNYS",
+    "aliases": [
+      "SHEL",
+      "Shell plc",
+      "Shell",
+      "壳牌"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001306965.json",
+    "ir": "https://www.shell.com/investors/results-and-reporting/quarterly-results.html"
+  },
+  "BP": {
+    "name": "BP",
+    "market": "XNYS",
+    "aliases": [
+      "BP",
+      "BP plc",
+      "British Petroleum",
+      "英国石油"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0000313807.json",
+    "ir": "https://www.bp.com/en/global/corporate/news-and-insights/press-releases.html"
+  },
+  "CVX": {
+    "name": "Chevron",
+    "market": "XNYS",
+    "aliases": [
+      "CVX",
+      "Chevron",
+      "雪佛龙"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0000093410.json",
+    "ir": "https://www.prnewswire.com/news/chevron-corporation/"
+  },
+  "EQNR": {
+    "name": "Equinor",
+    "market": "XNYS",
+    "aliases": [
+      "EQNR",
+      "Equinor",
+      "挪威国家石油"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001140625.json",
+    "ir": "https://www.equinor.com/news"
+  },
+  "TTE": {
+    "name": "TotalEnergies",
+    "market": "XNYS",
+    "aliases": [
+      "TTE",
+      "TotalEnergies",
+      "Total Energies",
+      "道达尔能源"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0000879764.json",
+    "ir": "https://totalenergies.com/newsroom/?lang=eng"
+  },
+  "0857.HK": {
+    "name": "PetroChina Company Limited",
+    "market": "XHKG",
+    "aliases": [
+      "0857.HK",
+      "PetroChina Company Limited",
+      "PetroChina",
+      "中国石油股份",
+      "中国石油天然气股份有限公司",
+      "00857",
+      "601857"
+    ],
+    "stockId": "2038"
+  },
+  "EOG": {
+    "name": "EOG Resources",
+    "market": "XNYS",
+    "aliases": [
+      "EOG",
+      "EOG Resources",
+      "EOG能源"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0000821189.json",
+    "ir": "https://investors.eogresources.com/news"
+  },
+  "OXY": {
+    "name": "Occidental Petroleum",
+    "market": "XNYS",
+    "aliases": [
+      "OXY",
+      "Occidental Petroleum",
+      "Occidental",
+      "西方石油"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0000797468.json",
+    "ir": "https://www.oxy.com/investors/reports-and-filings/quarterly-earnings"
+  },
+  "COP": {
+    "name": "ConocoPhillips",
+    "market": "XNYS",
+    "aliases": [
+      "COP",
+      "ConocoPhillips",
+      "康菲石油"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001163165.json",
+    "ir": "https://www.conocophillips.com/news-media/archive/"
+  },
+  "CNQ.TO": {
+    "name": "Canadian Natural Resources",
+    "market": "XTSE",
+    "aliases": [
+      "CNQ.TO",
+      "Canadian Natural Resources",
+      "Canadian Natural",
+      "CNQ"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001017413.json",
+    "ir": "https://www.cnrl.com/news/"
+  },
+  "0883.HK": {
+    "name": "CNOOC Limited",
+    "market": "XHKG",
+    "aliases": [
+      "0883.HK",
+      "CNOOC Limited",
+      "中国海洋石油",
+      "中海油",
+      "00883",
+      "600938"
+    ],
+    "stockId": "2088"
+  },
+  "2222.SR": {
+    "name": "Saudi Arabian Oil Company",
+    "market": "XSAU",
+    "aliases": [
+      "2222.SR",
+      "Saudi Arabian Oil Company",
+      "Saudi Aramco",
+      "Aramco",
+      "沙特阿美",
+      "2222"
+    ],
+    "ir": "https://www.prnewswire.com/news/aramco/"
+  },
+  "PSX": {
+    "name": "Phillips 66",
+    "market": "XNYS",
+    "aliases": [
+      "PSX",
+      "Phillips 66",
+      "菲利普斯66"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001534701.json",
+    "ir": "https://www.prnewswire.com/news/phillips-66/"
+  },
+  "VLO": {
+    "name": "Valero Energy",
+    "market": "XNYS",
+    "aliases": [
+      "VLO",
+      "Valero Energy",
+      "Valero",
+      "瓦莱罗"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001035002.json",
+    "ir": "https://investorvalero.com/feed/FinancialReport.svc/GetFinancialReportList?languageId=1&bodyType=3&reportTypes=FirstQuarter,SecondQuarter,ThirdQuarter,FourthQuarter&year={year}"
+  },
+  "MPC": {
+    "name": "Marathon Petroleum",
+    "market": "XNYS",
+    "aliases": [
+      "MPC",
+      "Marathon Petroleum",
+      "马拉松石油"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001510295.json",
+    "ir": "https://www.prnewswire.com/news/marathon-petroleum-corporation/"
+  },
+  "0386.HK": {
+    "name": "China Petroleum & Chemical Corporation",
+    "market": "XHKG",
+    "aliases": [
+      "0386.HK",
+      "China Petroleum & Chemical Corporation",
+      "Sinopec",
+      "中国石化",
+      "中国石油化工股份",
+      "00386",
+      "600028"
+    ],
+    "stockId": "775"
+  },
+  "KMI": {
+    "name": "Kinder Morgan",
+    "market": "XNYS",
+    "aliases": [
+      "KMI",
+      "Kinder Morgan",
+      "金德尔摩根"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001506307.json",
+    "ir": "https://ir.kindermorgan.com/feed/FinancialReport.svc/GetFinancialReportList?languageId=1&bodyType=3&reportTypes=FirstQuarter,SecondQuarter,ThirdQuarter,FourthQuarter&year={year}"
+  },
+  "PAA": {
+    "name": "Plains All American Pipeline",
+    "market": "XNYS",
+    "aliases": [
+      "PAA",
+      "Plains All American Pipeline",
+      "Plains All American"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001070423.json",
+    "ir": "https://www.plains.com/"
+  },
+  "HAL": {
+    "name": "Halliburton",
+    "market": "XNYS",
+    "aliases": [
+      "HAL",
+      "Halliburton",
+      "哈里伯顿"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0000045012.json",
+    "ir": "https://www.halliburton.com/en/about-us/press-release"
+  },
+  "SLB": {
+    "name": "SLB (Schlumberger)",
+    "market": "XNYS",
+    "aliases": [
+      "SLB",
+      "SLB (Schlumberger)",
+      "Schlumberger",
+      "斯伦贝谢"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0000087347.json",
+    "ir": "https://www.slb.com/newsroom"
+  },
+  "STNG": {
+    "name": "Scorpio Tankers",
+    "market": "XNYS",
+    "aliases": [
+      "STNG",
+      "Scorpio Tankers"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001483934.json",
+    "ir": "https://www.scorpiotankers.com/news/"
+  },
+  "DHT": {
+    "name": "DHT Holdings",
+    "market": "XNYS",
+    "aliases": [
+      "DHT",
+      "DHT Holdings"
+    ],
+    "sec": "https://data.sec.gov/submissions/CIK0001331284.json",
+    "ir": "https://www.dhtankers.com/"
+  },
+  "ATD.TO": {
+    "name": "Alimentation Couche-Tard",
+    "market": "XTSE",
+    "aliases": [
+      "ATD.TO",
+      "Alimentation Couche-Tard",
+      "Couche-Tard",
+      "ATD"
+    ],
+    "ir": "https://corporate.couche-tard.com/press-releases?l=100"
+  }
+}

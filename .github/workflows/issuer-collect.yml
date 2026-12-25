@@ -1,0 +1,76 @@
+name: Public issuer disclosures (encrypted)
+"on":
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: issuer-relay
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  issuer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/main'
+    env:
+      REF: refs/heads/codex/issuer-relay
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: |
+            /scripts/relay_recipient.pem
+            /scripts/issuer_collect/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Load only the previous anonymous issuer index
+        env:
+          GH_BOOTSTRAP_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/issuer-relay"
+          mkdir -p "$OUT"
+          token=$(printf 'x-access-token:%s' "$GH_BOOTSTRAP_TOKEN" | base64 -w0)
+          echo "::add-mask::$token"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $token"
+          parent=$(git ls-remote --heads origin "$REF" | cut -f1)
+          if [[ -n "$parent" ]]; then
+            [[ "$parent" =~ ^[0-9a-f]{40,64}$ ]]
+            git fetch --no-tags --filter=blob:none --depth=1 origin "$REF"
+            test "$(git rev-parse FETCH_HEAD)" = "$parent"
+            git show "$parent:issuer/index.json" > "$OUT/prior.json"
+          fi
+          echo "ISSUER_PARENT=$parent" >> "$GITHUB_ENV"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+      - name: Fetch and encrypt public issuer documents
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/issuer-python"
+          source "$RUNNER_TEMP/issuer-python/bin/activate"
+          python3 -m pip install --disable-pip-version-check --no-cache-dir 'requests>=2.31,<3' 'cryptography>=43,<52' 'lxml>=5,<7' 'pypdfium2>=4.30,<6'
+          python3 -B scripts/issuer_collect/issuer_relay.py --dest "$OUT/issuer"
+          python3 -B scripts/issuer_collect/check_outbox.py "$OUT/issuer"
+      - name: Update isolated issuer delta only when changed
+        env:
+          GH_PUBLISH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! -s "$OUT/issuer/index.json" ]]; then exit 0; fi
+          token=$(printf 'x-access-token:%s' "$GH_PUBLISH_TOKEN" | base64 -w0)
+          echo "::add-mask::$token"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $token"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/issuer-only-git-index"
+          git read-tree --empty
+          for p in "$OUT"/issuer/*; do
+            name=$(basename "$p")
+            [[ "$name" == index.json || "$name" =~ ^[0-9a-f]{64}\.bin$ ]]
+            git update-index --add --cacheinfo "100644,$(git hash-object -w -- "$p"),issuer/$name"
+          done
+          args=()
+          if [[ -n "$ISSUER_PARENT" ]]; then args=(-p "$ISSUER_PARENT"); fi
+          test "$(git ls-remote --heads origin "$REF" | cut -f1)" = "$ISSUER_PARENT"
+          oid=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$(git write-tree)" "${args[@]}" -m 'Update encrypted issuer delta')
+          git push origin "$oid:$REF"
