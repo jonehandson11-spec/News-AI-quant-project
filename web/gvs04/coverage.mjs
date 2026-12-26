@@ -128,8 +128,10 @@ export function createCoverage({h,useState,useEffect}){
     const s=totals(filtered.filter(r=>!date||r.day===date));
     const waiting=!matched||status!=='online'||clock-Date.parse(doc.checked)>3600000;
     const byMarket=[...new Set(filtered.map(r=>r.market))].sort().map(m=>[m,follow(filtered.filter(r=>r.market===m),doc.followAfter)]);
-    const drop=keys=>keys.reduce((sum,k)=>sum+s[k],0);
-    const loss=drop(buckets.slice(0,-1));
+    const unresolved=s.unknown+s.unverified;
+    const auditable=s.planned-unresolved;
+    const loss=auditable-s.paired;
+    const unknown=t('未知','Unknown');
     const chooser=(name,selected,change,all,items)=>h('label',null,name,h('select',{value:selected,onChange:e=>change(e.target.value)},
       h('option',{value:''},all),items.map(k=>h('option',{key:k,value:k},k))));
     const group=(id,zh,eng)=>{
@@ -153,20 +155,24 @@ export function createCoverage({h,useState,useEffect}){
       h('div',{className:'r8Controls'},chooser(t('资产','Asset'),selected,x=>{select(x);pick('');},t('全部资产','All assets'),options),
         chooser(t('交易日','Session'),date,pick,t('全部交易日','All sessions'),dates),
         h('span',null,track.version,' · ',track.protocol)),
-      h('p',{className:'r8Kpi'},t('GVS 已配对 ','GVS matched '),h('b',null,fraction(s.paired,s.price)),' · ',pct(s.paired,s.price),
-        t('　规则匹配 ','　Rules matched '),h('b',null,fraction(s.rule,s.price)),t('　三组交集 ','　All three '),h('b',null,fraction(s.triple,s.price))),
+      auditable?h('p',{className:'r8Kpi'},t('GVS 已配对 ','GVS matched '),h('b',null,fraction(s.paired,s.price)),' · ',pct(s.paired,s.price),
+        t('　规则匹配 ','　Rules matched '),h('b',null,fraction(s.rule,s.price)),t('　三组交集 ','　All three '),h('b',null,fraction(s.triple,s.price))):
+        h('p',{className:'r8Kpi'},t('未知 · 所选范围没有可核验的已结算行情对照，无法计算匹配率。','Unknown · No verified settled price control for this selection. Match rates are unavailable.')),
       h('ol',{className:'r8Steps'},stages.map(([zh,eng],i)=>h('li',{key:eng},h('span',null,t(zh,eng)),
-        h('b',null,s.funnel[i]),h('progress',{value:s.funnel[i],max:s.planned||1,'aria-label':t(zh,eng)})))),
+        h('b',null,i&&!auditable?'—':s.funnel[i]),(i===0||auditable>0)&&h('progress',{value:s.funnel[i],max:s.planned||1,'aria-label':t(zh,eng)})))),
       h('p',{className:'r8Meta'},t('计划来自现行交易日历及预热规则。后六项仅统计已结算且可复核的窗口。待结签发不推断到个股。','Planned hours use the project calendar and warm-up rules. Later stages count verified settled windows only. Pending batches lack asset-level evidence.')),
       h('h3',null,t('每个计划时段只归一类','One outcome per planned hour')),
-      h('div',{className:'r8Reasons'},buckets.map(k=>h('div',{key:k},h('span',null,t(...labels[k])),h('b',null,s[k])))),
-      h('p',{className:'r8Balance'},loss,t(' 个未配对 + ',' unmatched + '),s.paired,t(' 个配对 = ',' matched = '),s.planned,t(' 个计划资产小时',' planned asset-hours')),
+      h('div',{className:'r8Reasons'},buckets.map((k,i)=>h('div',{key:k},h('span',null,t(...labels[k])),h('b',null,i>=2&&!auditable?'—':s[k])))),
+      h('p',{className:'r8Balance'},unresolved,' ',unknown,
+        auditable>0&&(' + '+loss+t(' 个未配对 + ',' unmatched + ')+s.paired+t(' 个配对',' matched')),
+        ' = ',s.planned,t(' 个计划资产小时',' planned asset-hours')),
       h('p',{className:'r8Meta'},t('无候选仅表示当时封存的来源中没有匹配。行情缺口不能归为漏采或评分失败。','No candidate means no match in the sealed sources. Missing price controls cannot be attributed to collection or scoring.')),
       h('h3',null,t('后续核验 · 每个市场至少 5 个交易日','Follow-up · Five observed sessions per market')),
       h('div',{className:'r8Follow'},byMarket.map(([m,v])=>h('span',{key:m},m,' ',h('b',null,fraction(Math.min(5,v.observed),5)),
         ' · ',v.planned,t(' 个计划日',' planned'),v.observed>=5?t(' · 已达标',' · Reached'):t(' · 待积累',' · Waiting')))),
       h('p',{className:'r8Meta'},t('按所选资产，自 2026-12-26 之后统计完整当地交易日。需有已核验的行情结算，零新闻日也算，不受上方日期筛选影响。','After 26 Dec 2026, a completed local session counts once with a verified price settlement, even without news. Asset filter applies, session filter does not.')),
       h('details',null,h('summary',null,t('核对口径与版本','Evidence & versions')),
+        byMarket.map(([m,v])=>h('p',{key:m},m,t(' · 已核验的后续交易日 ',' · Verified follow-up sessions '),v.dates.join(', ')||t('尚无','None yet'))),
         h('p',null,t('每个资产、版本和起点只计一次，按相同合约、截止、目标、来源与终值配对。独立模型可在同一签发窗口内不同秒签发。','One count per asset, version and start. Contract, cutoff, target, source mask and outcome must match. Independent models may issue at different seconds inside the same window.')),
         h('p',null,t('截止为起点前 15 分钟。向前 6 小时，油金按发布、公司按修订选候选。实收、版本可见与评分均需准时。实际入模与签发由封存摘要及结算共同验证，未单独记录入模时刻。','Cutoff is 15 minutes before start. The six-hour window uses publication for oil and gold, revision for companies. Receipt, edition and review must be available by cutoff. Use and issue are verified together from commitments and settlements. No separate use timestamp exists.')),
         h('p',null,t('原规则可在零匹配时签发。复核从首次启用该版本起，计划含系统日历中的节前交易时间，不代表实际运行或交易所开市证明。','Rules may issue without news. The grid begins at first activation. Holiday hours follow the project calendar and do not prove a job ran or a market was open.')),

@@ -2,7 +2,7 @@ import {watch} from '../board-feed.mjs';
 import {mount} from './app.js';
 import {createStudies} from './studies.mjs?v=r3en';
 import {createWorkflow} from './workflow.mjs?v=r8';
-import {createCoverage} from './coverage.mjs?v=r8';
+import {createCoverage} from './coverage.mjs?v=r8b';
 
 const monitor = document.body.dataset.monitor;
 const forward = monitor === 'predict';
