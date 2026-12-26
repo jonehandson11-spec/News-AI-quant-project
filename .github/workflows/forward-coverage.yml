@@ -1,0 +1,85 @@
+name: Audit forward coverage
+on:
+  workflow_run:
+    workflows: ['Cloud research · replay and settle', 'Sina and BBC · Live + history']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/forward-coverage.yml'
+      - 'scripts/forward_coverage.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forward-coverage-report
+  cancel-in-progress: false
+
+jobs:
+  project:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.event != 'pull_request'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Pin the ledger and compare the previous report
+        id: pin
+        run: |
+          set -euo pipefail
+          ref=refs/heads/codex/forward-coverage
+          previous=$(git ls-remote --heads origin "$ref" | cut -f1)
+          git fetch --no-tags origin refs/heads/codex/board-data
+          revision=$(git rev-parse FETCH_HEAD)
+          if [[ -n "$previous" ]]; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            test "$(git rev-parse FETCH_HEAD)" = "$previous"
+            last=$(git show "$previous:coverage.json" | python -c "import json,sys; print(json.load(sys.stdin)['revision'])")
+            git merge-base --is-ancestor "$last" "$revision"
+            if [[ "$last" = "$revision" && "$GITHUB_EVENT_NAME" = workflow_run ]]; then
+              echo 'No new checkpoint'
+              exit 0
+            fi
+          fi
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.pin.outputs.revision
+        with:
+          python-version: '3.13'
+      - name: Verify the forward ledger without issuing, fitting or settling
+        if: steps.pin.outputs.revision
+        env:
+          REVISION: ${{ steps.pin.outputs.revision }}
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check numpy==2.5.5 scipy==1.18.1 xgboost-cpu==3.4.1 tzdata
+          python -B -m unittest price_query_tests.test_forward_coverage
+          python -B -m scripts.forward_coverage --revision "$REVISION" --out "$RUNNER_TEMP/coverage.json"
+          node --test web/coverage.test.mjs
+      - name: Publish only aggregate counts to the report branch
+        if: steps.pin.outputs.revision
+        env:
+          PREVIOUS: ${{ steps.pin.outputs.previous }}
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/coverage-index"
+          git read-tree --empty
+          blob=$(git hash-object -w --stdin < "$RUNNER_TEMP/coverage.json")
+          git update-index --add --cacheinfo "100644,$blob,coverage.json"
+          args=()
+          if [[ -n "$PREVIOUS" ]]; then args=(-p "$PREVIOUS"); fi
+          tree=$(git write-tree)
+          id=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" "${args[@]}" -m 'Forward coverage · asset-day counts')
+          git push origin "$id:refs/heads/codex/forward-coverage"

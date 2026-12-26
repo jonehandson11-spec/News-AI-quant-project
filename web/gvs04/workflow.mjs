@@ -30,7 +30,7 @@ const labels={
   'issuer-collect':['公司公告','Company disclosures'],'price-query-pages':['网站发布','Pages release']
 };
 
-export function createWorkflow({h,useState,useEffect}) {
+export function createWorkflow({h,useState,useEffect,Coverage}) {
   return function Workflow({en,data,status,clock,active}){
     const t=(zh,eng)=>en?eng:zh;
     const label=k=>labels[k]?.[en?1:0]||k||'—';
@@ -114,6 +114,7 @@ export function createWorkflow({h,useState,useEffect}) {
             h('div',{key:k},h('span',null,t(a,b)),h('time',{dateTime:stamp[k]},utc(stamp[k]))))):
             h('p',{role:'status'},!aligned?t('核验结算摘要中…','Verifying settlement digest…'):aligned.error?t('无法核验此批次，暂不展示时钟。','Clocks withheld until this batch verifies.'):t('暂无结算记录。','No settlements yet.')),
           h('p',{className:'wfNote'},t('只有截止前实际收到并已可用的评分才能入模。历史补评不改签，待结不计入误差。','Only reviews available by cutoff qualify. Late scores never rewrite a forecast. Pending outcomes are excluded from errors.')))),
+      h(Coverage,{en,data,status,clock,active,compact:true}),
       c&&h('div',{className:'wfBlock'},heading(t('来源与行情时效','Source and price coverage'),
         t('已收行情中，距今超过一小时或时间未知的资产 ','Quotes over an hour old or undated ')+n(stalePrices)+' / '+n(prices.length)+t('。休市可能产生间隔，检查成功不代表有新报价。',' · Market closures can cause gaps. A check does not imply a new quote.')),
         table([t('来源','Source'),t('采集状态','Collection'),t('批次检查','Batch check'),t('最近实收','Last received'),t('批次条数','Batch size')],

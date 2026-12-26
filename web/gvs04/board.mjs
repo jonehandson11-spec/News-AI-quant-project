@@ -1,11 +1,12 @@
 import {watch} from '../board-feed.mjs';
 import {mount} from './app.js';
 import {createStudies} from './studies.mjs?v=r3en';
-import {createWorkflow} from './workflow.mjs?v=r3en';
+import {createWorkflow} from './workflow.mjs?v=r8';
+import {createCoverage} from './coverage.mjs?v=r8';
 
 const monitor = document.body.dataset.monitor;
 const forward = monitor === 'predict';
-const views = forward ? ['paper','issuer','versions','quotes','sources'] :
+const views = forward ? ['paper','coverage','issuer','versions','quotes','sources'] :
   ['rolling','studies','issuer','runs','replay','versions','sources','workflow'];
 const locationTab = () => views.includes(location.hash.slice(1)) ? location.hash.slice(1) : views[0];
 const utc = value => value ? value.slice(0, 19).replace('T', ' ') : '—';
@@ -44,7 +45,8 @@ function nearestCurvePoint(rows, svg, clientX) {
 
 function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, Provider, charts) {
   const Studies=createStudies({h,useState,useEffect});
-  const Workflow=createWorkflow({h,useState,useEffect});
+  const Coverage=createCoverage({h,useState,useEffect});
+  const Workflow=createWorkflow({h,useState,useEffect,Coverage});
   function text(en) { return (zh, english) => en ? english : zh; }
   const phaseName = (t,key) => ({
     archive:t('原始样本','Original sample'), later:t('12 月','December'), extension:t('新增','Extension')
@@ -522,7 +524,7 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
     const issuer=tab==='issuer'?cloud?.issuer:null;
     const freshAt=(tab==='workflow'?cloud?.checked:null)||issuer?.checked||g?.checked||cloud?.checked||data?.at;
     const stale=Date.parse(freshAt)<clock-(forward||cloud?60:360)*60000;
-    const flow=tab==='workflow', study=tab==='studies';
+    const flow=tab==='workflow', study=tab==='studies', coverage=tab==='coverage';
     const mode=flow?'Workflow':forward?'Predict':'Backtest';
     const choose=k=>{setTab(k);setVisited(v=>v.includes(k)?v:[...v,k]);};
     useEffect(()=>{
@@ -544,6 +546,7 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
     }
     const tabs=forward ? {
       paper:[t('预测结算','Settled forecasts'),Paper],
+      coverage:[t('前向覆盖','Forward coverage'),Coverage],
       issuer:[t('公司 GVS 04','Company GVS 04'),Issuers],
       versions:[t('版本与日结','Versions & daily log'),VersionTable],
       quotes:[t('行情时效','Quote timing'),Quotes]
@@ -600,7 +603,7 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
             h('a',{href:'../gvs04/#workflow','aria-current':flow?'page':undefined},'Workflow'))),
         h('div',{className:'boardLang',role:'group','aria-label':'Language / 语言'},
           [['en','English'],['zh','中文']].map(([value,name])=>h('button',{key:value,lang:value,'data-lang':value,'aria-pressed':en===(value==='en'),onClick:()=>chooseLanguage(value)},name)))),
-      !data&&!study&&!flow?h('p',{role:'alert'},t('数据暂时不可用，稍后将自动重试。','Data unavailable. Retrying automatically.')):
+      !data&&!study&&!flow&&!coverage?h('p',{role:'alert'},t('数据暂时不可用，稍后将自动重试。','Data unavailable. Retrying automatically.')):
       h(Fragment,null,
         h('div',{className:'boardIntro'},
           h('h1',null,flow?t('流程状态','Pipeline status'):forward?t('前向预测','Forward forecasts'):t('历史回测','Historical backtests')),
@@ -612,7 +615,7 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
           '收件、评分和签发分别计时。最近一次云端检查不代表刚刚签发。终价可用后，系统才能结算。':
           forward?'前向预测只用截止前可用的信息。待结记录不计入误差，迟到的评分不会改写已签发预测。':
           '历史回放按时间先后训练和测试。MAE 是平均绝对误差，单位为收益率百分点，越低越好。历史补评不能证明当时收到过该信息。'),
-        !flow&&!study&&h('div',{className:'boardCounts'},summary.join('　·　')),
+        !flow&&!study&&!coverage&&h('div',{className:'boardCounts'},summary.join('　·　')),
         forward&&cloud&&h('div',{className:'boardCounts'},
           t('最近签发（UTC） · 原规则 ','Last issued (UTC) · Rules '),utc(cloud.lastIssue),
           ' · GVS ',utc(g?.lastIssue),t(' · 公司 ',' · Companies '),utc(cloud.issuer?.lastIssue),
@@ -622,7 +625,7 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
             window.location.hash=k; choose(k);
           }},name))),
         frozen&&h('div',{className:'boardNotice'},t('GVS 固定实验 · 最后样本起点','Fixed GVS study · Last sample start')+' '+utc(last('hours'))+' UTC · '+t('最新结果见滚动回测。','Recent results are under Rolling replay.')),
-        visited.filter(k=>data||['workflow','studies'].includes(k)).map(k=>h('div',{key:k,hidden:k!==tab},h(tabs[k][1],{active:k===tab,en,data,history,status,clock}))),
+        visited.filter(k=>data||['workflow','studies','coverage'].includes(k)).map(k=>h('div',{key:k,hidden:k!==tab},h(tabs[k][1],{active:k===tab,en,data,history,status,clock}))),
         !flow&&h('footer',{className:'boardLinks'},h('span',null,t('专项分析','More analysis')),
           links.map(([hash,name])=>h('a',{key:hash,href:'../monitor/#'+hash},name+' ↗')))));
   };
@@ -630,5 +633,5 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
 
 const draw=mount(document.getElementById('research'),createBoard);
 // The pinned release is self-contained, including when a live feed times out.
-if(locationTab()==='studies') draw(null,'loading');
+if(['studies','coverage','workflow'].includes(locationTab())) draw(null,'loading');
 watch(monitor,draw);
