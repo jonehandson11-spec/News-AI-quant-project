@@ -1,8 +1,13 @@
 import {watch} from '../board-feed.mjs';
 import {mount} from './app.js';
+import {createStudies} from './studies.mjs?v=r3a';
+import {createWorkflow} from './workflow.mjs?v=r3a';
 
 const monitor = document.body.dataset.monitor;
 const forward = monitor === 'predict';
+const views = forward ? ['paper','issuer','versions','quotes','sources'] :
+  ['rolling','studies','issuer','runs','replay','versions','sources','workflow'];
+const locationTab = () => views.includes(location.hash.slice(1)) ? location.hash.slice(1) : views[0];
 const utc = value => value ? value.slice(0, 19).replace('T', ' ') : '—';
 const unique = rows => [...new Set(rows)].sort();
 const number = v => Number.isFinite(v) ? v.toFixed(5) : '—';
@@ -35,6 +40,8 @@ function nearestCurvePoint(rows, svg, clientX) {
 }
 
 function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, Provider, charts) {
+  const Studies=createStudies({h,useState,useEffect});
+  const Workflow=createWorkflow({h,useState,useEffect});
   function text(en) { return (zh, english) => en ? english : zh; }
   const phaseName = (t,key) => ({
     archive:t('原始样本','Original sample'), later:t('12 月','December'), extension:t('新增','Extension')
@@ -501,7 +508,7 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
   }
   return function Board({data,status}) {
     const [en,language]=useState(initialLanguage);
-    const [tab,setTab]=useState(forward?'paper':'rolling');
+    const [tab,setTab]=useState(locationTab);
     const [clock,setClock]=useState(Date.now);
     const [visited,setVisited]=useState([tab]);
     const t=text(en);
@@ -512,16 +519,23 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
     const issuer=tab==='issuer'?cloud?.issuer:null;
     const freshAt=issuer?.checked||g?.checked||cloud?.checked||data?.at;
     const stale=Date.parse(freshAt)<clock-(forward||cloud?60:360)*60000;
-    const mode=forward?'Predict':'Backtest';
+    const flow=tab==='workflow', study=tab==='studies';
+    const mode=flow?'Workflow':forward?'Predict':'Backtest';
+    const choose=k=>{setTab(k);setVisited(v=>v.includes(k)?v:[...v,k]);};
+    useEffect(()=>{
+      const readHash=()=>choose(locationTab());
+      window.addEventListener('hashchange',readHash);
+      return ()=>window.removeEventListener('hashchange',readHash);
+    },[]);
     useEffect(()=>{
       const timer=setInterval(()=>setClock(Date.now()),60000);
       return ()=>clearInterval(timer);
     },[]);
     useEffect(()=>{
       document.documentElement.lang=en?'en':'zh-CN';
-      document.title='GVS 04 · '+mode+' · '+(forward?t('前向预测','Forward forecasts'):t('历史回测','Historical runs'));
+      document.title='GVS 04 · '+mode+' · '+(flow?t('流程状态','Pipeline status'):forward?t('前向预测','Forward forecasts'):t('历史回测','Historical runs'));
       try{localStorage.setItem('gvs04.interface',en?'en':'zh');}catch{}
-    },[en]);
+    },[en,mode]);
     const tabs=forward ? {
       paper:[t('预测结算','Settled forecasts'),Paper],
       issuer:[t('公司 GVS 04','Company GVS 04'),Issuers],
@@ -529,12 +543,14 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
       quotes:[t('行情时效','Quote timing'),Quotes]
     } : {
       rolling:[t('滚动回测','Rolling replay'),Rolling],
+      studies:[t('全量研究 · R1 / R2','Research · R1 / R2'),Studies],
       issuer:[t('公司 GVS 04','Company GVS 04'),Issuers],
       runs:[t('运行记录','Run history'),Runs],
       replay:[t('GVS 固定样本','GVS fixed sample'),charts.replay],
       versions:[t('版本对比','Versions'),GvsVersions]
     };
     tabs.sources=[t('数据源状态','Data sources'),Sources];
+    if(!forward)tabs.workflow=['Workflow',Workflow];
     const links=forward?[['oil',t('两油预测','Oil forecasts')],['news',t('公司与黄金前向','Stock & gold forecasts')]]:
        [['companies',t('公司回放','Companies')],['gold',t('黄金回放','Gold')],['drivers',t('驱动因素','Drivers')],['assets',t('资产变量','Variables')]];
     const last=key=>data?.queries[key]?.rows.reduce((m,r)=>m>r.t?m:r.t,'');
@@ -573,25 +589,31 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
           h('svg',{width:26,height:22,viewBox:'0 0 26 22',fill:'none',stroke:'currentColor',strokeWidth:2.4,'aria-hidden':true},
             h('path',{d:'M1 18L9 7L16 13L25 2'}),h('path',{d:'M16 19H25',opacity:.52})), 'GVS 04'),
           h('nav',{className:'boardNav','aria-label':t('看板','Dashboards')},
-            h('a',{href:'../gvs04/','aria-current':forward?undefined:'page'},'Backtest'),
-            h('a',{href:'../predict/','aria-current':forward?'page':undefined},'Predict'))),
+            h('a',{href:'../gvs04/','aria-current':forward||flow?undefined:'page'},'Backtest'),
+            h('a',{href:'../predict/','aria-current':forward?'page':undefined},'Predict'),
+            h('a',{href:'../gvs04/#workflow','aria-current':flow?'page':undefined},'Workflow'))),
         h('div',{className:'boardLang',role:'group','aria-label':'语言 / Language'},
           ['中文','English'].map((name,i)=>h('button',{key:name,'data-lang':i?'en':'zh','aria-pressed':en===!!i,onClick:()=>language(!!i)},name)))),
-      !data?h('p',{role:'alert'},t('数据暂时不可用，稍后将自动重试。','Data unavailable. Retrying automatically.')):
+      !data&&!study&&!flow?h('p',{role:'alert'},t('数据暂时不可用，稍后将自动重试。','Data unavailable. Retrying automatically.')):
       h(Fragment,null,
         h('div',{className:'boardIntro'},
-          h('h1',null,forward?t('前向预测','Forward forecasts'):t('历史回测','Historical backtests')),
+          h('h1',null,flow?t('流程状态','Pipeline status'):forward?t('前向预测','Forward forecasts'):t('历史回测','Historical backtests')),
+          study?h('span',{className:'boardStatus'},t('历史研究 · 未部署','Past research · Not deployed')):
           h('span',{className:'boardStatus','data-live':status==='online'&&!stale,role:'status'},
-            status==='online'?t('云端在线','Cloud online'):t('备用快照','Saved snapshot'),
+            status==='online'?t('云端核验','Cloud check'):t('备用快照','Saved snapshot'),
             stale?' · '+t('更新滞后','Stale'):'',' · ',utc(freshAt),' UTC')),
-        h('div',{className:'boardCounts'},summary.join('　·　')),
-        h('nav',{className:'boardTabs','aria-label':t('详情','Views')},Object.entries(tabs).map(([k,[name]])=>
+        !flow&&!study&&h('div',{className:'boardCounts'},summary.join('　·　')),
+        forward&&cloud&&h('div',{className:'boardCounts'},
+          t('最近签发（UTC） · 原规则 ','Last issued (UTC) · Rules '),utc(cloud.lastIssue),
+          ' · GVS ',utc(g?.lastIssue),t(' · 公司 ',' · Companies '),utc(cloud.issuer?.lastIssue),
+          ' · ',h('a',{href:'../gvs04/#workflow'},t('签发状态与时钟 →','Issuance status & clocks →'))),
+        !flow&&h('nav',{className:'boardTabs','aria-label':t('详情','Views')},Object.entries(tabs).filter(([k])=>k!=='workflow').map(([k,[name]])=>
           h('button',{type:'button',key:k,'data-view':k,'aria-pressed':tab===k,onClick:()=>{
-            setTab(k); if(!visited.includes(k))setVisited([...visited,k]);
+            window.location.hash=k; choose(k);
           }},name))),
         frozen&&h('div',{className:'boardNotice'},t('GVS 固定实验 · 最后样本起点','Fixed GVS study · Last sample start')+' '+utc(last('hours'))+' UTC · '+t('最新结果见滚动回测。','Recent results are under Rolling replay.')),
-        visited.map(k=>h('div',{key:k,hidden:k!==tab},h(tabs[k][1],{active:k===tab,en,data,history}))),
-        h('footer',{className:'boardLinks'},h('span',null,t('专项分析','More analysis')),
+        visited.filter(k=>data||['workflow','studies'].includes(k)).map(k=>h('div',{key:k,hidden:k!==tab},h(tabs[k][1],{active:k===tab,en,data,history,status,clock}))),
+        !flow&&h('footer',{className:'boardLinks'},h('span',null,t('专项分析','More analysis')),
           links.map(([hash,name])=>h('a',{key:hash,href:'../monitor/#'+hash},name+' ↗')))));
   };
 }

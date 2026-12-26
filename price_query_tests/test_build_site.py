@@ -54,8 +54,10 @@ class SiteBuildTests(unittest.TestCase):
             for path in monitor.iterdir():
                 self.assertEqual(path.read_bytes(), (ROOT / "web" / "monitor" / path.name).read_bytes())
             gvs = output / "gvs04"
-            self.assertEqual({p.name for p in gvs.iterdir()}, {"index.html", "app.js", "app.css", "board.mjs", "results.json"})
-            for name in ("index.html", "app.js", "app.css", "board.mjs"):
+            self.assertEqual({p.name for p in gvs.iterdir()}, {"index.html", "app.js", "app.css", "board.mjs", "workflow.mjs", "workflow.css",
+             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json", "results.json"})
+            for name in ("index.html", "app.js", "app.css", "board.mjs", "workflow.mjs", "workflow.css",
+             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json"):
                 self.assertEqual((gvs / name).read_bytes(), (ROOT / "web" / "gvs04" / name).read_bytes())
             with gzip.open(ROOT / "web" / "gvs04" / "results.json.gz", "rb") as handle:
                 self.assertEqual((gvs / "results.json").read_bytes(), handle.read())
@@ -82,7 +84,8 @@ class SiteBuildTests(unittest.TestCase):
             with patch("web.build_site.ROOT", root):
                 build(output)
                 self.assertEqual({p.name for p in (output / "gvs04").iterdir()},
-                                 {"index.html", "app.js", "app.css", "board.mjs", "results.json"})
+                                 {"index.html", "app.js", "app.css", "board.mjs", "workflow.mjs", "workflow.css",
+             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json", "results.json"})
                 self.assertFalse((output / "monitor" / "old.json").exists())
                 result = output / "gvs04" / "results.json"
                 self.assertEqual(result.read_bytes(), b'{"a":[1,2]}')
@@ -153,7 +156,8 @@ class SiteBuildTests(unittest.TestCase):
     def fixture(root):
         gvs = root / "web" / "gvs04"
         gvs.mkdir(parents=True)
-        for name in ("index.html", "app.js", "app.css", "board.mjs"):
+        for name in ("index.html", "app.js", "app.css", "board.mjs", "workflow.mjs", "workflow.css",
+             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json"):
             (gvs / name).write_bytes(name.encode("ascii"))
         (gvs / "results.json.gz").write_bytes(gzip.compress(b'{"a":[1,2]}'))
         (root / "web" / "board-feed.mjs").write_bytes(b"watch")

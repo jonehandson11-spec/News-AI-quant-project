@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "version": "2026-12-26.1",
+  "asOf": "2026-12-26T00:42:06Z",
+  "type": "frozen-research-only",
+  "deployed": false,
+  "artifact": "research-v1.json",
+  "sha256": "42cdfcc3c7d62242907b120dc3f00d8cb41c3757f7d5455bd26c1d89e2eba45b",
+  "studies": {
+    "gvs": {
+      "version": "gvs04-all-46d14f86d9f9ae89",
+      "groups": 120
+    },
+    "r1": {
+      "version": "return_distribution_v1",
+      "groups": 344
+    },
+    "r2": {
+      "version": "R2-GOLD-BASE-v1.0",
+      "groups": 10
+    }
+  }
+}

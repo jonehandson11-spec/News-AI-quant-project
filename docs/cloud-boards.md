@@ -2,6 +2,14 @@
 
 [Backtest](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) 与 [Predict](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) 从同一批已提交的云端结果中分别读取历史回放和前向结算。两页均可在研究电脑关机时更新。页首时间、行情覆盖时间、文章实际收到时间和最后一次结算时间各自保留。
 
+## 读懂公开看板
+
+[Workflow](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow) 是现有流程的只读状态页。网页在前台时每分钟核对结果，约每五分钟读取主分支最近 60 次公开运行。任务按定时、推送、手动等实际触发方式区分。GitHub 限流时会明确显示无法读取。调度周期不保证实际到达频率，单项来源可能只收到部分数据。
+
+各环节的最近收件、评分完成、评分包签收与签发可以对应不同批次。已结示例的五个时刻来自同一条通过摘要和时间顺序核验的记录。终价可用时刻不代表结算任务执行时刻。最近检查超过一小时会标记滞后，休市或未到窗口不能据此推断为数据故障。FT 暂停，合成示例只在页面内演示时间规则。
+
+[研究汇总](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#studies) 独立于滚动回放。新增离线研究须经过汇总核验并更新[版本清单](../web/gvs04/research-manifest.json)及摘要，再由原 Pages 流程发布。页面校验失败时不展示该批研究，原回放和前向继续可用。R1、R2 仍为历史探索。要回退展示版本，可恢复上个已验收提交的页面和清单，不需回滚数据分支或重签预测。
+
 ## 谁在执行
 
 | 工序 | 执行位置 | 产物 |

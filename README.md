@@ -1,13 +1,14 @@
 # 新闻与行情预测研究
 
-我们研究新闻能否降低下一小时的收益率预测误差。覆盖 Brent、WTI、黄金期货、黄金 ETF 和 24 家公司。
+我们研究新闻在多大程度上能改善收益方向与波动幅度预测。覆盖 Brent、WTI、黄金期货、黄金 ETF 和 24 家公司。
 
 | 研究看板 | 可以查看 |
 | --- | --- |
-| [**Backtest · 历史回测**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) | 按资产和日期查看滚动回测、误差分布及逐小时结果，比较 GVS 固定样本和历次运行。 |
+| [**Backtest · 历史回测**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#studies) | 查看 21,811 个新闻版本的同样本对照、R1 方向与幅度、R2 黄金研究。切回滚动回测可查逐小时误差。 |
 | [**Predict · 前向预测**](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) | 对照事前封存的预测与实际收益，按结算日、合约和模型版本查误差。待结算只显示数量。 |
+| [**Workflow · 流程状态**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow) | 核对采集、评分、签发、结算时钟与自动任务。合成示例单列。 |
 
-两个看板都由云端更新，支持中英文。页内可查看数据源、模型版本和最近更新时间（UTC）。平均绝对误差（MAE）以百分点计，越低越好。旧版结果单独保留。
+三个视图支持中英文和 UTC 时间。滚动结果按云端批次更新，封存研究按版本发布，R1 和 R2 尚未部署。平均绝对误差（MAE）以百分点计，越低越好。
 
 [最新研究简报](https://github.com/jonehandson11-spec/News-AI-quant-project/blob/codex/board-data/report.md) · [查询历史行情](https://news-price-query-en.onrender.com/) · [运行流程](docs/cloud-boards.md) · [研究记录](docs/research-progress.md)
 

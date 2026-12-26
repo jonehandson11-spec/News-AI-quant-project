@@ -157,6 +157,34 @@ export function combine(name, base, c, data, bars=[], carry={rows:[]}, gvs, issu
   return {...base,at:name==='backtest'?(c.gvs?.backtestAt||c.backtestAt):c.checked,queries:q,history:h,cloud:c};
 }
 
+// Read-only workflow projection. Return clocks from ONE settled record per
+// track, never a sequence assembled from unrelated maxima or a pending seal.
+export function settledClock(rows, meta, track) {
+  if(!Array.isArray(rows) || rows.length!==meta.settled) throw Error('Incomplete settlements');
+  if(track==='gvs') verifyGvs('predict',meta,rows);
+  else if(track==='issuer') issuerPanel('predict',meta,rows);
+  else if(track!=='rule'||!rows.every(r=>r.study==='cloud')) throw Error('Unknown track');
+  let latest=null;
+  for(const r of rows) {
+    const times=[r.cutoff,r.issued,r.t,r.target,r.known,meta.checked].map(Date.parse);
+    const [cut,issued,t,target,known,checked]=times;
+    if(!times.every(Number.isFinite)||!(cut<=issued && issued<t && t<target && target<=known && known<=checked))
+      throw Error('Invalid settlement clock');
+    if(!latest||known>Date.parse(latest.known)||(known===Date.parse(latest.known)&&issued>Date.parse(latest.issued))) {
+      latest={cutoff:r.cutoff,issued:r.issued,t:r.t,target:r.target,known:r.known};
+    }
+  }
+  return latest;
+}
+
+export async function fetchClock(meta,track) {
+  const hash=meta.settledHash;
+  if(!/^[a-f0-9]{64}$/.test(hash)) throw Error('No digest');
+  const path=({rule:'settled',gvs:'gvs_settled',issuer:'issuer_settled'})[track];
+  if(!path)throw Error('Missing track');
+  return settledClock(await read(source+path+'.json?v='+hash,hash),meta,track);
+}
+
 export function watch(name, draw) {
   if(!Object.hasOwn(folders,name)) throw Error('Unknown monitor');
   let base=null, latest=null, busy=false, closed=false, status='', cache=new Map();
