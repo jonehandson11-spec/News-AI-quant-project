@@ -1,7 +1,7 @@
 import {watch} from '../board-feed.mjs';
 import {mount} from './app.js';
 import {createStudies} from './studies.mjs?v=r3a';
-import {createWorkflow} from './workflow.mjs?v=r3a';
+import {createWorkflow} from './workflow.mjs?v=r3b';
 
 const monitor = document.body.dataset.monitor;
 const forward = monitor === 'predict';
@@ -517,7 +517,7 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
     const cloud=data?.cloud;
     const g=cloud?.gvs;
     const issuer=tab==='issuer'?cloud?.issuer:null;
-    const freshAt=issuer?.checked||g?.checked||cloud?.checked||data?.at;
+    const freshAt=(tab==='workflow'?cloud?.checked:null)||issuer?.checked||g?.checked||cloud?.checked||data?.at;
     const stale=Date.parse(freshAt)<clock-(forward||cloud?60:360)*60000;
     const flow=tab==='workflow', study=tab==='studies';
     const mode=flow?'Workflow':forward?'Predict':'Backtest';
@@ -618,4 +618,7 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
   };
 }
 
-watch(monitor,mount(document.getElementById('research'),createBoard));
+const draw=mount(document.getElementById('research'),createBoard);
+// The pinned release is self-contained, including when a live feed times out.
+if(locationTab()==='studies') draw(null,'loading');
+watch(monitor,draw);

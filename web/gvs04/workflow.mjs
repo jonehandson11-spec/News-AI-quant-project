@@ -57,8 +57,10 @@ export function createWorkflow({h,useState,useEffect}) {
         if(document.hidden||Date.now()-started<290000)return;
         started=Date.now();
         try {
-          const resp=await fetch('https://api.github.com/repos/'+repo+'/actions/runs?branch=main&per_page=60',
-            {credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000),redirect:'error'});
+          // A cached API response can predate the Pages build showing it.
+          const bucket=Math.floor(started/300000);
+          const resp=await fetch('https://api.github.com/repos/'+repo+'/actions/runs?branch=main&per_page=60&t='+bucket,
+            {cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000),redirect:'error'});
           if(!resp.ok)throw Error('Unavailable');
           const body=await resp.json(), rows=runsByJob(body.workflow_runs);
           if(!done)setActions({rows,at:new Date().toISOString(),count:body.workflow_runs.length});
