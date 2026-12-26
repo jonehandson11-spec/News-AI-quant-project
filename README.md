@@ -4,13 +4,18 @@ Can news improve forecasts of **direction** and **move size** beyond what prices
 
 我们用相同的预测时点和行情，分别检验新闻能否提高涨跌判断、降低波动幅度误差。历史回放和事前预测分开计分。
 
-| View | What to check | 中文说明 |
-| --- | --- | --- |
-| [**Backtest**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#studies) | Compare rules and layered GVS on 21,811 article versions. Explore R1, R2 and rolling errors. | 同样本回测、方向与幅度、黄金基线 |
-| [**Predict**](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) | Review forecasts issued before the target window. Only settled outcomes enter error metrics. | 查看事前签发、待结和已结记录 |
-| [**Workflow**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow) | Trace collection, review, cutoff, issuance and settlement. Check the latest job status. | 分别核对实收、评分、签发和行情时钟 |
+[**Forecast & Backtest Monitor →**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) · [Workflow](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow)
+
+Choose **Backtest** for historical replay or **Forward** for settled forecasts issued before the window. Compare hourly returns on one axis. Scroll or pinch to zoom, drag sideways to move and tap a point to inspect it. Daily results are available as research summaries.
+
+在同一张图上切换历史回测和真实前向。用滚轮或双指缩放，左右拖动查看，点击时点核对预测和实际收益率。切换方向或幅度时保留同一时间范围。
+
+<details>
+<summary>Research and operations · 研究与运行记录</summary>
 
 [Research brief](docs/research-progress.md) · [Cloud operations log](https://github.com/jonehandson11-spec/News-AI-quant-project/blob/codex/board-data/report.md) · [Price lookup](https://news-price-query-en.onrender.com/) · [Methods and maintenance](docs/cloud-boards.md)
+
+</details>
 
 ## What the archive shows
 
@@ -60,6 +65,6 @@ python web/build_site.py --output _site
 python -m http.server 4187 --bind 127.0.0.1 --directory _site
 ```
 
-Open [Backtest](http://127.0.0.1:4187/gvs04/#studies), [Predict](http://127.0.0.1:4187/predict/) or [Workflow](http://127.0.0.1:4187/gvs04/#workflow). The online feed refreshes while the page is visible. Offline views label saved data.
+Open the [Monitor](http://127.0.0.1:4187/gvs04/) or [Workflow](http://127.0.0.1:4187/gvs04/#workflow). The online feed refreshes while the page is visible. Offline views label saved data.
 
 [Price storage](docs/price-store.md) · [Web and API](web/README.md) · [News event queries](docs/news-price-query.md) · [Deployment](deploy/README.md)

@@ -300,6 +300,15 @@ function charts() {
   scatter('evalPlot',forwards,common||scatterDomain(forwards),false);
   highlight();
 }
+import {setupResearch} from './research.mjs';
+if(!location.hash){
+  location.replace(location.pathname.startsWith('/News-AI-quant-project/')
+    ? '../gvs04/' : 'https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/');
+}else{
+  openArchive();
+}
+
+function openArchive(){
 for(const button of document.querySelectorAll('[data-asset]')) button.onclick=()=>{
   asset=button.dataset.asset;
   for(const el of document.querySelectorAll('[data-asset]')) el.setAttribute('aria-pressed',el===button);
@@ -323,8 +332,8 @@ new ResizeObserver(entries=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 setInterval(()=>{if(!document.hidden)refresh();},60000);
 refresh(true);
-import {setupResearch} from './research.mjs';
 setupResearch({timeline, sign, day, hr, stamp, selectOil: symbol=>{
   if(symbol)document.querySelector('[data-asset="'+symbol+'"]')?.click();
   charts();
 }});
+}

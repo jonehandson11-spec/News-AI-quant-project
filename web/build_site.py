@@ -9,7 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MONITOR_FILES = ("index.html", "app.mjs", "research.mjs", "style.css", "snapshot.json", "replay.json",
                  "drivers.mjs", "drivers.json", "news.json")
-GVS_FILES = ("index.html", "app.js", "app.css", "board.mjs", "workflow.mjs", "workflow.css", "coverage.mjs", "coverage-frozen.json", "mark.svg",
+GVS_FILES = ("index.html", "app.js", "app.css", "board.mjs", "monitor.mjs", "chart.mjs", "series.mjs", "monitor.css",
+             "workflow.mjs", "workflow.css", "coverage.mjs", "coverage-frozen.json", "mark.svg",
              "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json")
 PREDICT_FILES = ("index.html",)
 PRICE_QUERY_URL = "https://news-price-query-en.onrender.com/"
