@@ -93,8 +93,14 @@ export function createStudies({h,useState,useEffect}){
         rows.map(r=>[modelName[r.model],fixed(r.price),fixed(r.rule),fixed(r.layers),percent(r.ruleAccuracy),percent(r.accuracy)])):
         table([t('输入','Input'),ma,sa,t('平衡准确率','Balanced accuracy'),t('方向 Brier','Direction Brier')],
           rows.map(r=>[armName[r.arm],fixed(r.mag),fixed(r.signed),percent(r.ba),fixed(r.brier)]))
+      const describe=(v,unit=' 个百分点')=>Math.abs(v)<0.0000005?'基本不变':(v>0?'增加 ':'减少 ')+fixed(Math.abs(v))+unit
+      const chinese=isG?
+        '相同样本下，以规则评分为基准，换用分层 GVS 后，'+rows.map(r=>modelName[r.model]+' 的收益 MAE '+describe(r.layers-r.rule)).join('，')+'。MAE 越小越好。':
+        isR1?'加入热度与语义后，相比纯行情，幅度误差'+describe(arm('C').mag-arm('A').mag)+'。平衡准确率取上涨和下跌命中率的平均值，Brier 越小表示概率误差越小。':
+        '加入时段与市场状态后，相比基础模型，黄金幅度误差'+describe(arm('M').mag-arm('A').mag)+'。相比同一时段的历史中位数，误差'+describe(arm('M').mag-arm('slot').mag)+'。公告日历尚无可证实的事前样本。'
       return div('nqsResults',
         div('nqsMeta',h('strong',null,name(asset)+' · '+period[hz]),h('span',null,t(count(n)+' 个资产时点 · '+count(days)+' 个交易日期',count(n)+' asset windows · '+count(days)+' session dates'))),
+        en&&h('p',{lang:'zh-CN',className:'zhContext','aria-live':'polite'},chinese),
         chart,grid,
         isR1?div('nqsBase',t('时段中位数的幅度 MAE','Time-slot magnitude MAE')+' '+fixed(rows[0].slot)+'　·　'+t('不变价的收益 MAE','Unchanged-price return MAE')+' '+fixed(rows[0].zero)):null,
         note(isG?t('收益 MAE 的单位为百分点。方向准确率剔除实际零收益。原规则为 dual-text-v1，采用与分层评分相同的合库版本。','Return MAE is in percentage points. Direction accuracy excludes actual zero returns. The dual-text-v1 rules use the same merged archive as layered scoring.'):

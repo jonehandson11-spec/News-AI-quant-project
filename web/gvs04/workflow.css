@@ -31,3 +31,5 @@
 .nqFlow input{accent-color:#08675e}
 @media(max-width:1020px){.nqFlow .wfCards{grid-template-columns:repeat(2,minmax(0,1fr))}.nqFlow .wfTimeline{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}}
 @media(max-width:640px){.nqFlow .wfStrip,.nqFlow .wfCards,.nqFlow .wfTimeline{grid-template-columns:1fr;gap:8px}.nqFlow .wfCard,.nqFlow .wfBlock,.nqFlow .wfStrip a{padding:12px}.nqFlow .wfTimeline>div{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;padding:9px}.nqFlow .wfChoice button{padding:6px 9px;font-size:13px}#research header{flex-wrap:wrap}#research .head{flex-wrap:wrap}}
+
+#research .zhContext{color:#405f70;line-height:1.6;font-size:13px;border-left:3px solid #6aa996;padding:3px 0 3px 11px;margin:9px 0 14px;max-width:92ch;overflow-wrap:anywhere}

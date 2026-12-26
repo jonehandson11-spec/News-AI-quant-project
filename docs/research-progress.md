@@ -1,4 +1,47 @@
-# 新闻能否改善原油预测？
+# Can news improve market forecasts?
+
+**Research brief · 26 December 2026** · [Backtest](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#studies) · [Predict](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) · [Workflow](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow)
+
+**The result depends on the model.** Layered GVS lowered XGBoost error slightly at both horizons. Shared Ridge error rose at both. We have no evidence here of a stable improvement in forward forecasts.
+
+同样的新闻和测试时点，换用分层评分以后，两类模型的结果方向相反。这批数据只能说明历史回放中的差异。
+
+### Same windows, different models
+
+The [frozen release](../web/gvs04/research-manifest.json) covers 21,811 article versions. Of these, 3,983 matched at least one asset. An asset-hour counts one instrument at one hourly starting time. Several assets can share an event or date. The exercise changes both news selection and how reviews enter the model.
+
+| Target | Model | Price only | Original rules | Layered GVS | Direction accuracy, rules → GVS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 hour | Shared Ridge | 0.310148 | 0.318804 | 0.318898 | 49.83% → 49.93% |
+| 1 hour | XGBoost | 0.310078 | 0.310038 | 0.309911 | 49.71% → 49.82% |
+| 1 session | Shared Ridge | 1.553803 | 1.575628 | 1.609920 | 48.60% → 49.12% |
+| 1 session | XGBoost | 1.547582 | 1.545289 | 1.543575 | 49.02% → 49.15% |
+
+Error columns show mean absolute error in return percentage points. Lower is better. Direction accuracy excludes flat returns. The hourly panel has 16,678 asset-hours across 152 dates. The daily panel has 3,078 asset-days across 127 dates.
+
+收益 MAE 衡量预测值与实际收益的平均绝对距离。方向准确率只看涨跌有没有猜对。日频 Shared Ridge 的方向准确率上升，误差却变大，说明方向和幅度需要分别检验。
+
+### What the separate targets reveal
+
+**R1 · Direction and magnitude.** On the daily panel, adding news activity and semantics to prices moved balanced direction accuracy from 49.95% to 50.09%. Magnitude MAE increased from 1.007087 to 1.029468 percentage points. The historical time-slot median scored 0.920963.
+
+平衡准确率取上涨和下跌命中率的平均值。方向接近五成，幅度误差高于简单基准。
+
+**R2 · Gold.** On 2,005 hourly windows across 121 dates, market and time features reduced magnitude MAE from 0.144612 to 0.141294. The simpler time-slot median reached 0.141736. On 119 daily observations, error increased from 0.837717 to 0.856032. R2 averages errors by date.
+
+黄金的小时改善没有延续到日频。与时段中位数相比，小时误差仅减少 0.000442 个百分点。14 个历史公告排期均缺乏可核实的事前接收证据，不能归因于提前掌握了公告。
+
+### Decision and evidence boundary
+
+R1 and R2 remain offline candidates. An unseen period must confirm any advantage over the simple benchmark. Historical reviews cannot change a forecast after its cutoff. The forward monitor counts only forecasts issued in advance and displays pending outcomes separately.
+
+两个候选模型都没有替换线上版本。真实前向结果请看 Predict，核对输入时钟和签发状态请看 Workflow。
+
+---
+
+## Earlier reports · 中文原始存档
+
+### 新闻能否改善原油预测？
 
 **研究进度 · 2026 年 12 月 17 日**　[逐资产增益](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#drivers) · [公司及黄金前向实验](https://jonehandson11-spec.github.io/News-AI-quant-project/monitor/#news) · [回到项目](../README.md)
 

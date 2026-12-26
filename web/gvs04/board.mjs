@@ -1,7 +1,7 @@
 import {watch} from '../board-feed.mjs';
 import {mount} from './app.js';
-import {createStudies} from './studies.mjs?v=r3a';
-import {createWorkflow} from './workflow.mjs?v=r3b';
+import {createStudies} from './studies.mjs?v=r3en';
+import {createWorkflow} from './workflow.mjs?v=r3en';
 
 const monitor = document.body.dataset.monitor;
 const forward = monitor === 'predict';
@@ -15,9 +15,12 @@ const human = v => Number.isFinite(v) ? v.toLocaleString('en-US') : '—';
 const mae = (rows, key) => rows.length && rows.every(r => Number.isFinite(r[key]) && Number.isFinite(r.actual))
   ? rows.reduce((a, r) => a + Math.abs(r[key] - r.actual), 0) / rows.length : null;
 const date = v => v?.slice(0, 10);
+// The old key was set on every render, including a visitor's first visit.
+// Only an explicit language choice can override the presentation default.
+const chosenLanguage='gvs04.language.choice';
 const initialLanguage = () => {
-  try { return localStorage.getItem('gvs04.interface') === 'en'; }
-  catch { return false; }
+  try { return localStorage.getItem(chosenLanguage) !== 'zh'; }
+  catch { return true; }
 };
 
 // Keep zoom a presentation-only window; never change statistics or table filters.
@@ -534,8 +537,11 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
     useEffect(()=>{
       document.documentElement.lang=en?'en':'zh-CN';
       document.title='GVS 04 · '+mode+' · '+(flow?t('流程状态','Pipeline status'):forward?t('前向预测','Forward forecasts'):t('历史回测','Historical runs'));
-      try{localStorage.setItem('gvs04.interface',en?'en':'zh');}catch{}
     },[en,mode]);
+    function chooseLanguage(value){
+      language(value==='en');
+      try{localStorage.setItem(chosenLanguage,value);}catch{}
+    }
     const tabs=forward ? {
       paper:[t('预测结算','Settled forecasts'),Paper],
       issuer:[t('公司 GVS 04','Company GVS 04'),Issuers],
@@ -592,8 +598,8 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
             h('a',{href:'../gvs04/','aria-current':forward||flow?undefined:'page'},'Backtest'),
             h('a',{href:'../predict/','aria-current':forward?'page':undefined},'Predict'),
             h('a',{href:'../gvs04/#workflow','aria-current':flow?'page':undefined},'Workflow'))),
-        h('div',{className:'boardLang',role:'group','aria-label':'语言 / Language'},
-          ['中文','English'].map((name,i)=>h('button',{key:name,'data-lang':i?'en':'zh','aria-pressed':en===!!i,onClick:()=>language(!!i)},name)))),
+        h('div',{className:'boardLang',role:'group','aria-label':'Language / 语言'},
+          [['en','English'],['zh','中文']].map(([value,name])=>h('button',{key:value,lang:value,'data-lang':value,'aria-pressed':en===(value==='en'),onClick:()=>chooseLanguage(value)},name)))),
       !data&&!study&&!flow?h('p',{role:'alert'},t('数据暂时不可用，稍后将自动重试。','Data unavailable. Retrying automatically.')):
       h(Fragment,null,
         h('div',{className:'boardIntro'},
@@ -602,6 +608,10 @@ function createBoard({createElement:h, useState, useEffect, useRef, Fragment}, P
           h('span',{className:'boardStatus','data-live':status==='online'&&!stale,role:'status'},
             status==='online'?t('云端核验','Cloud check'):t('备用快照','Saved snapshot'),
             stale?' · '+t('更新滞后','Stale'):'',' · ',utc(freshAt),' UTC')),
+        en&&!study&&h('p',{lang:'zh-CN',className:'zhContext'},flow?
+          '收件、评分和签发分别计时。最近一次云端检查不代表刚刚签发。终价可用后，系统才能结算。':
+          forward?'前向预测只用截止前可用的信息。待结记录不计入误差，迟到的评分不会改写已签发预测。':
+          '历史回放按时间先后训练和测试。MAE 是平均绝对误差，单位为收益率百分点，越低越好。历史补评不能证明当时收到过该信息。'),
         !flow&&!study&&h('div',{className:'boardCounts'},summary.join('　·　')),
         forward&&cloud&&h('div',{className:'boardCounts'},
           t('最近签发（UTC） · 原规则 ','Last issued (UTC) · Rules '),utc(cloud.lastIssue),

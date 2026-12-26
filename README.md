@@ -1,52 +1,58 @@
-# 新闻与行情预测研究
+# News and market forecasts
 
-我们研究新闻在多大程度上能改善收益方向与波动幅度预测。覆盖 Brent、WTI、黄金期货、黄金 ETF 和 24 家公司。
+Can news improve forecasts of **direction** and **move size** beyond what prices already tell us? We test Brent, WTI, gold futures, GLD and 24 companies.
 
-| 研究看板 | 可以查看 |
-| --- | --- |
-| [**Backtest · 历史回测**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#studies) | 查看 21,811 个新闻版本的同样本对照、R1 方向与幅度、R2 黄金研究。切回滚动回测可查逐小时误差。 |
-| [**Predict · 前向预测**](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) | 对照事前封存的预测与实际收益，按结算日、合约和模型版本查误差。待结算只显示数量。 |
-| [**Workflow · 流程状态**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow) | 核对采集、评分、签发、结算时钟与自动任务。合成示例单列。 |
+我们用相同的预测时点和行情，分别检验新闻能否提高涨跌判断、降低波动幅度误差。历史回放和事前预测分开计分。
 
-三个视图支持中英文和 UTC 时间。滚动结果按云端批次更新，封存研究按版本发布，R1 和 R2 尚未部署。平均绝对误差（MAE）以百分点计，越低越好。
-
-[最新研究简报](https://github.com/jonehandson11-spec/News-AI-quant-project/blob/codex/board-data/report.md) · [查询历史行情](https://news-price-query-en.onrender.com/) · [运行流程](docs/cloud-boards.md) · [研究记录](docs/research-progress.md)
-
-## 从新闻到预测
-
-1. [采集新闻](docs/news-collection.md)并去重，分别记录发布时间和实际收到时间。前向模拟只使用预测截止前可用的信息。
-2. 按交易时间对齐行情和新闻。分月期货研究用同一交割月计算窗口收益，保留无新闻时段。
-3. [云端研究流程](docs/cloud-boards.md)用共享岭回归和池化 XGBoost 评估新闻。两油、黄金期货和 GLD 比较纯行情与加入 GVS 04 判读的预测。
-4. [24 家公司](docs/issuer-drivers.md)按各自的经营指标做 GVS 04 + LLM 判读。同一批公司小时分别测试纯行情、行情加原双源规则、行情加公司判读。晨报分列有新闻、无匹配新闻和缺评的样本数。回放允许历史补评，有稿缺评时三组共同排除该小时。
-5. 前向模拟先封存预测，待实际行情到齐后配对计算误差。公司前向只比较截止前判读已可用、同次签发且三组均已结算的样本。监控展示研究结果，不执行交易。
-
-原版[三源新闻对照](docs/research/three-source-replay.md)和[事件聚类与时间衰减](docs/research/event-decay.md)单独存档。
-
-## 新闻采集、两套数据库与代码包
-
-历史训练和实时预测分开计时。新浪与 BBC 在云端采集。新增 GVS 判读由研究电脑上的专用 Codex 任务完成，云端接收经验证的脱敏数值。电脑离线时新稿待评，云端继续检查行情、回测和结算。历史补采和迟到评分不会改写已经封存的预测。
-
-| 链路 | 数据库 | 入库和使用规则 |
+| View | What to check | 中文说明 |
 | --- | --- | --- |
-| **历史 / Past** | `tri_history.sqlite3`，私有研究库 · [核心表结构](docs/collector-labs/past-core.schema.sql) | 历史采集按来源和时间窗翻页，保存原始发布时间、版本、采集凭据及去重键。用于按时间切分的训练和回测；回补时间不是过去的实际可用时间。 |
-| **实时 / Live** | `stream.sqlite3`，私有研究库 · [核心表结构](docs/collector-labs/live-core.schema.sql) | 实时采集只滚动抓新稿，记录实际收件和完成评分的时间，区分新稿、修订、重复与来源不可用。两项实际时间都不晚于预测截止才可用于当期预测；缺来源时降级，不把缺数当零。 |
+| [**Backtest**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#studies) | Compare rules and layered GVS on 21,811 article versions. Explore R1, R2 and rolling errors. | 同样本回测、方向与幅度、黄金基线 |
+| [**Predict**](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) | Review forecasts issued before the target window. Only settled outcomes enter error metrics. | 查看事前签发、待结和已结记录 |
+| [**Workflow**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow) | Trace collection, review, cutoff, issuance and settlement. Check the latest job status. | 分别核对实收、评分、签发和行情时钟 |
 
-[数据库与采集说明](docs/news-collection.md) · [公开采集调度](.github/workflows/crawl.yml) · [公开中转状态索引（不含明文正文）](https://github.com/jonehandson11-spec/News-AI-quant-project/blob/codex/news-relay/relay/index.json)
+[Research brief](docs/research-progress.md) · [Cloud operations log](https://github.com/jonehandson11-spec/News-AI-quant-project/blob/codex/board-data/report.md) · [Price lookup](https://news-price-query-en.onrender.com/) · [Methods and maintenance](docs/cloud-boards.md)
 
-两个库的原始数据保存在研究环境，不在公开仓库提供下载。表结构文件可以创建空库，便于核对字段，不包含任何真实记录。仓库已有的旧数据库快照不代表这两个库，也不用于实时预测。
+## What the archive shows
 
-| 来源 | 历史采集入口 | 实时采集入口 | 状态 |
+On **3,078 matched asset-days**, layered GVS lowered XGBoost return MAE from 1.545289 to 1.543575 percentage points. Shared Ridge moved the other way, from 1.575628 to 1.609920. These are historical results from [release 2026-12-26.1](web/gvs04/research-manifest.json). R1 and R2 remain research candidates. No trades are placed.
+
+MAE 是平均绝对误差，单位为收益率百分点，越低越好。同一批日频样本中，XGBoost 的误差小幅下降，Shared Ridge 反而上升。这个结果尚不能证明新闻带来稳定的前向增益。
+
+## How a forecast is evaluated
+
+1. **Collect.** [The collectors](docs/news-collection.md) deduplicate articles, track revisions and preserve publication and receipt times separately.
+2. **Review.** A dedicated Codex task on the research computer scores eligible text. The cloud accepts verified numerical features. If the reader is offline, reviews wait while cloud checks and settlement continue.
+3. **Align.** Use the same delivery contract at both ends of a futures window. Keep no-news controls separate from missing reviews. [Company drivers](docs/issuer-drivers.md) determine which company events qualify.
+4. **Compare.** Shared Ridge and pooled XGBoost use the same test keys within a comparison. Company forecasts need all three arms, matching issue times and settled outcomes.
+5. **Seal.** Inputs must be available by cutoff. Prices observed later settle the forecast. Late reviews never change it.
+
+新闻发布时间用于历史研究。前向预测还要求实际收件和评分都赶在截止前。无相关新闻、缺评和来源不可用是三种不同状态。
+
+## Data and coverage
+
+| Data | Clock and use |
+| --- | --- |
+| [Past database schema](docs/collector-labs/past-core.schema.sql) · `tri_history.sqlite3` | Historical publication, revision and collection times. Backfilled research only. |
+| [Live database schema](docs/collector-labs/live-core.schema.sql) · `stream.sqlite3` | Actual receipt and scoring availability. No retrospective issuance. |
+
+The schemas create empty databases. Private records stay in the research environment. Older snapshots in this repository do not power live forecasts.
+
+| Source | Historical | Live | Status |
 | --- | --- | --- | --- |
-| 新浪财经 | [历史回溯与分页](scripts/relay_history.py) · [新浪解析器](crawler/sina_impl/) | [实时采集与加密中转](scripts/cloud_relay.py) · [新浪采集器](crawler/sina.py) | 现行 |
-| BBC | [历史回溯与分页](scripts/relay_history.py) · [BBC 解析器](crawler/bbc_impl/) | [实时采集与加密中转](scripts/cloud_relay.py) · [BBC 采集器](crawler/bbc.py) | 现行 |
-| EIA 官方库存发布 | [Past：按各期原始公告回溯](docs/collector-labs/README.md#eia-weekly-petroleum-status-report) | [Live：官方发布收件](docs/collector-labs/eia_wpsr.py) · [测试](docs/collector-labs/test_eia_wpsr.py) | 两条官方入口实跑通过；本次实时读到的为已发布旧报告，不计作当时可用，未上线 |
-| GOV.UK 能源制裁公告 | [Past：按公开 API 日期窗口回溯](docs/collector-labs/README.md#govuk-oil-policy-announcements) | [Live：按实际响应时间记收件](docs/collector-labs/govuk_oil_press.py) · [测试](docs/collector-labs/test_govuk_oil_press.py) | 两条采集入口已验收；实时样本尚无命中，未上线 |
-| 欧盟理事会官方公告 | 官方历史索引测试未通过 | [RSS 探针代码](docs/collector-labs/council_eu_rss.py) | 仅保留试验包；不计为双链路或启用来源 |
-| Financial Times | 暂停新增 | 暂停新增 | 保留历史研究记录，不再自动采集 |
+| Sina Finance | [Archive](scripts/relay_history.py) · [Parser](crawler/sina_impl/) | [Relay](scripts/cloud_relay.py) · [Collector](crawler/sina.py) | Active |
+| BBC | [Archive](scripts/relay_history.py) · [Parser](crawler/bbc_impl/) | [Relay](scripts/cloud_relay.py) · [Collector](crawler/bbc.py) | Active |
+| EIA | [Weekly releases](docs/collector-labs/README.md#eia-weekly-petroleum-status-report) | [Reader](docs/collector-labs/eia_wpsr.py) · [Tests](docs/collector-labs/test_eia_wpsr.py) | Research only. A late retrieval cannot establish advance availability. |
+| GOV.UK | [Policy archive](docs/collector-labs/README.md#govuk-oil-policy-announcements) | [Reader](docs/collector-labs/govuk_oil_press.py) · [Tests](docs/collector-labs/test_govuk_oil_press.py) | Research only. No qualifying live event yet. |
+| EU Council | Historical index unverified | [RSS probe](docs/collector-labs/council_eu_rss.py) | Experimental |
+| Financial Times | Existing archive only | Paused | No new collection |
 
-## 本地核验与预览
+新浪与 BBC 在云端采集。FT 暂停新增，官方发布源仍处于研究阶段。各环节时间统一显示为 UTC。
 
-在仓库根目录用 Python 3.10 或更高版本运行。以下命令使用[汇总数据](docs/research/metrics.json)和仓库快照，无需下载行情或配置账号。
+[Schedule](.github/workflows/crawl.yml) · [Relay index](https://github.com/jonehandson11-spec/News-AI-quant-project/blob/codex/news-relay/relay/index.json) · [Three-source replay](docs/research/three-source-replay.md) · [Event clustering and decay](docs/research/event-decay.md)
+
+## Local verification
+
+From the repository root, use Python 3.10 or later. These steps check [archived metrics](docs/research/metrics.json) and build the local site without credentials.
 
 ```sh
 python docs/research/check_metrics.py
@@ -54,6 +60,6 @@ python web/build_site.py --output _site
 python -m http.server 4187 --bind 127.0.0.1 --directory _site
 ```
 
-本地预览地址为 `http://127.0.0.1:4187/`，两个看板的路径分别为 `/gvs04/` 和 `/predict/`。联网时读取云端结果，连接失败时使用随站快照。
+Open [Backtest](http://127.0.0.1:4187/gvs04/#studies), [Predict](http://127.0.0.1:4187/predict/) or [Workflow](http://127.0.0.1:4187/gvs04/#workflow). The online feed refreshes while the page is visible. Offline views label saved data.
 
-[行情建库](docs/price-store.md) · [网页与 API](web/README.md) · [新闻事件查询](docs/news-price-query.md) · [部署说明](deploy/README.md)
+[Price storage](docs/price-store.md) · [Web and API](web/README.md) · [News event queries](docs/news-price-query.md) · [Deployment](deploy/README.md)

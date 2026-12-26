@@ -107,6 +107,7 @@ export function createWorkflow({h,useState,useEffect}) {
         h('p',{className:'wfNote'},tag?'':t('评分包最近签收 ','Review package received ')+utc(meta.lastReceipt)+'  ·  ',
           t('最近回放完成 ','Replay completed '),utc(meta.backtestAt),'  ·  ',n(meta.nWalk),t(' 个资产小时',' asset-hours'),
           t('。评分按任务、结算按模型组记录计数。',' · Reviews count tasks. Settlements count model-arm records.')),
+        en&&h('p',{lang:'zh-CN',className:'zhContext'},tag?'规则组无需 LLM 评分。':'应评 '+n(meta.eligible)+' 份，已评 '+n(meta.scored)+' 份，待评或缺评 '+n(meta.missing)+' 份。','已结 '+n(meta.settled)+' 条，待结 '+n(meta.pending)+' 条。各组按预测记录计数。'),
         h('div',{className:'wfBlock'},heading(t('最近终价可用的一笔已结预测','A settled forecast with the latest known outcome'),
           t('以下五个时刻来自同一条已核验记录。终价可用后才能结算，系统未单列结算执行时刻。','All five times come from one verified row. The settlement job time is not recorded separately from outcome availability.')),
           stamp?h('div',{className:'wfTimeline'},[['cutoff','输入截止','Input cutoff'],['issued','签发','Issued'],['t','预测起点','Start'],['target','目标时点','Target'],['known','终价可用','Outcome known']].map(([k,a,b])=>
