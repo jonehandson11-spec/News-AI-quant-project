@@ -35,6 +35,11 @@ h1{font-size:clamp(26px,2.4vw,36px);letter-spacing:-1.25px;line-height:1.18;font
 .frame{background:white;border:1px solid #d5e0e5;box-shadow:0 4px 14px #18334905;border-radius:16px;--pad:clamp(18px,2vw,30px)}
 .filters{display:grid;grid-template-columns:1.18fr .8fr 1fr 1.65fr;gap:18px;border-bottom:1px solid #e1e9ec;padding:19px var(--pad) 21px}
 .control{position:relative;min-width:0}
+.horizon{height:40px;padding:3px;background:#edf2f4;border:1px solid #d5e0e5}
+.horizon button{flex:1;padding:0 4px;min-height:100%;font-size:13px}
+.horizon button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #123b492b;color:var(--ink)}
+.control.single select{color:#2c5366;opacity:1;padding-right:6px;cursor:default}
+.control.single svg{display:none}
 .control span{display:block;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.03em;margin:0 0 6px}
 select{appearance:none;display:block;width:100%;height:40px;padding:0 32px 0 13px;border:1px solid #d0dde3;background:#fff;border-radius:8px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px;font-weight:550}
 select:hover:enabled{border-color:#88a7b3}
@@ -89,7 +94,16 @@ select:hover:enabled{border-color:#88a7b3}
 #navigator[data-size="3"] i{z-index:2}
 .caption{margin:11px 0 17px}
 #windows{white-space:nowrap;color:#3e5868}
-#values{border-top:1px solid #e1e9ec;color:#405f71;white-space:pre-wrap;padding:13px 0;font-size:13px;line-height:1.75;font-weight:500}
+.readout,.pointNav{display:flex;align-items:center;gap:7px}
+.readout{border-top:1px solid #e1e9ec;justify-content:space-between}
+.pointNav{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap;gap:4px;padding-block:5px}
+.pointNav button{border:1px solid var(--line);width:32px}
+.pointNav span{min-width:40px;text-align:center}
+#values{color:#405f71;white-space:pre-wrap;padding:13px 0;font-size:13px;line-height:1.75;font-weight:500}
+#tip.daily{min-width:min(239px,100%);padding:9px 13px}
+#tip.daily div{padding-block:2px}
+#tip.daily div:first-child{font-size:12px;border:0;padding-bottom:2px;margin:0;font-weight:400}
+#tip.daily div:nth-child(2){border-bottom:1px solid #ffffff36;padding-bottom:6px;margin-bottom:4px}
 .foot{padding:13px 4px;flex-wrap:wrap;gap:6px;overflow-wrap:anywhere}
 details{margin:5px 3px 34px;border-top:1px solid var(--line)}
 summary{gap:9px;min-height:48px;cursor:pointer;list-style:none;color:#395568;font-size:14px;font-weight:600}
@@ -141,6 +155,16 @@ details[open] summary svg:last-child{transform:rotate(180deg)}
   .frame{--pad:13px;border-radius:13px}
   .filters{grid-template-columns:.94fr 1.06fr;gap:10px 12px;padding:13px var(--pad) 14px}
   select{font-size:13px;padding-left:9px;padding-right:24px;height:37px}
+  .horizon{height:37px}
+  .horizon button{font-size:12px}
+  .pointNav{gap:2px;font-size:12px}
+  .pointNav span{min-width:32px}
+  #tip.daily{font-size:11.5px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px;width:100%;padding:7px 10px;left:0!important}
+  #tip.daily.below{top:auto;bottom:30px}
+  #tip.daily div{gap:4px;padding-block:2px}
+  #tip.daily div:first-child,#tip.daily div:nth-child(2){font-size:10.5px;flex-direction:column;align-items:flex-start;gap:1px;border-bottom:1px solid #ffffff36;margin-bottom:3px;padding-bottom:4px}
+  #tip.daily div:nth-child(odd):last-child{grid-column:span 2}
+  #tip.daily div:first-child strong,#tip.daily div:nth-child(2) strong{font-size:11.5px}
   .control svg{width:15px;right:6px;bottom:10px}
   .control span{font-size:11px;margin-bottom:3px}
   .chartHead{display:flex;flex-direction:column-reverse;align-items:stretch;gap:8px;margin:12px 0 4px}
@@ -166,6 +190,8 @@ details[open] summary svg:last-child{transform:rotate(180deg)}
   .foot span{min-width:0}
 }
 @media(max-width:365px){
+  #tip.daily,#tip.daily div:first-child strong,#tip.daily div:nth-child(2) strong{font-size:10px}
+  #tip.daily{column-gap:8px;padding-inline:7px}
   .page{width:calc(100% - 18px)}.bar{gap:12px}.lang:before{display:none}
   .brand{font-size:15px}.flow{font-size:12px}.frame{--pad:10px}
   .legend button{font-size:11.5px}#range{font-size:10px}

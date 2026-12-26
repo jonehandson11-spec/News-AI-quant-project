@@ -11,7 +11,7 @@ MONITOR_FILES = ("index.html", "app.mjs", "research.mjs", "style.css", "snapshot
                  "drivers.mjs", "drivers.json", "news.json")
 GVS_FILES = ("index.html", "app.js", "app.css", "board.mjs", "monitor.mjs", "chart.mjs", "series.mjs", "monitor.css",
              "workflow.mjs", "workflow.css", "coverage.mjs", "coverage-frozen.json", "mark.svg",
-             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json")
+             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json", "daily-v1.json")
 PREDICT_FILES = ("index.html",)
 PRICE_QUERY_URL = "https://news-price-query-en.onrender.com/"
 REDIRECT_PAGE = f"""<!doctype html>

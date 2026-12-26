@@ -1,5 +1,5 @@
-// Read-only chart projection of board-feed.watch(). All numeric values below
-// are one-hour returns in percent. No price levels or fitted values are derived.
+// The hourly board and the sealed next-session replay have separate readers.
+// Both use percentage returns. No levels, compounding or fitted values.
 const futures = ['Brent','WTI','GC=F'];
 const primary = [...futures,'GLD'];
 // Keep the full board_prices.MARKET selectable even with no forward issues.
@@ -11,6 +11,37 @@ const finite = v => Number.isFinite(v) ? v : null;
 const time = v => typeof v==='string' && v.endsWith('Z') && Number.isFinite(Date.parse(v)) ? v : null;
 const hour = r => time(r.t) && time(r.target) && Date.parse(r.target)-Date.parse(r.t)===3600000 &&
   (!futures.includes(r.asset) || !!r.contract);
+
+export const dailyVersion='gvs04-all-46d14f86d9f9ae89';
+const dailyHash='5e6df6f44971bd89e52e2d0abaf878f72e062c160c2e5ba39c467712e5319a6a';
+export async function decodeDaily(bytes){
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+  if(hex!==dailyHash)throw Error('Unexpected daily replay digest');
+  const data=JSON.parse(new TextDecoder().decode(bytes));
+  if(data.schema!==1 || data.type!=='historical-replay' || data.horizon!=='1d' ||
+     data.unit!=='percent' || data.version!==dailyVersion) throw Error('Invalid daily replay');
+  return data;
+}
+export async function loadDaily(){
+  const response=await fetch(new URL('./daily-v1.json?v='+dailyHash.slice(0,12),import.meta.url),
+    {credentials:'omit',signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw Error('Daily replay unavailable');
+  return decodeDaily(await response.arrayBuffer());
+}
+const utcMinute=m=>new Date(m*60000).toISOString().replace('.000Z','Z');
+export function dailyFor(data,mode,asset,model){
+  if(mode!=='backtest'||data?.version!==dailyVersion||data.type!=='historical-replay'||
+     data.horizon!=='1d'||!Object.hasOwn(data.series,asset)||
+     !['pooled_xgb','shared_heads'].includes(model))return [];
+  const ridge=model==='shared_heads';
+  const rows=data.series[asset].map(([start,end,contract,actual,xgb,shared,xgbPrice,sharedPrice])=>({
+    t:utcMinute(start),target:utcMinute(end),horizon:'1d',contract,actual,
+    model:ridge?shared:xgb,price:ridge?sharedPrice:xgbPrice
+  }));
+  return [{id:'backtest/daily/'+dailyVersion,label:'GVS 04 · Layered',zh:'GVS 04 · 分层评分',
+    source:'Daily replay',horizon:'1d',version:dailyVersion,rows}];
+}
 
 export function assetsFor(data,mode) {
   const q=data?.queries || {};

@@ -1,6 +1,6 @@
 import {watch} from '../board-feed.mjs';
-import {assetsFor,seriesFor} from './series.mjs?v=m1';
-import {commonRows,makeChart,transform} from './chart.mjs?v=m1';
+import {assetsFor,seriesFor,dailyFor,loadDaily} from './series.mjs?v=d1';
+import {commonRows,makeChart,transform} from './chart.mjs?v=d1';
 
 const root=document.querySelector('#research');
 const url=new URL(location.href);
@@ -41,6 +41,9 @@ function monitor(){
   let metric=['direction','magnitude'].includes(url.searchParams.get('view'))?url.searchParams.get('view'):'return';
   let selected=url.searchParams.get('sample')||'';
   let data=null,status='loading',stop=null,active=null;
+  const daily=()=>horizon==='1d';
+  const hourlyCache=new Map();
+  let dailyRequest=null,generation=0,lastHourly='';
   let shown=['actual','model'],priorMode='';
   const names={Brent:['Brent crude','布伦特原油'],WTI:['WTI crude','WTI 原油'],'GC=F':['Gold futures','黄金期货'],GLD:['GLD · Gold ETF','GLD 黄金 ETF']};
   const companies={'0386.HK':'Sinopec','0857.HK':'PetroChina','0883.HK':'CNOOC','2222.SR':'Saudi Aramco','ATD.TO':'Couche-Tard',
@@ -66,7 +69,13 @@ function monitor(){
     <div class="intro"><div><h1 id="title"></h1><p id="subtitle"></p></div>
     <div id="mode" class="seg mode">${buttons(['backtest','predict'],'mode')}</div></div>
     <section class="frame" aria-label="Forecast comparison">
-      <div class="filters">${['asset','horizon','model','sample'].map(select).join('')}</div>
+      <div class="filters">
+        ${select('asset')}
+        <div class="control"><span id="horizonTitle"></span>
+          <div class="seg horizon" id="horizon" role="group" aria-labelledby="horizonTitle">${buttons(['1h','1d'],'horizon')}</div>
+        </div>
+        ${select('model')}${select('sample')}
+      </div>
       <div id="empty" role="status" hidden></div>
       <div id="chartArea" hidden>
         <div class="chartHead">
@@ -88,7 +97,13 @@ function monitor(){
           </div><button id="next">${icon('right')}</button>
         </div>
         <div class="caption"><span id="hint"></span><span id="windows"></span></div>
-        <div id="values"></div>
+        <div class="readout"><div id="values"></div>
+          <div class="pointNav">
+            <button id="pointPrev">${icon('left')}</button>
+            <span id="pointLabel"></span>
+            <button id="pointNext">${icon('right')}</button>
+          </div>
+        </div>
       </div>
     </section>
     <div class="foot"><span id="fresh"></span><span id="version"></span></div>
@@ -118,13 +133,13 @@ function monitor(){
     const assets=assetsFor(data,mode);
     if(!assets.includes(asset))asset='Brent';
     options('asset',assets.map(k=>[k,name(k)]),asset);
-    options('horizon',[['1h',T('1 hour','1 小时')],['1d',T('1 day · No series','1 天 · 暂无曲线')]],horizon);
     options('model',[['pooled_xgb','XGBoost'],['shared_heads','Shared Ridge']],model);
-    const groups=horizon==='1h'?seriesFor(data,mode,asset,model):[];
+    const groups=(daily()?dailyFor:seriesFor)(data,mode,asset,model);
     const old=active;
     active=groups.find(g=>g.id===selected)||groups[0]||null;
     if(data&&!groups.some(g=>g.id===selected))selected='';
-    $('sample').disabled=!groups.length;
+    $('sample').disabled=!groups.length||daily();
+    $('sample').parentElement.classList.toggle('single',daily());
     const desc=g=>en?g.label:g.zh;
     options('sample',groups.length?groups.map(g=>[g.id,desc(g)+(groups.filter(o=>desc(o)===desc(g)).length>1?' · '+String(g.version||'').slice(-9):'')]):[['',status==='loading'?T('Loading…','加载中…'):'—']],active?.id||'');
     $('sample').title=active?desc(active):'';
@@ -137,22 +152,26 @@ function monitor(){
     $('chartArea').hidden=!rows.length;
     $('empty').hidden=!!rows.length;
     if(!rows.length){
-      const loading=status==='loading'&&horizon==='1h';
+      const loading=status==='loading';
+      const unavailable=daily()&&forward();
       $('empty').classList.toggle('loading',loading);
       $('empty').replaceChildren();
       const p=document.createElement('b'),sub=document.createElement('span');
-      p.textContent=horizon==='1d'?T('No daily time series','暂无日频逐点数据'):loading?T('Loading observations…','正在加载观测值…'):
+      p.textContent=unavailable?T('No settled daily forecasts','暂无已结算的日频前向预测'):loading?T('Loading observations…','正在加载观测值…'):
         !data?T('Data unavailable','暂时无法读取数据'):forward()?T('No settled forecasts for this selection','当前选择没有已结算预测'):T('No matching backtest','当前选择没有匹配回测');
-      sub.textContent=horizon==='1d'?forward()?T('Only one-hour settlements are published here.','目前仅有逐小时结算记录。'):
-          T('Daily research is published as summaries. Hourly values are not combined.','日频研究仅有汇总。小时结果没有拼接成日频。'):
+      sub.textContent=unavailable?T('Daily observations are available in Backtest. Forward has hourly settlements only.','逐日记录在历史回测中。真实前向目前只有小时结算。'):
+          daily()&&!loading?T('Could not verify the saved daily sample. Retry to reload it.','封存的日频样本加载或校验失败，请重试。'):
           loading?'':!data?T('The monitor retries automatically.','稍后自动重试。'):T('Try another asset or model. Missing observations stay blank.','可切换资产或模型，缺测保留为空。');
       $('empty').append(p,sub);
       if(!loading){
         const back=document.createElement('button');back.textContent=horizon==='1d'?T('View 1 hour','查看 1 小时'):T('View Brent · XGBoost','查看布伦特 · XGBoost');
-        back.onclick=()=>{if(horizon==='1d')horizon='1h';else{asset='Brent';model='pooled_xgb';}selected='';refresh(true);};
+        back.onclick=()=>{if(daily())return setHorizon('1h');asset='Brent';model='pooled_xgb';selected='';refresh(true);};
         $('empty').append(back);
-        if(horizon==='1d'&&!forward()){
-          const a=document.createElement('a');a.href='../gvs04/#studies';a.textContent=T('Daily research summaries ↗','日频研究汇总 ↗');$('empty').append(a);
+        if(daily()){
+          const action=document.createElement('button');
+          action.textContent=unavailable?T('View daily backtest','查看日频回测'):T('Retry','重试');
+          action.onclick=()=>unavailable?setMode('backtest'):load();
+          $('empty').append(action);
         }
       }
     }
@@ -169,7 +188,8 @@ function monitor(){
     const state=network?(forward()?T('Feed checked','数据核对'):T('Replay completed','回测完成')):T('Saved sample · Last start','封存样本 · 最后起点');
     $('fresh').textContent=rows.length?state+'  '+date(stamp)+' UTC':'';
     $('version').textContent=active?.version?T('Version ','版本 ')+active.version:'';
-    $('note').textContent=forward()?
+    $('note').textContent=daily()?
+      T('Frozen GVS 04 replay. Each forecast runs from one session’s reference time to the next. The tooltip shows both UTC timestamps. Weekends, holidays and daylight saving can change the elapsed hours. Displayed errors use rounded returns.','封存的 GVS 04 历史回测。每个点从当日取价时刻到下一交易日对应时刻，提示框显示两端 UTC 时间。周末、假期和夏令时会改变间隔。图中误差按已舍入收益率计算。'):forward()?
       T('Only settled forecasts issued before the window are shown. A missing model or control stays blank. Company GVS requires three matched arms.','仅显示窗口前已签发且已结算的预测。公司 GVS 要求三组同键配对，缺测保留为空。'):
       T('Historical replay uses archived observations. The same hour may have different model versions in separate samples.','历史回放只使用所选样本。同一时点的不同版本分开查看。');
     chart.render(rows,{metric,visible:['actual','model','price'].filter(k=>shown.includes(k)),T,preserve:preserve&&active?.id===old?.id});
@@ -177,14 +197,17 @@ function monitor(){
   }
   const chart=makeChart(root,(part,[offset,size],all)=>{
     const end=offset+size===all.length;
-    $('range').textContent=date(part[0].t)+' – '+date(part.at(-1).t)+' UTC';
-    $('windows').textContent=T(`${size} of ${all.length} windows`,`${size} / ${all.length} 个时点`);
+    $('range').textContent=daily()?part[0].t.slice(0,10)+' – '+part.at(-1).t.slice(0,10)+T(' · Start dates',' · 起始日期'):
+      date(part[0].t)+' – '+date(part.at(-1).t)+' UTC';
+    $('windows').textContent=daily()?T(`${size} of ${all.length} days`,`${size} / ${all.length} 个交易日`):
+      T(`${size} of ${all.length} windows`,`${size} / ${all.length} 个时点`);
     $('plot').setAttribute('aria-label',name(asset)+' · '+$('unit').textContent+' · '+$('range').textContent);
     $('prev').disabled=offset===0;$('next').disabled=end;
     $('in').disabled=size<=3;$('out').disabled=size===all.length;
     each('last',(el,k)=>{
-      el.disabled=k!=='all'&&Number(k)>=all.length;
-      press(el,k==='all'?size===all.length:end&&size===Number(k));
+      const n=period(k);
+      el.disabled=k!=='all'&&n>=all.length;
+      press(el,k==='all'?size===all.length:end&&size===n);
     });
     const result=[];
     const paired=commonRows(part,shown,metric);
@@ -200,17 +223,31 @@ function monitor(){
     $('values').textContent=result.join('     /     ')+T('  ·  '+paired.length+' paired','  ·  '+paired.length+' 对');
     $('values').hidden=!result.length;
   });
+  const period=k=>daily()?({'24':5,'72':20,'168':60})[k]:Number(k);
   function labels(){
     document.documentElement.lang=en?'en':'zh-CN';
     document.title=title+' · '+T(forward()?'Forward':'Backtest',forward()?'事前预测':'历史回测');
     $('title').textContent=T(title,'预测与回测看板');
-    $('subtitle').textContent=T(forward()?'Issued before the window · 事前签发，仅显示已结算预测':'Historical replay · 历史回测，同一时点比较实际与预测',
+    $('subtitle').textContent=daily()&&!forward()?T('One trading day · 历史回测，从当日到下一交易日','历史回测 · 当日至下一交易日对应时刻的收益率'):
+      T(forward()?'Issued before the window · 事前签发，仅显示已结算预测':'Historical replay · 历史回测，同一时点比较实际与预测',
       forward()?'真实前向 · 只看窗口前已签发、现已结算的预测':'历史回测 · 同一资产、同一时点比较实际与预测');
     $('flow').firstChild.textContent=T('Workflow ','工作流程 ');
     press($('en'),en);press($('zh'),!en);
     each('mode',(el,v)=>{press(el,v===mode);el.textContent=v==='predict'?T('Forward','真实前向'):T('Backtest','历史回测');});
     each('metric',(el,v)=>{press(el,v===metric);el.textContent=T(...metricNames[v]);});
-    each('last',(el,v)=>{el.textContent=v==='all'?T('All','全部'):v;el.title=v==='all'?T('All windows','全部时点'):T('Last '+v+' windows','最近 '+v+' 个时点');});
+    each('horizon',(el,v)=>{
+      press(el,v===horizon);
+      el.textContent=v==='1d'?T('1 day','1 天'):T('1 hour','1 小时');
+      el.title=v==='1d'?T('One trading day','1 个交易日'):T('One hour','1 小时');
+    });
+    each('last',(el,v)=>{
+      const n=period(v);
+      el.textContent=v==='all'?T('All','全部'):n;
+      el.title=v==='all'?T('All windows','全部时点'):T('Last '+n+' windows','最近 '+n+' 个时点');
+    });
+    $('pointLabel').textContent=daily()?T('Day','逐日'):T('Point','逐点');
+    label('pointPrev',T('Previous observation','上一个时点'));
+    label('pointNext',T('Next observation','下一个时点'));
     for(const [id,pair] of Object.entries({asset:['Asset','资产'],model:['Model','模型'],horizon:['Horizon','预测区间'],sample:['Sample','样本']}))$(id+'Title').textContent=T(...pair);
     $('unit').textContent=T(...metricNames[metric])+(metric==='direction'?'':' (%)');
     $('reset').querySelector('span').textContent=T('Reset','重置');
@@ -219,8 +256,8 @@ function monitor(){
       T('Pinch to zoom  ·  Drag  ·  Tap to pin','双指缩放 · 左右拖动 · 点按锁定'):
       T('Scroll to zoom  ·  Drag to pan  ·  Click a point to pin','滚轮缩放  ·  左右拖动  ·  点击锁定时点');
     $('diagTitle').textContent=T('Chart notes & diagnostics','图表说明与诊断');
-    $('meaning').textContent=T('Points are one-hour returns in %, equally spaced by observed UTC start. Lines break at gaps or contract changes. Direction uses the sign and excludes flat outcomes from the match rate. Magnitude is the absolute return. Metrics use only times shared by all visible lines. MAE is in percentage points (pp).',
-      '各点为 1 小时收益率，按已观测 UTC 起点等距排列。缺测或换合约处断线。方向按正负判断，实际平盘不计入一致率。幅度为收益率的绝对值。指标只用当前可见曲线都有记录的时点，平均绝对误差单位为百分点。');
+    $('meaning').textContent=T('Each point shows the '+(daily()?'next-session':'one-hour')+' return in %. The gap is forecast minus actual, in percentage points (pp). A positive gap means the forecast was higher. Use the arrows to step through observations. Equal spacing follows observed starts. Lines break at gaps or contract changes. Direction match excludes flat outcomes. Magnitude is absolute return. MAE uses only common times of all visible lines.',
+      '每点为'+(daily()?'一个交易日':'一小时')+'的收益率。偏差为预测减实际，正数表示预测偏高，单位为百分点。用左右键逐点查看。按观测起点等距排列，缺测或换合约处断线。方向一致率排除实际平盘。幅度取绝对值，平均绝对误差只使用所有可见曲线都有记录的时点。');
     const links=forward()?
       [['paper','Settlements','已结算记录'],['coverage','Coverage','覆盖'],['issuer','Company details','公司明细'],['quotes','Quote timing','行情时效'],['versions','Versions','版本'],['sources','Sources','数据源']]:
       [['studies','Research summaries','研究汇总'],['rolling','Error distribution','误差分布'],['issuer','Company details','公司明细'],['versions','Versions','版本'],['runs','Run history','运行记录'],['sources','Sources','数据源']];
@@ -230,31 +267,56 @@ function monitor(){
     }));
   }
   function load(){
-    stop?.();status='loading';data=null;active=null;
+    const current=++generation;
+    stop?.();stop=null;data=null;active=null;
+    if(!daily())data=hourlyCache.get(mode)||null;
+    status=daily()&&forward()?'unavailable':data?'cached':'loading';
     labels();refresh();
+    if(daily()){
+      if(forward())return;
+      dailyRequest??=loadDaily().catch(e=>{dailyRequest=null;throw e;});
+      dailyRequest.then(doc=>{
+        if(current!==generation)return;
+        status='snapshot';data=doc;refresh(true);
+      },()=>{
+        if(current!==generation)return;
+        status='offline';refresh();
+      });
+      return;
+    }
     stop=watch(mode,(doc,state)=>{
-      const old=data;status=state;data=doc;
+      if(current!==generation)return;
+      const old=data;status=state;
+      if(doc){data=doc;hourlyCache.set(mode,doc);}
       refresh(true,!!old);
     });
   }
-  each('mode',(el,k)=>el.onclick=()=>{
+  function setHorizon(k){
+    if(k===horizon)return;
+    if(!daily())lastHourly=selected;
+    horizon=k;selected=daily()?'':lastHourly;
+    locationState();load();
+  }
+  function setMode(k){
     if(k===mode)return;
-    mode=k;selected='';$('details').open=false;locationState();load();
-  });
+    mode=k;selected='';lastHourly='';$('details').open=false;locationState();load();
+  }
+  each('mode',(el,k)=>el.onclick=()=>setMode(k));
+  each('horizon',(el,k)=>el.onclick=()=>setHorizon(k));
   each('metric',(el,k)=>el.onclick=()=>{metric=k;labels();refresh(false,true);});
   each('series',(el,k)=>el.onclick=()=>{
     if(shown.includes(k)&&shown.length===1)return;
     shown=shown.includes(k)?shown.filter(x=>x!==k):[...shown,k];
     refresh(false,true);
   });
-  each('last',(el,k)=>el.onclick=()=>k==='all'?chart.reset():chart.last(Number(k)));
+  each('last',(el,k)=>el.onclick=()=>k==='all'?chart.reset():chart.last(period(k)));
   $('asset').onchange=e=>{asset=e.target.value;selected='';refresh(true);};
   $('sample').onchange=e=>{selected=e.target.value;refresh(true);};
-  $('horizon').onchange=e=>{horizon=e.target.value;selected='';refresh(true);};
   $('model').onchange=e=>{model=e.target.value;refresh(true,true);};
   $('in').onclick=()=>chart.zoom(.64);$('out').onclick=()=>chart.zoom(1.6);
   $('reset').onclick=()=>chart.reset();
   $('prev').onclick=()=>chart.pan(-1);$('next').onclick=()=>chart.pan(1);
+  $('pointPrev').onclick=()=>chart.step(-1);$('pointNext').onclick=()=>chart.step(1);
   function language(isEn){
     en=isEn;
     try{localStorage.setItem(storage,en?'en':'zh');}catch{}

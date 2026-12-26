@@ -56,10 +56,10 @@ class SiteBuildTests(unittest.TestCase):
             gvs = output / "gvs04"
             self.assertEqual({p.name for p in gvs.iterdir()}, {"index.html", "app.js", "app.css", "board.mjs", "monitor.mjs", "chart.mjs", "series.mjs", "monitor.css",
                                 "workflow.mjs", "workflow.css", "coverage.mjs", "coverage-frozen.json", "mark.svg",
-             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json", "results.json"})
+             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json", "daily-v1.json", "results.json"})
             for name in ("index.html", "app.js", "app.css", "board.mjs", "monitor.mjs", "chart.mjs", "series.mjs", "monitor.css",
                                 "workflow.mjs", "workflow.css", "coverage.mjs", "coverage-frozen.json", "mark.svg",
-             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json"):
+             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json", "daily-v1.json"):
                 self.assertEqual((gvs / name).read_bytes(), (ROOT / "web" / "gvs04" / name).read_bytes())
             with gzip.open(ROOT / "web" / "gvs04" / "results.json.gz", "rb") as handle:
                 self.assertEqual((gvs / "results.json").read_bytes(), handle.read())
@@ -88,7 +88,7 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertEqual({p.name for p in (output / "gvs04").iterdir()},
                                  {"index.html", "app.js", "app.css", "board.mjs", "monitor.mjs", "chart.mjs", "series.mjs", "monitor.css",
                                 "workflow.mjs", "workflow.css", "coverage.mjs", "coverage-frozen.json", "mark.svg",
-             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json", "results.json"})
+             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json", "daily-v1.json", "results.json"})
                 self.assertFalse((output / "monitor" / "old.json").exists())
                 result = output / "gvs04" / "results.json"
                 self.assertEqual(result.read_bytes(), b'{"a":[1,2]}')
@@ -161,7 +161,7 @@ class SiteBuildTests(unittest.TestCase):
         gvs.mkdir(parents=True)
         for name in ("index.html", "app.js", "app.css", "board.mjs", "monitor.mjs", "chart.mjs", "series.mjs", "monitor.css",
                                 "workflow.mjs", "workflow.css", "coverage.mjs", "coverage-frozen.json", "mark.svg",
-             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json"):
+             "studies.mjs", "studies.css", "research-v1.json", "research-manifest.json", "daily-v1.json"):
             (gvs / name).write_bytes(name.encode("ascii"))
         (gvs / "results.json.gz").write_bytes(gzip.compress(b'{"a":[1,2]}'))
         (root / "web" / "board-feed.mjs").write_bytes(b"watch")

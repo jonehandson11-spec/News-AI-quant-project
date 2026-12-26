@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {combine} from './board-feed.mjs';
-import {assetsFor,seriesFor} from './gvs04/series.mjs';
-import {commonRows,limitView,magnify,split,transform} from './gvs04/chart.mjs';
+import {assetsFor,seriesFor,decodeDaily,dailyFor} from './gvs04/series.mjs';
+import {commonRows,errorText,limitView,magnify,split,transform} from './gvs04/chart.mjs';
 
 test('zoom around the pointer, clamp both boundaries and support tiny samples',()=>{
   assert.deepEqual(magnify(497,[425,72],.5,1),[461,36]);
@@ -32,6 +32,71 @@ test('only common rows drive metrics, with a separate non-flat direction denomin
 const load=folder=>JSON.parse(gunzipSync(readFileSync(new URL('./'+folder+'/results.json.gz',import.meta.url))));
 const past=load('gvs04'), forward=load('predict');
 const xgb='pooled_xgb', ridge='shared_heads';
+const dailyBytes=readFileSync(new URL('./gvs04/daily-v1.json',import.meta.url));
+test('daily snapshot is pinned, contains only rounded returns and is excluded from Forward', async()=>{
+  const d=await decodeDaily(dailyBytes);
+  await assert.rejects(decodeDaily(dailyBytes.subarray(1)),/digest/);
+  assert.deepEqual(Object.keys(d).sort(),['columns','horizon','schema','series','type','unit','version']);
+  assert.deepEqual(d.columns,['startUTCMinute','endUTCMinute','contract','actual','xgb','ridge','xgbPrice','ridgePrice']);
+  assert.deepEqual(Object.keys(d.series).sort(),assetsFor(null,'backtest').sort());
+  assert.deepEqual(dailyFor(d,'predict','Brent',xgb),[]);
+  assert.deepEqual(dailyFor(d,'backtest','Brent','unknown'),[]);
+  assert.deepEqual(seriesFor(d,'backtest','Brent',xgb),[]);
+  assert.equal(errorText(.8507,.4192),'+0.4315 pp');
+  assert.equal(errorText(-.02,.08),'-0.1000 pp');
+  assert.equal(errorText(-.02,.08,false),'0.1000 pp');
+  for(const block of Object.values(d.series))for(const r of block){
+    assert.equal(r.length,8);
+    assert.ok(r[2]===null || /^(BZ|CL|GC)[A-Z]\d\d\.(NYM|CMX)$/.test(r[2]));
+    for (const v of r.slice(3)){
+      assert.ok(Number.isFinite(v));
+      assert.equal(v,Number(v.toFixed(Math.abs(v)<.00005?5:4)));
+    }
+  }
+});
+test('paired daily rows reproduce all 60 published model summaries within rounding tolerance',async()=>{
+  const d=await decodeDaily(dailyBytes);
+  const g=JSON.parse(readFileSync(new URL('./gvs04/research-v1.json',import.meta.url))).gvs;
+  assert.equal(g.version,d.version);
+  const groups=g.rows.filter(r=>r.horizon==='1d');
+  assert.equal(groups.length,60);
+  for(const family of [xgb,ridge]){
+    const groupsByAsset=Object.entries(d.series).map(([asset])=>[asset,dailyFor(d,'backtest',asset,family)[0].rows]);
+    for(const group of groups.filter(r=>r.model===(family===ridge?'ridge':'xgb'))){
+      const rows=groupsByAsset.filter(([k])=>group.asset==='all'||group.asset===k||
+        (group.asset==='companies'&&!['Brent','WTI','GC=F','GLD'].includes(k))).flatMap(([,a])=>a);
+      assert.equal(rows.length,group.n);
+      assert.equal(new Set(rows.map(r=>r.t.slice(0,10))).size,group.days);
+      const mae=k=>rows.reduce((s,r)=>s+Math.abs(r[k]-r.actual),0)/rows.length;
+      assert.ok(Math.abs(mae('model')-group.layers)<.000101,group.asset);
+      assert.ok(Math.abs(mae('price')-group.price)<.000101,group.asset);
+      const nonzero=rows.filter(r=>r.actual!==0);
+      assert.ok(Math.abs(nonzero.filter(r=>r.actual*r.model>0).length/nonzero.length-group.accuracy)<.00000051);
+    }
+  }
+});
+test('daily traces follow matching target times through weekends and DST, breaking on rolls and missing sessions',async()=>{
+  const d=await decodeDaily(dailyBytes);
+  let total=0,gaps=0,dst=0,weekends=0;
+  for(const asset of Object.keys(d.series)){
+    const rows=dailyFor(d,'backtest',asset,xgb)[0].rows;
+    for(const [i,r] of rows.entries()){
+      assert.equal(r.horizon,'1d');assert.equal(r.issued,undefined);
+      const elapsed=(Date.parse(r.target)-Date.parse(r.t))/3600000;
+      assert.ok([24,48,72,73,96].includes(elapsed));total++;
+      if(i){
+        const prev=rows[i-1];
+        assert.ok(prev.target<=r.t);
+        const gap=split(prev,r);
+        assert.equal(gap,prev.target!==r.t||prev.contract!==r.contract);
+        if(gap)gaps++;
+        if(!gap&&Date.parse(r.t)-Date.parse(prev.t)===73*3600000)dst++;
+        if(!gap&&Date.parse(r.t)-Date.parse(prev.t)===72*3600000)weekends++;
+      }
+    }
+  }
+  assert.equal(total,3078);assert.equal(gaps,31);assert.ok(dst>0&&weekends>0);
+});
 const historical=(data=past,asset='Brent',model=xgb)=>seriesFor(data,'backtest',asset,model);
 const forecast=(data=forward,asset='Brent',model=xgb)=>seriesFor(data,'predict',asset,model);
 const stamp='2026-12-22T14:00:00Z';

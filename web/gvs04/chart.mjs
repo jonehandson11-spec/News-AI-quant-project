@@ -19,8 +19,15 @@ export function magnify(n, [start,span], factor, at=.5, moveTo=at) {
   return limitView(n,start+(span-1)*at-(size-1)*moveTo,size);
 }
 export function split(a,b){
-  return !a || Date.parse(b.t)-Date.parse(a.t)!==HOUR ||
-    (a.contract && b.contract && a.contract!==b.contract);
+  if(!a || a.horizon!==b.horizon || a.contract!==b.contract)return true;
+  // The next traded observation can be days away, including a DST change.
+  return a.horizon==='1d' ? a.target!==b.t : Date.parse(b.t)-Date.parse(a.t)!==HOUR;
+}
+export function errorText(forecast,actual,signed=true){
+  const diff=forecast-actual;
+  const v=signed?diff:Math.abs(diff);
+  const places=Math.abs(v)>0&&Math.abs(v)<.00005?5:4;
+  return (signed&&v>0?'+':'')+v.toFixed(places)+' pp';
 }
 function vertical(values,metric){
   if(metric==='direction') return {ticks:[-1,0,1],low:-1.22,high:1.22};
@@ -67,7 +74,7 @@ export function makeChart(root, changed) {
   let points=new Map(), drag=null, slide=null, inFrame=0;
   const present=v=>v==null?'—':metric==='direction'?
       (v>0?T('Up','上涨'):v<0?T('Down','下跌'):T('Flat','持平')):
-      (v>0&&metric!=='magnitude'?'+':'')+v.toFixed(4)+'%';
+      (v>0&&metric!=='magnitude'?'+':'')+v.toFixed(v&&Math.abs(v)<.00005?5:4)+'%';
   function paintMini(){
     const w=mini.clientWidth,h=mini.clientHeight;
     if(!w||!rows.length)return;
@@ -96,7 +103,8 @@ export function makeChart(root, changed) {
     const w=graph.clientWidth,h=graph.clientHeight,compact=w<530;
     const [a,size]=view, windowRows=rows.slice(a,a+size);
     const {low,high,ticks}=vertical(windowRows.flatMap(r=>visible.map(k=>transform(r[k],metric))),metric);
-    const left=compact?49:64, right=w-(compact?12:19),top=13,bottom=h-43;
+    const daily=windowRows[0].horizon==='1d';
+    const left=compact?49:64, right=w-(compact?12:19),top=13,bottom=h-(daily?32:43);
     const x=i=>size===1?(left+right)/2:left+(right-left)*i/(size-1);
     const y=v=>top+(bottom-top)*(high-v)/(high-low);
     const ticksN=Math.min(size,Math.max(2,Math.floor((right-left)/(compact?78:127))+1));
@@ -108,7 +116,8 @@ export function makeChart(root, changed) {
     for(let j=0;j<ticksN;j++){
       const i=ticksN===1?0:Math.round((size-1)*j/(ticksN-1)), s=windowRows[i].t;
       const align=ticksN===1?'middle':j===0?'start':j===ticksN-1?'end':'middle';
-      bg+=line(x(i),top,x(i),bottom,'vert')+text(x(i),bottom+18,day(s),align)+text(x(i),bottom+33,s.slice(11,16),align);
+      bg+=line(x(i),top,x(i),bottom,'vert')+text(x(i),bottom+(daily?21:18),day(s),align);
+      if(!daily)bg+=text(x(i),bottom+33,s.slice(11,16),align);
     }
     for(let i=1;i<size;i++) if(split(windowRows[i-1],windowRows[i])){
       const mid=(x(i)+x(i-1))/2;
@@ -147,7 +156,10 @@ export function makeChart(root, changed) {
       if(color)word.style.setProperty('--swatch',color);
       tip.append(row);
     }
-    add(minute(r.t)+' UTC');
+    if(r.horizon==='1d'){
+      add(T('Start','起点'),minute(r.t)+' UTC');
+      add(T('End','终点'),minute(r.target)+' UTC');
+    }else add(minute(r.t)+' UTC');
     if(r.contract) add(T('Contract','合约'),r.contract);
     const names={actual:T('Actual','实际'),model:T('Forecast','预测'),price:T('Price only','纯行情')};
     for(const key of visible){
@@ -158,11 +170,17 @@ export function makeChart(root, changed) {
     if(visible.includes('actual')&&visible.includes('model')&&Number.isFinite(r.actual)&&Number.isFinite(r.model)){
       const actual=transform(r.actual,metric),model=transform(r.model,metric);
       if(metric==='direction')add(T('Direction','方向'),actual===0?T('Flat · excluded','平盘 · 不计'):actual===model?T('Match','一致'):T('Mismatch','不同'));
-      else add(T('Abs. error','绝对误差'),Math.abs(actual-model).toFixed(4)+' pp');
+      else{
+        add(T('Forecast − actual','预测 − 实际'),errorText(model,actual));
+        add(T('Abs. error','绝对误差'),errorText(model,actual,false));
+      }
     }
     if(r.issued)add(T('Issued','签发'),minute(r.issued));
     cursor.setAttribute('viewBox',svg.getAttribute('viewBox'));cursor.innerHTML=cross;
     tip.hidden=false;
+    tip.classList.toggle('daily',r.horizon==='1d');
+    const anchor=visible.map(k=>transform(r[k],metric)).find(Number.isFinite);
+    tip.classList.toggle('below',Number.isFinite(anchor)&&y(anchor)<(top+bottom)/2);
     const offset=tip.offsetWidth;
     tip.style.left=clamp(at+offset+17>w?at-offset-13:at+13,0,Math.max(0,w-offset))+'px';
   }
@@ -231,6 +249,13 @@ export function makeChart(root, changed) {
   graph.onpointerup=graph.onlostpointercapture=graph.onpointercancel=finish;
   graph.onpointerleave=()=>{if(pinned===null)clear();};
   graph.ondblclick=()=>{clear();update(0,rows.length);};
+  function step(delta){
+    if(!rows.length||!layout)return;
+    const i=pinned===null?(delta>0?0:view[1]-1):pinned+delta;
+    if(i<0||i>=view[1]){
+      update(view[0]+delta,view[1]);pinned=clamp(i,0,view[1]-1);
+    }else inspect(i,true);
+  }
   graph.onkeydown=e=>{
     if(!rows.length)return;
     if(e.key==='Escape')clear();
@@ -240,10 +265,8 @@ export function makeChart(root, changed) {
     else if(e.key==='End')update(rows.length-view[1],view[1]);
     else if(['ArrowRight','ArrowLeft'].includes(e.key)){
       const delta=e.key==='ArrowRight'?1:-1;
-      const i=pinned===null?(delta>0?0:view[1]-1):pinned+delta;
       if(e.shiftKey)update(view[0]+delta*Math.ceil(view[1]/4),view[1]);
-      else if(i<0||i>=view[1]){update(view[0]+delta,view[1]);pinned=clamp(i,0,view[1]-1);}
-      else inspect(i,true);
+      else step(delta);
     }else return;
     e.preventDefault();
   };
@@ -277,7 +300,7 @@ export function makeChart(root, changed) {
   navigator.onlostpointercapture=navigator.onpointerup=navigator.onpointercancel=()=>{slide=null;};
   new ResizeObserver(()=>{paintMini();repaint();}).observe(graph);
   return {
-    zoom, reset:()=>{clear();update(0,rows.length);},
+    zoom, step, reset:()=>{clear();update(0,rows.length);},
     last:n=>update(rows.length-n,n),
     pan:n=>update(view[0]+n*Math.ceil(view[1]/2),view[1]),
     render(next, options){
@@ -290,13 +313,14 @@ export function makeChart(root, changed) {
         delete navigator.dataset.size;delete navigator.dataset.from;
         return;
       }
+      const initial=rows[0].horizon==='1d'?rows.length:72;
       if(options.preserve&&prior.length){
         const left=rows.findIndex(r=>r.t===prior[a]?.t);
         const right=rows.findIndex(r=>r.t===prior[a+size-1]?.t);
         if(left>=0&&right>=left)view=limitView(rows.length,left,right-left+1);
         else if(prior===rows)view=limitView(rows.length,a,size);
-        else view=limitView(rows.length,rows.length-72,72);
-      }else view=limitView(rows.length,rows.length-72,72);
+        else view=limitView(rows.length,rows.length-initial,initial);
+      }else view=limitView(rows.length,rows.length-initial,initial);
       if(selected){
         const index=rows.findIndex(r=>r.t===selected)-view[0];
         if(index>=0&&index<view[1])pinned=index;

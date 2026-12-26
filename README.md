@@ -6,9 +6,9 @@ Can news improve forecasts of **direction** and **move size** beyond what prices
 
 [**Forecast & Backtest Monitor →**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) · [Workflow](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow)
 
-Choose **Backtest** for historical replay or **Forward** for settled forecasts issued before the window. Compare hourly returns on one axis. Scroll or pinch to zoom, drag sideways to move and tap a point to inspect it. Daily results are available as research summaries.
+In **Backtest**, switch between **1 hour** and [**1 day**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/?horizon=1d). Each daily point uses the original forecast from one session to the next. Select a point to see both UTC times, the returns and the forecast minus actual in percentage points. **Forward** shows settled hourly forecasts issued before the window.
 
-在同一张图上切换历史回测和真实前向。用滚轮或双指缩放，左右拖动查看，点击时点核对预测和实际收益率。切换方向或幅度时保留同一时间范围。
+历史回测可切换 1 小时和 1 个交易日。日频共 3,078 个资产日，取自原版分层 GVS 04 回测。滚轮或双指缩放，左右拖动，点击时点后用方向键逐日核对。偏差为预测减实际，正数表示预测偏高。真实前向目前仅有小时结算。
 
 <details>
 <summary>Research and operations · 研究与运行记录</summary>
