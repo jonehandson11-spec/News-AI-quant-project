@@ -7,7 +7,7 @@
 .nqFlow .wfStrip a{display:flex;align-items:center;gap:14px;padding:17px 18px;font-size:14px;color:#213e56;background:#e8eef5;text-decoration:none;border-radius:10px}
 .nqFlow .wfStrip a:last-child{background:#e0f2ed;color:#075b50}
 .nqFlow .wfStrip a:hover{text-decoration:underline}
-.nqFlow .wfStrip b{font-size:18px}
+.nqFlow .wfStrip b{font-size:18px;white-space:nowrap;flex:0 0 auto}
 .nqFlow .wfHeading h2{margin:0;font-size:19px;color:#15364e}
 .nqFlow .wfChoice{display:flex;gap:5px;flex-wrap:wrap}
 .nqFlow .wfChoice button{font:inherit;font-weight:600;cursor:pointer;background:white;border-radius:7px;border:1px solid #c9d6df;padding:7px 14px;color:#39566c}
