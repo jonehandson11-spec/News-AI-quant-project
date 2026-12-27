@@ -1,6 +1,6 @@
 # News and market forecasts
 
-Can news improve forecasts of **direction** and **move size** beyond what prices already tell us? We test Brent, WTI, gold futures, GLD and 24 companies.
+Can news improve forecasts of **direction** and **move size** beyond what prices already tell us? The core research universe is Brent, WTI, gold futures and 19 companies. GLD and the 24-company historical experiments are exploratory, not the formal asset universe.
 
 我们用相同的预测时点和行情，分别检验新闻能否提高涨跌判断、降低波动幅度误差。历史回放和事前预测分开计分。
 
@@ -25,11 +25,25 @@ In **Backtest**, switch between **1 hour** and [**1 day**](https://jonehandson11
 | **Latest research and evidence** | [Research progress](docs/research-progress.md) · [Frozen research release](web/gvs04/research-manifest.json) · [Metrics verification](docs/research/check_metrics.py) |
 | **Data and collectors** | [Collection architecture](docs/news-collection.md) · [Historical schema](docs/collector-labs/past-core.schema.sql) · [Live schema](docs/collector-labs/live-core.schema.sql) · [Collector labs](docs/collector-labs/README.md) |
 | **Prices, models, and front end** | [Price-store guide](docs/price-store.md) · [Cloud forecast operations](docs/cloud-boards.md) · [Web and API](web/README.md) · [Price-query tests](price_query_tests/) |
-| **Research archive (not production)** | [William: V1–V6 model and news research](William/README.md) · [Liu: historic hourly-price verification](%E5%88%98%E6%BD%87%E9%98%B3/README.md) · [Three-source replay](docs/research/three-source-replay.md) · [Event clustering](docs/research/event-decay.md) |
+| **Research archive (not production)** | [Research archive: William and Liu](research-archive/README.md) · [Original frozen paths](https://github.com/jonehandson11-spec/News-AI-quant-project/tree/7ec09340013f41dfb8c6b12d58da416f8392ab58) · [Three-source replay](docs/research/three-source-replay.md) · [Event clustering](docs/research/event-decay.md) |
 
 **Current architecture:** news → reusable economic event facts → asset-specific price drivers → traditional factors + event features → direction and magnitude forecasts. The multi-fact interface is a research candidate, not an already validated forecasting upgrade.
 
 **使用说明：** 日常只从上面的入口进入。早期个人研究、回测、脚本及冻结样本属于研究档案，不应直接覆盖当前模型。公开库不包含新的私有评分库；FT 新采集仍暂停。预测效果以同一测试时点、同口径对照和独立样本为准。
+
+## Repository layout
+
+| Directory | Role |
+| --- | --- |
+| `crawler/`, `scripts/`, `.github/workflows/` | Collection, scoring handoff and scheduled operations |
+| `news_price_query/` | Canonical price lookup and market-state functions |
+| `web/` | User-facing monitor and price-query site |
+| `docs/` | Architecture, research methods and evidence index |
+| `data/`, `historical_news/`, `ftnews_update/` | Existing historical inputs; canonical database consolidation in progress |
+| `research-archive/` | Earlier contributor studies, preserved unchanged; use frozen commit for old paths |
+| `price_query_tests/`, `tests/`, `deploy/` | Verification and deployment |
+
+中文：历史贡献者资料已合并到 research-archive，不再散落在根目录。历史数据库及采集程序正在独立整理，未通过验证前保留原始输入和实时流程。
 
 ## What the archive shows
 
