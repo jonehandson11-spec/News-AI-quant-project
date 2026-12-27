@@ -1,4 +1,24 @@
-# News and market forecasts
+# News–AI–Quant
+
+News and market forecasts — research project. 新闻驱动量化预测研究。
+
+## Start here | 四个入口
+
+| | Open |
+|---|---|
+| **1. Historical training database · V4** | [Canonical data repository](https://github.com/jonehandson11-spec/News-AI-quant-training-data) · [Data release](https://github.com/jonehandson11-spec/News-AI-quant-training-data/releases) |
+| **2. Backtest** | [Forecast & Backtest Monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/?view=magnitude) |
+| **3. Predict** | [Forward forecast monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) |
+| **4. Workflow** | [Live workflow](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow) |
+
+### V4 — Frozen historical training reference · 27 December 2026
+
+**28,676 unique readable text versions / 28,262 source article or document IDs.** Sina 12,779 · BBC 6,635 · FT 7,766 · official records 1,496. No encrypted-only active versions. 27,663 time-aligned candidates; precise clock and receipt restrictions still apply. The SQLite database is frozen; GitHub release upload is pending verification.
+
+V4 是唯一指定的历史训练底库，已锁定。原始新闻和评分分开，目前未重新评分或训练。实时数据链路、历史回测及前向预测仍独立。此前版本不再是正式训练入口。数据库所在 GitHub 仓库限制访问，公开项目仅提供清单和入口。
+
+<details>
+<summary>Project guide and technical documentation | 项目资料与目录</summary>
 
 Can news improve forecasts of **direction** and **move size** beyond what prices already tell us? The core research universe is Brent, WTI, gold futures and 19 companies. GLD and the 24-company historical experiments are exploratory, not the formal asset universe.
 
@@ -17,7 +37,7 @@ In **Backtest**, switch between **1 hour** and [**1 day**](https://jonehandson11
 
 </details>
 
-## Start here — project map
+## Technical project map
 
 | Need | Canonical location |
 | --- | --- |
@@ -39,11 +59,11 @@ In **Backtest**, switch between **1 hour** and [**1 day**](https://jonehandson11
 | `news_price_query/` | Canonical price lookup and market-state functions |
 | `web/` | User-facing monitor and price-query site |
 | `docs/` | Architecture, research methods and evidence index |
-| `data/`, `historical_news/`, `ftnews_update/` | Existing historical inputs; canonical database consolidation in progress |
+| `data/`, `historical_news/`, `ftnews_update/` | Legacy input artifacts and validation snapshots — not the canonical training dataset |
 | `research-archive/` | Earlier contributor studies, preserved unchanged; use frozen commit for old paths |
 | `price_query_tests/`, `tests/`, `deploy/` | Verification and deployment |
 
-中文：历史贡献者资料已合并到 research-archive，不再散落在根目录。历史数据库及采集程序正在独立整理，未通过验证前保留原始输入和实时流程。
+中文：历史贡献者资料已合并到 research-archive，不再散落在根目录。历史数据正式入口为 V4；旧版只用于必要的验证或来源追溯，重复副本待云端校验后清理。
 
 ## What the archive shows
 
@@ -68,7 +88,7 @@ MAE 是平均绝对误差，单位为收益率百分点，越低越好。同一�
 | [Past database schema](docs/collector-labs/past-core.schema.sql) · `tri_history.sqlite3` | Historical publication, revision and collection times. Backfilled research only. |
 | [Live database schema](docs/collector-labs/live-core.schema.sql) · `stream.sqlite3` | Actual receipt and scoring availability. No retrospective issuance. |
 
-The schemas create empty databases. Private records stay in the research environment. Older snapshots in this repository do not power live forecasts.
+The schemas create empty databases. V4 is the canonical historical reference. Older snapshots are not current training inputs and do not power live forecasts.
 
 | Source | Historical | Live | Status |
 | --- | --- | --- | --- |
@@ -96,3 +116,5 @@ python -m http.server 4187 --bind 127.0.0.1 --directory _site
 Open the [Monitor](http://127.0.0.1:4187/gvs04/) or [Workflow](http://127.0.0.1:4187/gvs04/#workflow). The online feed refreshes while the page is visible. Offline views label saved data.
 
 [Price storage](docs/price-store.md) · [Web and API](web/README.md) · [News event queries](docs/news-price-query.md) · [Deployment](deploy/README.md)
+
+</details>
