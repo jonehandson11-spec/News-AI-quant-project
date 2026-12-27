@@ -130,6 +130,7 @@ function monitor(){
       </div>
     </section>
     <div class="foot"><span id="fresh"></span><span id="version"></span></div>
+    <p id="qualityNote" class="caption" role="note" hidden></p>
     <details id="details"><summary>${icon('tune')}<span id="diagTitle"></span>${icon('more')}</summary>
       <div class="notes"><p id="meaning"></p><p id="note"></p><nav id="links"></nav></div>
     </details>
@@ -215,6 +216,11 @@ function monitor(){
       T('Frozen GVS 04 replay. Each forecast runs from one session’s reference time to the next. The tooltip shows both UTC timestamps. Weekends, holidays and daylight saving can change the elapsed hours. Displayed errors use rounded returns.','封存的 GVS 04 历史回测。每个点从当日取价时刻到下一交易日对应时刻，提示框显示两端 UTC 时间。周末、假期和夏令时会改变间隔。图中误差按已舍入收益率计算。'):forward()?
       T('Only settled forecasts issued before the window are shown. A missing model or control stays blank. Company GVS requires three matched arms.','仅显示窗口前已签发且已结算的预测。公司 GVS 要求三组同键配对，缺测保留为空。'):
       T('Historical dates are actual replay coverage, not a continuous price series. Missing intervals break the lines. Different model versions remain separately selectable.','日期是实际回测覆盖区间，并非连续价格序列；缺失区间断线，不同模型版本仍分开选择。');
+    // The audited frozen hourly replay remains visible; the note does not change any observation.
+    const qualityNote=$('qualityNote');
+    const qualityRelevant=!!rows.length&&!forward()&&!daily()&&active?.source==='GVS 04'&&['Brent','WTI'].includes(asset);
+    qualityNote.hidden=!qualityRelevant;
+    qualityNote.textContent=qualityRelevant?T('Data quality note: In the audited frozen replay, 40 of 775 Brent windows and 8 of 775 WTI windows reference bars with reported zero volume (Sep 24–Oct 30, 2026). Original results remain unchanged; exclusion changes the evaluation sample, not the model.','数据质量说明：封存回测审计中，Brent 775个窗口的40个、WTI 775个窗口的8个引用了报告成交量为零的行情（2026年9月24日至10月30日）。原结果保留；剔除仅改变评估样本，不代表模型能力改善。'):'';
     chart.render(rows,{metric,visible:['actual','model','price'].filter(k=>shown.includes(k)),T,preserve:preserve&&active?.id===old?.id});
     if(data||horizon==='1d') locationState();
   }
