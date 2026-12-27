@@ -2,15 +2,14 @@
 
 ## Presentation standard · 长期展示规范
 
-**English first, with concise Chinese explanations.** Apply this to public pages, the README, Workflow labels and resources, and reports for faculty and investors. Start in English even on a Chinese-language device. Keep the language switch and remember only an explicit choice. Use English for primary navigation, chart titles, axes, legends, metric names, table headings, units and status labels. Place a short Chinese explanation beside important definitions, findings and limitations. Update both languages together when a filter, sample, clock or version changes.
+**English first, with concise Chinese explanations.** Apply this to public pages, the README, and reports for faculty and investors. Start in English even on a Chinese-language device. Keep the language switch and remember only an explicit choice. Use English for primary navigation, chart titles, axes, legends, metric names, table headings, units and status labels. Place a short Chinese explanation beside important definitions, findings and limitations. Update both languages together when a filter, sample, clock or version changes.
 
-每次发布都要在全新浏览器环境和手机宽度核对三个入口，验证默认英文、中文解释、语言切换和跨页记忆。报告需明确资产、时间范围、样本量、对照组、单位、误差方向及限制。历史回放、前向签发与合成示例分栏，标明 UTC 和研究版本，避免把候选模型写成已部署。保留过往报告原件与封存记录。
+每次发布都要在全新浏览器环境和手机宽度核对两个入口，验证默认英文、中文解释、语言切换和跨页记忆。报告需明确资产、时间范围、样本量、对照组、单位、误差方向及限制。历史回放、前向签发与合成示例分栏，标明 UTC 和研究版本，避免把候选模型写成已部署。保留过往报告原件与封存记录。
 
 [Backtest](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) 与 [Predict](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) 从同一批已提交的云端结果中分别读取历史回放和前向结算。两页均可在研究电脑关机时更新。页首时间、行情覆盖时间、文章实际收到时间和最后一次结算时间各自保留。
 
 ## 读懂公开看板
 
-[Workflow](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow) 是现有流程的只读状态页。网页在前台时每分钟核对结果，约每五分钟读取主分支最近 60 次公开运行。任务按定时、推送、手动等实际触发方式区分。GitHub 限流时会明确显示无法读取。调度周期不保证实际到达频率，单项来源可能只收到部分数据。
 
 各环节的最近收件、评分完成、评分包签收与签发可以对应不同批次。已结示例的五个时刻来自同一条通过摘要和时间顺序核验的记录。终价可用时刻不代表结算任务执行时刻。最近检查超过一小时会标记滞后，休市或未到窗口不能据此推断为数据故障。FT 暂停，合成示例只在页面内演示时间规则。
 

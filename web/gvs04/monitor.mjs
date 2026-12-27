@@ -4,7 +4,7 @@ import {commonRows,makeChart,transform} from './chart.mjs?v=d1';
 
 const root=document.querySelector('#research');
 const url=new URL(location.href);
-const legacy=['studies','runs','rolling','workflow','coverage','versions','replay','paper','quotes','sources','issuer'];
+const legacy=['studies','runs','rolling','coverage','versions','replay','paper','quotes','sources','issuer'];
 const detail=()=>legacy.includes(location.hash.slice(1));
 const forwardPath=document.body.dataset.monitor==='predict';
 const oldLink=forwardPath && !detail();
@@ -15,13 +15,13 @@ if(oldLink){
   location.replace(next);
 }else if(detail()){
   document.querySelector('#monitorStyle').remove();
-  for(const name of ['app','workflow','studies']){
+  for(const name of ['app','studies']){
     const css=document.createElement('link');
     css.rel='stylesheet';css.href=new URL('./'+name+'.css?v=r8',import.meta.url);
     document.head.append(css);
   }
   window.addEventListener('hashchange',()=>{if(!detail())location.reload();});
-  import('./board.mjs?v=m1');
+  import('./board.mjs?v=m2');
 }else{
   window.addEventListener('hashchange',()=>{if(detail())location.reload();});
   monitor();
@@ -85,7 +85,7 @@ function monitor(){
   const buttons=(keys,attr)=>keys.map(k=>`<button type="button" data-${attr}="${k}"></button>`).join('');
   root.innerHTML=`<header><div class="page bar">
     <a class="brand" href="../gvs04/"><img src="./mark.svg" height="32" width="32" alt="">News Quant</a>
-    <a class="flow" id="flow" href="../gvs04/#workflow">Workflow ${icon('arrow')}</a>
+
     <div class="lang" aria-label="Language / 语言"><button id="en">EN</button><button id="zh">中文</button></div>
   </div></header>
   <div class="page canvas">
@@ -260,7 +260,7 @@ function monitor(){
     $('subtitle').textContent=daily()&&!forward()?T('One trading day · 历史回测，从当日到下一交易日','历史回测 · 当日至下一交易日对应时刻的收益率'):
       T(forward()?'Issued before the window · 事前签发，仅显示已结算预测':'Historical replay · 历史回测，同一时点比较实际与预测',
       forward()?'真实前向 · 只看窗口前已签发、现已结算的预测':'历史回测 · 同一资产、同一时点比较实际与预测');
-    $('flow').firstChild.textContent=T('Workflow ','工作流程 ');
+
     press($('en'),en);press($('zh'),!en);
     each('mode',(el,v)=>{press(el,v===mode);el.textContent=v==='predict'?T('Forward','真实前向'):T('Backtest','历史回测');});
     each('metric',(el,v)=>{press(el,v===metric);el.textContent=T(...metricNames[v]);});

@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {combine,settledClock} from './board-feed.mjs';
-import {runsByJob} from './gvs04/workflow.mjs';
 
 const at='2026-12-21T14:00:00Z';
 const hour={asset:'Brent',contract:'BZG27.NYM',cutoff:'2026-12-21T11:45:00Z',
@@ -21,16 +20,6 @@ test('workflow only projects clocks from verified, aligned outcomes',()=>{
   assert.throws(()=>settledClock([{...rules,cutoff:rules.t}],cloud,'rule'));
   assert.throws(()=>settledClock([{...rules,known:'unknown'}],cloud,'rule'));
   assert.equal(settledClock([],{...cloud,settled:0},'rule'),null);
-});
-test('workflow limits history to main and preserves trigger and outcome',()=>{
-  const run={id:1,path:'.github/workflows/crawl.yml',head_branch:'main',event:'schedule',
-    conclusion:'failure',status:'completed',updated_at:hour.t};
-  const first=runsByJob([run,{...run,id:2,updated_at:at,status:'queued',event:'push',conclusion:null},
-    {...run,id:3,head_branch:'test',updated_at:at,conclusion:'success'}])[0];
-  assert.equal(first.last.event,'push');
-  assert.equal(first.failed.id,1);
-  assert.equal(first.ok,undefined);
-  assert.equal(first.pending,1);
 });
 const base={queries:{
   walk:{rows:[]},paper:{rows:[{...hour,study:'archive'}],source:{snapshot:at}},quotes:{rows:[]}},
