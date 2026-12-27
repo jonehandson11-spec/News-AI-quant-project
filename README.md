@@ -27,7 +27,7 @@ Frozen 27 December 2026: 28,262 source article/document IDs, **28,676 unique rea
 | `news_price_query/` | Price Query service, market-state calculation and price store |
 | `web/`, `deploy/` | User-facing website and deployment |
 | `docs/` | Technical interface and source documentation |
-| `data/`, `historical_news/` | Legacy verification inputs and archived sources, **not V4 training** |
+| `data/` | Live collector output and legacy verification inputs, **not V4 historical training** |
 | `research-archive/` | Reproducible earlier contributor research, not execution |
 | `tests/`, `price_query_tests/` | Regression and validation |
 
@@ -37,5 +37,7 @@ Frozen 27 December 2026: 28,262 source article/document IDs, **28,676 unique rea
 - [Prices and market-state](docs/price-store.md) · [Company driver registry](docs/issuer-drivers.md)
 - [Model history and evidence](docs/research-progress.md) · [Web and API](web/README.md)
 - [Legacy research archive](research-archive/README.md)
+
+Superseded raw historical upload directories have been removed from the active tree; the original Git history is retained for provenance. Use only the V4 release above for new historical training.
 
 Historical backtests are not live returns. The frozen GVS04 research remains historical evidence and is not promoted by this data release. No orders are placed.
