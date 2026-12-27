@@ -1,8 +1,5 @@
-name: Sina and BBC · Live + history
+name: Sina and BBC · Live only
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/crawl.yml', 'scripts/relay_history.py', 'scripts/cloud_relay.py', 'scripts/relay_recipient.pem', 'scripts/board_news.py', 'scripts/board_issuer.py']
   schedule:
     - cron: '2,17,32,47 * * * *'
   workflow_dispatch:
@@ -67,7 +64,7 @@ jobs:
               assert re.fullmatch(r'relay/[a-f0-9]{64}\.bin', path)
               subprocess.run(['git', 'update-index', '--force-remove', '--', path], check=True)
           with open(__import__('os').environ['GITHUB_STEP_SUMMARY'], 'a') as f:
-              for lane in ('feeds', 'history'):
+              for lane in ('feeds',):
                   for src, status in data[lane].items():
                       print(lane, src, status['status'], status['rows'], 'articles  ', file=f)
           PY
