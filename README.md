@@ -17,6 +17,20 @@ In **Backtest**, switch between **1 hour** and [**1 day**](https://jonehandson11
 
 </details>
 
+## Start here — project map
+
+| Need | Canonical location |
+| --- | --- |
+| **View results** | [Forecast & Backtest Monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) · [Workflow](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow) |
+| **Latest research and evidence** | [Research progress](docs/research-progress.md) · [Frozen research release](web/gvs04/research-manifest.json) · [Metrics verification](docs/research/check_metrics.py) |
+| **Data and collectors** | [Collection architecture](docs/news-collection.md) · [Historical schema](docs/collector-labs/past-core.schema.sql) · [Live schema](docs/collector-labs/live-core.schema.sql) · [Collector labs](docs/collector-labs/README.md) |
+| **Prices, models, and front end** | [Price-store guide](docs/price-store.md) · [Cloud forecast operations](docs/cloud-boards.md) · [Web and API](web/README.md) · [Price-query tests](price_query_tests/) |
+| **Research archive (not production)** | [William: V1–V6 model and news research](William/README.md) · [Liu: historic hourly-price verification](%E5%88%98%E6%BD%87%E9%98%B3/README.md) · [Three-source replay](docs/research/three-source-replay.md) · [Event clustering](docs/research/event-decay.md) |
+
+**Current architecture:** news → reusable economic event facts → asset-specific price drivers → traditional factors + event features → direction and magnitude forecasts. The multi-fact interface is a research candidate, not an already validated forecasting upgrade.
+
+**使用说明：** 日常只从上面的入口进入。早期个人研究、回测、脚本及冻结样本属于研究档案，不应直接覆盖当前模型。公开库不包含新的私有评分库；FT 新采集仍暂停。预测效果以同一测试时点、同口径对照和独立样本为准。
+
 ## What the archive shows
 
 On **3,078 matched asset-days**, layered GVS lowered XGBoost return MAE from 1.545289 to 1.543575 percentage points. Shared Ridge moved the other way, from 1.575628 to 1.609920. These are historical results from [release 2026-12-26.1](web/gvs04/research-manifest.json). R1 and R2 remain research candidates. No trades are placed.
