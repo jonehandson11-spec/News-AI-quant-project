@@ -59,7 +59,7 @@ def safe_error(error: Exception) -> str:
 def source_error(error: Exception, source: str) -> str:
     # FT credentials must never enter public reports, even if a dependency raises
     # an exception containing a request, response, environment, or cookie value.
-    return "FT collector error; check source health and renew FT_COOKIE if needed" if source == "Financial Times" else safe_error(error)
+    return "FT archive import error" if source == "Financial Times" else safe_error(error)
 
 
 def run_daily(root: Path, *, now: datetime | None = None, collectors=None,
@@ -75,12 +75,12 @@ def run_daily(root: Path, *, now: datetime | None = None, collectors=None,
     start = now - timedelta(hours=config["daily_lookback_hours"])
     if cloud_only and collectors is not None:
         collectors = {source: collector for source, collector in collectors.items() if source in CLOUD_SOURCES}
-    selected = (set(CLOUD_SOURCES) if cloud_only else set(SOURCES)) if collectors is None else set(collectors)
+    selected = set(CLOUD_SOURCES) if collectors is None else set(collectors)
     execution_location = execution_location or ("github_actions" if cloud_only else "local")
     if execution_location not in {"github_actions", "local"}:
         raise ValueError("Unsupported execution location")
     run = {"started_at": iso(now), "start": iso(start), "end": iso(now), "sources": {},
-           "scope": "all" if cloud_only or selected >= set(SOURCES) else "selected",
+           "scope": "all" if cloud_only or selected >= set(CLOUD_SOURCES) else "selected",
            "selected_sources": sorted(selected), "execution_location": execution_location}
     with closing(sqlite3.connect(root / "data/news.sqlite3")) as db:
         before = db.execute("SELECT count(*) FROM news").fetchone()[0]
@@ -90,17 +90,13 @@ def run_daily(root: Path, *, now: datetime | None = None, collectors=None,
         last_full_run = manifest.get("last_full_run_at")
         if not last_full_run and last_run and last_run.get("scope", "all") == "all":
             last_full_run = last_run["started_at"]
-        # Local FT runs have their own scheduling. A completed cloud run must
-        # not prevent them from collecting and merging on the same Beijing day.
+        # A legacy injected archive importer is separate from the public live sources.
         if selected != {"Financial Times"} and not force and last_full_run and datetime.fromisoformat(last_full_run).astimezone(BEIJING).date() == now.astimezone(BEIJING).date():
             return {"status": "already_ran_today", "before": before, "after": before, "inserted": 0}
         if collectors is None:
             from crawler.bbc import collect as collect_bbc
             from crawler.sina import collect as collect_sina
             collectors = {"BBC News": collect_bbc, "新浪财经": collect_sina}
-            if not cloud_only:
-                from crawler.ft import collect as collect_ft
-                collectors["Financial Times"] = collect_ft
         known = {row[0] for row in db.execute("SELECT url FROM news")}
         inserted = 0
         budget = min(target - before, max_new) if max_new is not None else target - before
@@ -108,8 +104,8 @@ def run_daily(root: Path, *, now: datetime | None = None, collectors=None,
             raise ValueError("max_new must be positive")
         with tempfile.TemporaryDirectory(prefix="news-collect-") as cache:
             for source, slug in SOURCES.items():
-                if cloud_only and source == "Financial Times":
-                    run["sources"][source] = {"status": "not_needed", "counts": {"inserted": 0}, "reason": "collected_locally"}
+                if source == "Financial Times" and (cloud_only or source not in collectors):
+                    run["sources"][source] = {"status": "not_needed", "counts": {"inserted": 0}, "reason": "collection_retired"}
                     continue
                 if source not in collectors:
                     run["sources"][source] = {"status": "not_needed", "counts": {"inserted": 0}, "reason": "Source not selected for this run"}
@@ -184,15 +180,14 @@ def main() -> int:
     parser.add_argument("--force", action="store_true", help="Allow an explicit retry on the same Beijing date")
     parser.add_argument("--max-new", type=int, help="Cap this run, primarily for smoke tests")
     source_mode = parser.add_mutually_exclusive_group()
-    source_mode.add_argument("--ft-only", action="store_true", help="Collect only FT on this computer")
-    source_mode.add_argument("--cloud-only", action="store_true", help="Collect BBC and Sina in the cloud; FT is collected locally")
+    source_mode.add_argument("--ft-only", action="store_true", help="Retired option; cannot collect FT")
+    source_mode.add_argument("--cloud-only", action="store_true", help="Collect BBC and Sina in the cloud; FT collection retired")
     parser.add_argument("--result-file", type=Path)
     args = parser.parse_args()
     root = args.root.resolve()
     collectors = None
     if args.ft_only:
-        from crawler.ft import collect as collect_ft
-        collectors = {"Financial Times": collect_ft}
+        parser.error("FT collection is retired; existing archive data remains available.")
     if args.prepare:
         result = refresh(root)
     elif args.probe:
@@ -202,7 +197,7 @@ def main() -> int:
             shutil.copytree(root / "data", isolated / "data")
             for filename in ("schema.sql", "crawl_config.json"):
                 shutil.copy2(root / filename, isolated / filename)
-            probe_sources = len(CLOUD_SOURCES) if args.cloud_only else len(collectors or SOURCES)
+            probe_sources = len(collectors or CLOUD_SOURCES)
             result = run_daily(isolated, collectors=collectors, force=True,
                                max_new=args.max_new or probe_sources, per_source_limit=1,
                                cloud_only=args.cloud_only)

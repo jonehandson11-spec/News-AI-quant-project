@@ -83,7 +83,7 @@ class CloudSourcesTests(unittest.TestCase):
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["inserted"], 2)
         self.assertEqual(result["sources"][FT], {
-            "status": "not_needed", "counts": {"inserted": 0}, "reason": "collected_locally",
+            "status": "not_needed", "counts": {"inserted": 0}, "reason": "collection_retired",
         })
         for collector in collectors.values():
             collector.assert_called_once()
@@ -165,7 +165,7 @@ class CloudSourcesTests(unittest.TestCase):
             })
         after = json.loads(ft_path.read_text(encoding="utf-8"))
         self.assertEqual(cloud["status"], "success")
-        self.assertEqual(cloud["sources"][FT]["reason"], "collected_locally")
+        self.assertEqual(cloud["sources"][FT]["reason"], "collection_retired")
         self.assertEqual(after["latest_run"], before["latest_run"])
         self.assertEqual(after["health"], before["health"])
         with closing(sqlite3.connect(self.database)) as db:
