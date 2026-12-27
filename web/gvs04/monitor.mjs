@@ -163,7 +163,7 @@ function monitor(){
     if(data&&!groups.some(g=>g.id===selected))selected='';
     $('sample').disabled=!groups.length||daily();
     $('sample').parentElement.classList.toggle('single',daily());
-    const desc=g=>dateRange(g)+' · '+(g.combined?T('All available dates','全部可用日期'):(g.source||'GVS 04'))+(g.id.endsWith('/price')?T(' · Price only',' · 仅行情'):'')+' ('+g.rows.length+' '+(daily()?T('days','日'):T('hours','小时'))+')';
+    const desc=g=>dateRange(g)+' · '+(g.combined?(g.source||'GVS 04')+' · '+T('All available dates','全部可用日期'):(g.source||'GVS 04'))+(g.id.endsWith('/price')?T(' · Price only',' · 仅行情'):'')+' ('+g.rows.length+' '+(daily()?T('days','日'):T('hours','小时'))+')';
     options('sample',groups.length?groups.map(g=>[g.id,desc(g)+(groups.filter(o=>desc(o)===desc(g)).length>1?' · '+String(g.version||'').slice(-9):'')]):[['',status==='loading'?T('Loading…','加载中…'):'—']],active?.id||'');
     $('sample').title=active?desc(active):'';
     const rows=active?.rows||[];
