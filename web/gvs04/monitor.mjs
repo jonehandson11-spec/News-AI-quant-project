@@ -54,6 +54,29 @@ function monitor(){
   const name=k=>names[k]?T(...names[k]):companies[k]&&companies[k]!==k?k+' · '+companies[k]:k;
   const title='Forecast & Backtest Monitor';
   const date=t=>t?t.slice(0,16).replace('T',' '):'—';
+  const dateRange=g=>{const a=g.rows[0]?.t?.slice(0,10),b=g.rows.at(-1)?.t?.slice(0,10);return a&&b?(a===b?a:a+' – '+b):'—';};
+  const replayGroups=groups=>{
+    // Combine compatible disjoint historical windows only. Preserve all old links and rows.
+    if(forward()||daily())return groups;
+    const families=new Map();
+    for(const g of groups){
+      if(!g.version||g.id.endsWith('/price')||!g.rows.some(r=>Number.isFinite(r.model)))continue;
+      const study=g.id.split('/')[1];
+      const key=JSON.stringify([study,g.source,g.version,g.horizon]);
+      if(!families.has(key))families.set(key,[]);
+      families.get(key).push(g);
+    }
+    const combined=[];
+    for(const family of families.values()){
+      if(family.length<2)continue;
+      const rows=family.flatMap(g=>g.rows).sort((a,b)=>a.t.localeCompare(b.t));
+      if(new Set(rows.map(r=>r.t)).size!==rows.length)continue;
+      const g=family[0];
+      combined.push({...g,id:['backtest','all',g.id.split('/')[1],g.version].join('/'),label:g.source,zh:g.source,rows,combined:true});
+    }
+    const emitted=new Set();
+    return groups.flatMap(g=>{const match=combined.find(c=>c.id===['backtest','all',g.id.split('/')[1],g.version].join('/'));if(!match||emitted.has(match.id))return [g];emitted.add(match.id);return [match,g];});
+  };
   const icons={minus:'M5 12h14',plus:'M5 12h14M12 5v14',reset:'M4 10a8 8 0 1 1 1.8 7M4 4v6h6',
     left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',arrow:'M6 18 18 6M6 6h12v12',
     more:'M5 9l7 7 7-7',tune:'M4 7h5m5 0h6M4 17h9m5 0h2M9 4v6m8 4v6'};
@@ -134,13 +157,13 @@ function monitor(){
     if(!assets.includes(asset))asset='Brent';
     options('asset',assets.map(k=>[k,name(k)]),asset);
     options('model',[['pooled_xgb','XGBoost'],['shared_heads','Shared Ridge']],model);
-    const groups=(daily()?dailyFor:seriesFor)(data,mode,asset,model);
+    const groups=replayGroups((daily()?dailyFor:seriesFor)(data,mode,asset,model));
     const old=active;
     active=groups.find(g=>g.id===selected)||groups[0]||null;
     if(data&&!groups.some(g=>g.id===selected))selected='';
     $('sample').disabled=!groups.length||daily();
     $('sample').parentElement.classList.toggle('single',daily());
-    const desc=g=>en?g.label:g.zh;
+    const desc=g=>dateRange(g)+' · '+(g.combined?T('All available dates','全部可用日期'):(g.source||'GVS 04'))+(g.id.endsWith('/price')?T(' · Price only',' · 仅行情'):'')+' ('+g.rows.length+' '+(daily()?T('days','日'):T('hours','小时'))+')';
     options('sample',groups.length?groups.map(g=>[g.id,desc(g)+(groups.filter(o=>desc(o)===desc(g)).length>1?' · '+String(g.version||'').slice(-9):'')]):[['',status==='loading'?T('Loading…','加载中…'):'—']],active?.id||'');
     $('sample').title=active?desc(active):'';
     const rows=active?.rows||[];
@@ -185,13 +208,13 @@ function monitor(){
     const clock=frozen?null:forward()?assetClock?.checked:assetClock?.backtestAt;
     const network=status==='online'&&clock;
     const stamp=network?clock:rows.at(-1)?.t;
-    const state=network?(forward()?T('Feed checked','数据核对'):T('Replay completed','回测完成')):T('Saved sample · Last start','封存样本 · 最后起点');
+    const state=network?(forward()?T('Feed checked','数据核对'):T('Replay completed','回测完成')):T('Last available observation','最新可用观测');
     $('fresh').textContent=rows.length?state+'  '+date(stamp)+' UTC':'';
     $('version').textContent=active?.version?T('Version ','版本 ')+active.version:'';
     $('note').textContent=daily()?
       T('Frozen GVS 04 replay. Each forecast runs from one session’s reference time to the next. The tooltip shows both UTC timestamps. Weekends, holidays and daylight saving can change the elapsed hours. Displayed errors use rounded returns.','封存的 GVS 04 历史回测。每个点从当日取价时刻到下一交易日对应时刻，提示框显示两端 UTC 时间。周末、假期和夏令时会改变间隔。图中误差按已舍入收益率计算。'):forward()?
       T('Only settled forecasts issued before the window are shown. A missing model or control stays blank. Company GVS requires three matched arms.','仅显示窗口前已签发且已结算的预测。公司 GVS 要求三组同键配对，缺测保留为空。'):
-      T('Historical replay uses archived observations. The same hour may have different model versions in separate samples.','历史回放只使用所选样本。同一时点的不同版本分开查看。');
+      T('Historical dates are actual replay coverage, not a continuous price series. Missing intervals break the lines. Different model versions remain separately selectable.','日期是实际回测覆盖区间，并非连续价格序列；缺失区间断线，不同模型版本仍分开选择。');
     chart.render(rows,{metric,visible:['actual','model','price'].filter(k=>shown.includes(k)),T,preserve:preserve&&active?.id===old?.id});
     if(data||horizon==='1d') locationState();
   }
@@ -248,7 +271,7 @@ function monitor(){
     $('pointLabel').textContent=daily()?T('Day','逐日'):T('Point','逐点');
     label('pointPrev',T('Previous observation','上一个时点'));
     label('pointNext',T('Next observation','下一个时点'));
-    for(const [id,pair] of Object.entries({asset:['Asset','资产'],model:['Model','模型'],horizon:['Horizon','预测区间'],sample:['Sample','样本']}))$(id+'Title').textContent=T(...pair);
+    for(const [id,pair] of Object.entries({asset:['Asset','资产'],model:['Model','模型'],horizon:['Horizon','预测区间'],sample:['Date range','日期区间']}))$(id+'Title').textContent=T(...pair);
     $('unit').textContent=T(...metricNames[metric])+(metric==='direction'?'':' (%)');
     $('reset').querySelector('span').textContent=T('Reset','重置');
     for(const [id,pair] of Object.entries({prev:['Earlier windows','向前查看'],next:['Later windows','向后查看'],in:['Zoom in','放大'],out:['Zoom out','缩小'],reset:['Reset zoom','重置缩放'],start:['Range start','区间起点'],end:['Range end','区间终点']}))label(id,T(...pair));
