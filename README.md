@@ -2,14 +2,13 @@
 
 News and market forecasts — research project. 新闻驱动量化预测研究。
 
-## Start here | 四个入口
+## Start here | 三个入口
 
 | | Open |
 |---|---|
 | **1. Historical training database · V4** | [Canonical data repository](https://github.com/jonehandson11-spec/News-AI-quant-training-data) · [Data release](https://github.com/jonehandson11-spec/News-AI-quant-training-data/releases) |
 | **2. Backtest** | [Forecast & Backtest Monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/?view=magnitude) |
 | **3. Predict** | [Forward forecast monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) |
-| **4. Workflow** | [Live workflow](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow) |
 
 ### V4 — Frozen historical training reference · 27 December 2026
 
@@ -24,7 +23,7 @@ Can news improve forecasts of **direction** and **move size** beyond what prices
 
 我们用相同的预测时点和行情，分别检验新闻能否提高涨跌判断、降低波动幅度误差。历史回放和事前预测分开计分。
 
-[**Forecast & Backtest Monitor →**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) · [Workflow](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow)
+[**Forecast & Backtest Monitor →**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/)
 
 In **Backtest**, switch between **1 hour** and [**1 day**](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/?horizon=1d). Each daily point uses the original forecast from one session to the next. Select a point to see both UTC times, the returns and the forecast minus actual in percentage points. **Forward** shows settled hourly forecasts issued before the window.
 
@@ -41,7 +40,7 @@ In **Backtest**, switch between **1 hour** and [**1 day**](https://jonehandson11
 
 | Need | Canonical location |
 | --- | --- |
-| **View results** | [Forecast & Backtest Monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) · [Workflow](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/#workflow) |
+| **View results** | [Forecast & Backtest Monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/) |
 | **Latest research and evidence** | [Research progress](docs/research-progress.md) · [Frozen research release](web/gvs04/research-manifest.json) · [Metrics verification](docs/research/check_metrics.py) |
 | **Data and collectors** | [Collection architecture](docs/news-collection.md) · [Historical schema](docs/collector-labs/past-core.schema.sql) · [Live schema](docs/collector-labs/live-core.schema.sql) · [Collector labs](docs/collector-labs/README.md) |
 | **Prices, models, and front end** | [Price-store guide](docs/price-store.md) · [Cloud forecast operations](docs/cloud-boards.md) · [Web and API](web/README.md) · [Price-query tests](price_query_tests/) |
@@ -50,6 +49,8 @@ In **Backtest**, switch between **1 hour** and [**1 day**](https://jonehandson11
 **Current architecture:** news → reusable economic event facts → asset-specific price drivers → traditional factors + event features → direction and magnitude forecasts. The multi-fact interface is a research candidate, not an already validated forecasting upgrade.
 
 **使用说明：** 日常只从上面的入口进入。早期个人研究、回测、脚本及冻结样本属于研究档案，不应直接覆盖当前模型。公开库不包含新的私有评分库；FT 新采集仍暂停。预测效果以同一测试时点、同口径对照和独立样本为准。
+
+**Workflow Studio:** the actual project flow is maintained in the existing desktop Workflow Studio shared document, not a separate public webpage. 项目流程在原有桌面 Workflow Studio 中同步维护。
 
 ## Repository layout
 
@@ -113,7 +114,7 @@ python web/build_site.py --output _site
 python -m http.server 4187 --bind 127.0.0.1 --directory _site
 ```
 
-Open the [Monitor](http://127.0.0.1:4187/gvs04/) or [Workflow](http://127.0.0.1:4187/gvs04/#workflow). The online feed refreshes while the page is visible. Offline views label saved data.
+Open the [Monitor](http://127.0.0.1:4187/gvs04/). The online feed refreshes while the page is visible. Offline views label saved data.
 
 [Price storage](docs/price-store.md) · [Web and API](web/README.md) · [News event queries](docs/news-price-query.md) · [Deployment](deploy/README.md)
 
