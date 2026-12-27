@@ -12,7 +12,6 @@ from pathlib import Path
 
 from crawler import bbc, sina
 from scripts.crawl_daily import normalize
-from scripts.relay_history import capture_history
 
 ROOT = Path(__file__).resolve().parents[1]
 LABEL = b"news-relay-v1"
@@ -65,25 +64,21 @@ def capture(name, end, urls, limit=None):
 
 
 def pair(name, end, urls, previous):
-    state = previous.get("history_state", {}).get(name, {})
+    """Scheduled Live only. Never open a backfill cursor or checkpoint."""
     until = previous.get("hold", {}).get(name)
     if until and until > stamp(end):
-        return [], {"status":"backoff", "rows":0}, [], {"status":"backoff","rows":0}, state, until
+        return [], {"status":"backoff", "rows":0}, until
     live, stats = capture(name, end, urls)
-    past, history = [], dict(status="not_due", rows=0)
-    if stats.get("hold"):
-        until = stamp(end + timedelta(hours=3))
-    last = previous.get("history_checked", {}).get(name)
-    if not until or until <= stamp(end):
-        until = None
-        if not last or last <= stamp(end - timedelta(minutes=55)):
-            try:
-                past, history, state = capture_history(name, end - timedelta(hours=8), dict(state), 10)
-                if history.get("error") in {"http_403","http_401","http_429","robots_denied"}:
-                    until = state.get("not_before")
-            except Exception as exc:
-                history = {"status":"failed", "error":type(exc).__name__, "rows":0}
-    return live, stats, past, history, state, until
+    until = stamp(end + timedelta(hours=3)) if stats.get("hold") else None
+    return live, stats, until
+
+
+def select_review(row, x):
+    """Shared family and issuer routing. A route is never an LLM score."""
+    from scripts import board_gvs04 as gv, board_issuer as issuer
+    entries = gv.classify(x["source"],row["title"],row["content"],x["published"],
+                          x["received"],x["key"],x["history"],revision=x["revision"],captured=x["captured"])
+    return entries,issuer.classify(x)
 
 
 def review_batch(directory, batch, selected):
@@ -115,8 +110,19 @@ def main():
         futures = {k:pool.submit(pair, k, end, urls, old) for k in FEEDS}
         results = {k:f.result() for k,f in futures.items()}
     at = stamp(datetime.now(timezone.utc))
-    live = [r for v in results.values() for r in v[0]]
-    history = [r for v in results.values() for r in v[2]]
+    from scripts import board_news
+    versions = {r["key"] for r in old.get("board_features", [])}
+    live,history = [],[]
+    for group in results.values():
+        for r in group[0]:
+            try:
+                edition = board_news._record(r,False,datetime.now(timezone.utc))["key"]
+            except (ValueError,TypeError,KeyError):
+                group[1]["status"]="partial"
+                continue
+            if edition not in versions:
+                live.append(r)
+                versions.add(edition)
     rows = live + history
     if len(live)>58 or len(history)>20:
         raise ValueError("unexpected batch size")
@@ -127,12 +133,10 @@ def main():
         batches.append(dict(at=at, sha256=digest, n=len(rows), live=len(live), history=len(history)))
         urls.update({r["url"]:at for r in live})
     stats = {k:v[1] for k,v in results.items()}
-    hist = {k:v[3] for k,v in results.items()}
+    hist = old.get("history", {})
     last = dict(old.get("history_checked", {}))
-    last.update({k:at for k,r in hist.items() if r.get("status") not in ("not_due","backoff")})
     # Compute text signals in this runner. The news archive stays encrypted.
     # A projection failure must never drop an encrypted collection.
-    from scripts import board_news
     signals = []
     feature_status = "complete"
     try:
@@ -165,9 +169,7 @@ def main():
             # timestamps that were rounded upward to an integral second.
             if local["published"] != x["published"]:
                 raise ValueError("Inconsistent edition publication time")
-            entries = gv.classify(x["source"],row["title"],row["content"],x["published"],
-                                  x["received"],x["key"],x["history"],revision=x["revision"],captured=x["captured"])
-            company=issuer.classify(x)
+            entries,company=select_review(row,x)
             issuer_pairs.update((v["asset"],v["key"]) for v in company)
             if entries or company:
                 selected.append(("live" if i<len(live) else "history",row))
@@ -215,11 +217,11 @@ def main():
                                   board_checks=checks,
                                   gvs_candidates=candidates,gvs_ok=gvs_ok,gvs_health=health,
                                   board_features=signals, board_status=feature_status,
-                                  history_state={k:v[4] for k,v in results.items()}, history_checked=last,
-                                  hold={k:v[5] for k,v in results.items()}),
+                                  history_state=old.get("history_state", {}), history_checked=last,
+                                  hold={k:v[2] for k,v in results.items()}),
                                  sort_keys=True, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({"live":stats, "history":hist}))
-    if feature_status == "failed" or any(v["status"] == "failed" for v in [*stats.values(), *hist.values()]):
+    print(json.dumps({"live":stats}))
+    if feature_status == "failed" or any(v["status"] == "failed" for v in stats.values()):
         raise SystemExit(2)
 
 
