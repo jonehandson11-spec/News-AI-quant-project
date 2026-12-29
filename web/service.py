@@ -133,7 +133,18 @@ class QueryService:
                     extra = tuple(a for a in (item.name, *item.aliases) if a and a not in base.aliases)
                     allowed[item.ticker] = replace(base, aliases=base.aliases + extra)
                     continue
-                base = resolve_asset(item.ticker)
+                try:
+                    base = resolve_asset(item.ticker)
+                except ValueError:
+                    # An on-demand US equity can be cached without a static alias.
+                    if item.role != "equity" or (item.market, item.currency) != ("XNYS", "USD"):
+                        continue
+                    try:
+                        base = self._resolve_any(item.ticker)
+                    except (ValueError, NotImplementedError):
+                        continue
+                    if (base.ticker, base.market, base.currency) != (item.ticker, item.market, item.currency):
+                        continue
                 names = tuple(name for name in (item.name, *item.aliases) if name)
                 allowed[item.ticker] = replace(base, aliases=names + base.aliases)
         return allowed
