@@ -7,7 +7,7 @@ News-driven quantitative forecasting research · 新闻驱动量化预测研究
 | What | Open |
 |---|---|
 | **Historical training dataset (V4)** | [Canonical data repository](https://github.com/jonehandson11-spec/News-AI-quant-training-data) · [Official V4 release](https://github.com/jonehandson11-spec/News-AI-quant-training-data/releases/tag/v4-2026-12-27) · [Download V4 SQLite](https://github.com/jonehandson11-spec/News-AI-quant-training-data/releases/download/v4-2026-12-27/corpus_v4.sqlite3) (restricted access; verified SHA-256) |
-| **Backtest** | [Forecast & Backtest Monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/?view=magnitude) |
+| **Backtest** | [Forecast & Backtest Monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/gvs04/?view=magnitude) · [Price Baseline · 历史核验](docs/baseline-replay.md) |
 | **Predict** | [Forward forecast monitor](https://jonehandson11-spec.github.io/News-AI-quant-project/predict/) |
 | **Price Query** | [Price and market-state query](https://news-price-query-en.onrender.com/) |
 
