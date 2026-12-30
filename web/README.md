@@ -59,3 +59,5 @@ cloudflared tunnel --url http://127.0.0.1:8765         # 免费 quick tunnel，�
 NYMEX 小时模式近似使用 Yahoo Globex 时段：交易日 D 的前一日 18:00 至 D 日 17:00 美东时间；日线仍按 14:30 结算时刻。香港小时线 12:30 时间戳按 13:00–13:30 短 bar 处理，15:30 bar 为收市 bar；该 bar 的常见零成交量不作为零成交标记。
 
 旧版备选：`python -m web.server --provider futu --mode minute` 仍可用富途 OpenD 分钟取价（需 `futu-api` 和已登录的 OpenD）。
+
+WTI `CL=F` 的 M05 使用 Brent `BZ=F` 为参照，`pq-market-state-daily-wti-brent-m05-v1`，使用最近 63 对连续已完成交易日原始收益的 Beta；WTI M06 维持旧版未适用，不重写既有分数。新 `/api/bars?refresh=1` 仅用于登记的研究标的、1h 周期，并以每个标的一小时至多一次的约束更新既有价格库；返回市场、币种和数据版本。JSON 原始小时线与日线聚合口径不混用，调用方记录实际回执时间，已经封存的预测或标签不因补录变更。固定 COMEX GC 合约支持小时线；当前共用纽约期货日历仅为小时研究时钟，不能将其当作官方黄金结算日历。

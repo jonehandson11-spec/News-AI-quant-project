@@ -119,6 +119,8 @@ def market_of_ticker(ticker: str) -> tuple[str, str]:
         return asset.market, asset.currency
     if re.fullmatch(r"(CL|HO|RB|BZ)[FGHJKMNQUVXZ]\d{2}\.NYM", upper):
         return "NYMEX", "USD"  # Yahoo single futures contract, e.g. CLZ26.NYM
+    if re.fullmatch(r"GC[FGHJKMNQUVXZ]\d{2}\.CMX", upper) or upper == "GC=F":
+        return "NYMEX", "USD"  # existing shared NY futures calendar; COMEX delivery identity is retained
     if upper.endswith(".HK") or upper == "^HSI":
         return "XHKG", "HKD"
     if upper.endswith(".TO"):

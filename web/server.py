@@ -291,7 +291,14 @@ def create_server(service: QueryService, host="127.0.0.1", port=8765, access=Non
                     interval, start, end = first("interval"), first("start"), first("end")
                     if not symbol or not interval or not start or not end:
                         raise ValueError("需要提供 symbol、interval、start、end")
-                    self._json(200, service.bars(symbol, interval, start, end))
+                    refresh=first("refresh") or "0"
+                    if refresh not in ("0","1"):
+                        raise ValueError("refresh must be 0 or 1")
+                    if refresh=="1":
+                        if interval!="1h":raise ValueError("refresh only supports 1h")
+                        self._json(200,service.bars(symbol,interval,start,end,refresh=True))
+                    else:
+                        self._json(200, service.bars(symbol, interval, start, end))
                 except (KeyError, IndexError, TypeError, ValueError, OSError, RuntimeError) as exc:
                     self._error(exc)
                 return

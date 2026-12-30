@@ -486,3 +486,70 @@ def ensure_benchmarks(store: PriceStore, tickers=DEFAULT_BENCHMARKS, **kwargs) -
     for ticker in tickers:
         results.append(ensure_ticker(store, ticker, **kwargs))
     return results
+
+# A bounded refresh for the shared price carrier. One upstream refresh per
+# symbol/hour, independent of how many scoring/backtest callers request it.
+_recent_attempts = {}
+
+def refresh_recent_hourly(store, ticker, *, now=None, hourly_downloader=None):
+    now=now or datetime.now(HK)
+    code=_normalize(ticker)
+    with _lock_for(code):
+        last=store.last_hourly_bar(code)
+        slot=now.astimezone(timezone.utc).replace(minute=0,second=0,microsecond=0)
+        if last and datetime.fromisoformat(last).astimezone(timezone.utc)+timedelta(hours=2)>=now.astimezone(timezone.utc):
+            return {"status":"fresh"}
+        key=(str(store.path),code)
+        prior=_recent_attempts.get(key)
+        if prior==slot:
+            return {"status":"attempted"}
+        _recent_attempts[key]=slot
+        # No direct refresh of the daily data or unrelated assets. A missing
+        # price remains missing and the caller keeps its original receipts.
+        download=hourly_downloader or yfinance_hourly_downloader
+        if last is None:
+            return {"status":"missing"}  # ordinary ensure_ticker owns initial history
+        result=update_prices(store,[UniverseEntry(code)],now=now,source=ONDEMAND_SOURCE,
+                             universe_label=f"price-carrier-refresh:{code}",hourly_downloader=download,
+                             update_daily=False,include_defaults=False)
+        hourly=next((x for x in result["hourly_tickers"] if x.ticker==code),None)
+        return {"status":"ok" if hourly and not hourly.error else "unavailable"}
+_daily_attempts = {}
+
+def refresh_recent_oil_daily(store, ticker, *, now=None, downloader=None):
+    """Refresh only the last *finalized* daily oil inputs, once per date.
+    On the exchange's current date its daily bar is intentionally unavailable.
+    """
+    code=_normalize(ticker)
+    if code not in {"CL=F","BZ=F"}:raise ValueError("unsupported oil daily reference")
+    now=now or datetime.now(HK)
+    calendar=calendar_for("NYMEX")
+    local=now.astimezone(calendar.tz).date()
+    if local>calendar.last:return {"status":"calendar_out_of_coverage"}
+    target=local-timedelta(days=1)
+    while target>=calendar.first and not calendar.is_trading_day(target):target-=timedelta(days=1)
+    if target<calendar.first:return {"status":"calendar_out_of_coverage"}
+    with _lock_for(code):
+        last=store.last_date(code)
+        if last and last>=target.isoformat():return {"status":"fresh"}
+        key=(str(store.path),code)
+        if _daily_attempts.get(key)==local:return {"status":"attempted"}
+        _daily_attempts[key]=local
+        # Only append missing completed dates; never rebase/delete previously
+        # received daily observations or reuse historical receipt timestamps.
+        first=max(calendar.first,date.fromisoformat(last) if last else local-timedelta(days=420))
+        rid=store.start_run(ONDEMAND_SOURCE,f"price-carrier-oil-daily:{code}",1,now)
+        n=0
+        try:
+            raw=(downloader or yfinance_downloader)(code,first.isoformat(),local.isoformat())
+            summary=TickerSummary(code)
+            observed={r.date for r in store.rows(code)}
+            got=datetime.now(timezone.utc).isoformat()
+            rows=[DailyRow(code,"NYMEX","USD",v["date"],v["close"],v["adj_close"],v["volume"],ONDEMAND_SOURCE,got,rid)
+                  for v in _clean(raw,calendar,local,summary) if v["date"] not in observed]
+            n=store.upsert_rows(rows)
+            store.finish_run(rid,datetime.now(HK),n,"ok")
+        except Exception as exc:
+            store.finish_run(rid,datetime.now(HK),n,"failed",type(exc).__name__)
+            return {"status":"unavailable"}
+        return {"status":"ok" if store.last_date(code) and store.last_date(code)>=target.isoformat() else "unavailable"}

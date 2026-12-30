@@ -2,6 +2,7 @@
 
 from datetime import date, datetime, time as clock_time, timedelta
 import io
+import re
 from math import isfinite
 from threading import Lock
 import time
@@ -161,6 +162,10 @@ class QueryService:
             market, currency = market_of_ticker(ticker)
         except NotImplementedError as exc:
             raise ValueError(f"无法识别标的 {value}：{exc}") from exc
+        fixed = re.fullmatch(r"(CL|BZ|HO|RB)[FGHJKMNQUVXZ]\d{2}\.NYM|GC[FGHJKMNQUVXZ]\d{2}\.CMX|GC=F", ticker)
+        if fixed:
+            unit = "USD/troy_oz" if ticker.startswith("GC") else "USD/bbl" if ticker.startswith(("CL","BZ")) else "USD/gal"
+            return Asset(ticker,"","futures",(ticker,),market=market,currency=currency,unit=unit,asset_type="futures")
         return Asset(ticker, _futu_code(ticker), "equity", (ticker,), market=market, currency=currency)
 
     def _asset(self, value):
@@ -214,7 +219,7 @@ class QueryService:
             if close:
                 close()
 
-    def bars(self, asset_name, interval, start, end):
+    def bars(self, asset_name, interval, start, end, *, refresh=False):
         """OHLC bars for the K-line chart; requires the local price database."""
         from news_price_query.chart_bars import chart_bars, normalize_interval
 
@@ -227,7 +232,20 @@ class QueryService:
             store = getattr(provider, "store", None)
             if store is None:
                 raise ValueError("K线图只支持本地价格库")
-            return chart_bars(store, asset, interval, start, end, now=self.now(), sync_minutes=self.yahoo_ondemand)
+            if refresh and self.yahoo_ondemand and interval=="1h":
+                # Limit the public refresh switch to the registered research roster.
+                from scripts.board_prices import ASSETS as BOARD_ASSETS, ROOTS, contract
+                ref_now=self.now()
+                dated={contract(a,t) for a in ROOTS for t in (ref_now,ref_now-timedelta(days=4))}
+                if asset.ticker not in (set(BOARD_ASSETS)-set(ROOTS)) | dated | {"NVDA","INTC","QCOM","GC=F"}:
+                    raise ValueError("refresh not allowed for this symbol")
+                from news_price_query.price_update import refresh_recent_hourly
+                refresh_recent_hourly(store, asset.ticker, now=self.now())
+            result=chart_bars(store, asset, interval, start, end, now=self.now(), sync_minutes=self.yahoo_ondemand)
+            result["market"]=asset.market
+            result["currency"]=asset.currency
+            result["data_version"]=self.data_version()
+            return result
         finally:
             close = getattr(provider, "close", None)
             if close:
@@ -418,6 +436,12 @@ class QueryService:
             payload["market_state"] = {"profile_id": PROFILE_ID, "error": "需要本地价格库"}
             return payload
         try:
+            if (self.yahoo_ondemand and self.ondemand_ensure is None and asset.ticker in {"CL=F","BZ=F"}
+                    and timedelta(0) <= self.now()-min(event_time,as_of) <= timedelta(days=2)):
+                from news_price_query.price_update import refresh_recent_oil_daily
+                for ticker in ("CL=F","BZ=F"):
+                    try: refresh_recent_oil_daily(store,ticker,now=self.now())
+                    except (ValueError,RuntimeError,OSError): pass
             state = calculate_market_state(store, asset, event_time, as_of=as_of)
         except (ValueError, RuntimeError) as exc:
             payload["market_state"] = {"profile_id": PROFILE_ID, "error": str(exc)}

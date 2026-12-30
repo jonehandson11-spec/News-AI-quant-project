@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from news_price_query.assets import resolve_asset
 from news_price_query.price_store import LocalDbPriceProvider, PriceStore
 from news_price_query.price_update import (
-    ONDEMAND_SOURCE, UniverseEntry, ensure_ticker, normalize_ticker, ticker_has_hourly, update_prices,
+    ONDEMAND_SOURCE, UniverseEntry, ensure_ticker, normalize_ticker, ticker_has_hourly, update_prices, refresh_recent_hourly, refresh_recent_oil_daily,
 )
 from web.service import QueryService
 
@@ -99,6 +99,35 @@ class EnsureTickerTests(unittest.TestCase):
         self.assertEqual(self.store.rows("9988.HK")[0].source, ONDEMAND_SOURCE)
         # Default benchmarks are not pulled in during a single-ticker on-demand fetch.
         self.assertEqual(self.store.hourly_coverage("2800.HK")["stored_rows"], 0)
+
+    def test_shared_carrier_refresh_only_hourly_and_once_per_slot(self):
+        self.ensure()
+        original=self.store.last_hourly_bar("9988.HK")
+        self.feeds.daily_calls.clear(); self.feeds.hourly_calls.clear()
+        self.feeds.hourly_tables["9988.HK"].append(hourly_row("2026-11-19T14:30:00+08:00",152.0))
+        a=refresh_recent_hourly(self.store,"9988.HK",now=self.now,hourly_downloader=self.feeds.hourly)
+        b=refresh_recent_hourly(self.store,"9988.HK",now=self.now,hourly_downloader=self.feeds.hourly)
+        self.assertEqual(a["status"],"ok")
+        self.assertEqual(b["status"],"attempted")
+        self.assertEqual(len(self.feeds.hourly_calls),1)
+        self.assertEqual(self.feeds.daily_calls,[])
+        self.assertGreater(self.store.last_hourly_bar("9988.HK"),original)
+
+    def test_oil_daily_refresh_does_not_replace_old_or_admit_today(self):
+        from news_price_query.price_store import DailyRow
+        from datetime import timezone
+        now=datetime(2026,12,30,7,0,tzinfo=timezone.utc)
+        self.store.upsert_rows([DailyRow("CL=F","NYMEX","USD","2026-12-28",75.0,75.0,1000,ONDEMAND_SOURCE,now.isoformat(),"old")])
+        calls=[]
+        def download(t,a,b):
+            calls.append(t)
+            return [daily_row("2026-12-28",777.0),daily_row("2026-12-29",76.0),daily_row("2026-12-30",999.0)]
+        result=refresh_recent_oil_daily(self.store,"CL=F",now=now,downloader=download)
+        self.assertEqual(result["status"],"ok")
+        self.assertEqual(calls,["CL=F"])
+        self.assertEqual([(r.date,r.close) for r in self.store.rows("CL=F")],[("2026-12-28",75.0),("2026-12-29",76.0)])
+        self.assertEqual(refresh_recent_oil_daily(self.store,"CL=F",now=now,downloader=download)["status"],"fresh")
+        self.assertEqual(calls,["CL=F"])
 
     def test_second_call_uses_cache_and_does_not_refetch(self):
         self.ensure()
@@ -221,11 +250,19 @@ class QueryServiceOndemandTests(unittest.TestCase):
         self.assertEqual(asset.ticker, "AAPL")
         self.assertEqual(asset.market, "XNYS")
 
+    def test_exact_comex_contract_resolves_with_currency_and_unit(self):
+        asset=self.service._asset("GCG27.CMX")
+        self.assertEqual((asset.ticker,asset.market,asset.currency,asset.unit,asset.asset_type),
+                         ("GCG27.CMX","NYMEX","USD","USD/troy_oz","futures"))
+        self.assertEqual(self.service._asset("CLG27.NYM").asset_type,"futures")
+        self.assertEqual(self.service._asset("BZH27.NYM").unit,"USD/bbl")
+
     def test_bars_endpoint_triggers_ensure(self):
         payload = self.service.bars("9988", "1h", "2026-11-19", "2026-11-19")
         self.assertIn("9988.HK", self.ensured)
         self.assertGreaterEqual(payload["bar_count"], 1)
         self.assertFalse(payload["missing"])
+        self.assertEqual((payload["market"],payload["currency"]),("XHKG","HKD"))
 
     def test_source_info_advertises_flag(self):
         self.assertTrue(self.service.source_info()["yahoo_ondemand"])

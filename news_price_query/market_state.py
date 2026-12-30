@@ -9,10 +9,11 @@ from .market_calendars import calendar_for
 
 PROFILE_ID = "pq-market-state-daily-v1"
 BRENT_WTI_PROFILE_ID = "pq-market-state-daily-brent-wti-v1"
+WTI_BRENT_PROFILE_ID = "pq-market-state-daily-wti-brent-m05-v1"
 PETROLEUM_BASKET_PROFILE_ID = "pq-market-state-daily-petroleum-basket-v1"
 LABEL_ZH = "发布前行情描述，非 GVS 校准因子"
 _BENCHMARKS = {"XHKG": "2800.HK", "XNYS": "SPY", "XTSE": "XIU.TO"}
-_FUTURES_BENCHMARKS = {"BZ=F": "CL=F"}
+_FUTURES_BENCHMARKS = {"BZ=F": "CL=F", "CL=F": "BZ=F"}
 _PETROLEUM_COMPONENTS = (("RB=F", "RBOB Gasoline", 0.5), ("HO=F", "NY Harbor ULSD", 0.5))
 _PETROLEUM_NAME = "Petroleum Basket"
 _NOT_APPLICABLE = "NOT_APPLICABLE"
@@ -208,12 +209,15 @@ def market_state(store, asset, published_at: datetime, *, as_of: datetime, calen
     calendar = calendar or calendar_for(asset.market)
     benchmark = benchmark_for_market_state(asset)
     brent_wti = (asset.ticker, benchmark) == ("BZ=F", "CL=F")
+    wti_brent = (asset.ticker, benchmark) == ("CL=F", "BZ=F")
     raw = asset.ticker.startswith("^") or asset.asset_type == "futures"
-    output = {"profile_id": BRENT_WTI_PROFILE_ID if brent_wti else PROFILE_ID, "label_zh": LABEL_ZH,
+    output = {"profile_id": BRENT_WTI_PROFILE_ID if brent_wti else WTI_BRENT_PROFILE_ID if wti_brent else PROFILE_ID, "label_zh": LABEL_ZH,
               "cutoff_date": None, "price_basis": "raw" if raw else "adj",
               "benchmark": benchmark,
               "method": "截止最近已收盘交易日；股票/ETF 用复权收盘，指数/期货用原始收盘，收益按有效日线连续计算。",
               "fields": _blank_fields("OUT_OF_COVERAGE")}
+    if wti_brent:
+        output["benchmark_name_en"] = "Brent Crude Oil"
     if brent_wti:
         output["benchmark_name_en"] = "WTI Crude Oil"
         output["industry_benchmark"] = {
@@ -246,6 +250,8 @@ def market_state(store, asset, published_at: datetime, *, as_of: datetime, calen
             fields["benchmark_beta"] = _missing(_NOT_APPLICABLE)
             fields["benchmark_momentum_z"] = _missing(_NOT_APPLICABLE,
                 window_days=21, reference_days=252)
+        if wti_brent:
+            fields["benchmark_momentum_z"] = _missing(_NOT_APPLICABLE, window_days=21, reference_days=252)
         try:
             fields["data_coverage"] = _coverage(calendar, cutoff, set())
         except (ValueError, RuntimeError):
@@ -312,14 +318,14 @@ def market_state(store, asset, published_at: datetime, *, as_of: datetime, calen
         fields["benchmark_beta"] = _missing(_NOT_APPLICABLE)
         fields["benchmark_momentum_z"] = _missing(_NOT_APPLICABLE, window_days=21, reference_days=252)
     else:
-        other = series(benchmark, brent_wti)
+        other = series(benchmark, brent_wti or wti_brent)
         own_beta = own
-        if brent_wti:
+        if brent_wti or wti_brent:
             # The registered Yahoo proxies share the NYMEX calendar. Daily
             # returns require both ends of an actual adjacent-session pair.
             own_beta = _consecutive_closes(own, cutoff, calendar, 64)
             other = _consecutive_closes(other, cutoff, calendar, 274)
-            petroleum = _petroleum_levels(series, cutoff, calendar)
+            petroleum = _petroleum_levels(series, cutoff, calendar) if brent_wti else []
             if own_beta and petroleum:
                 output["industry_benchmark"]["fields"] = {
                     "benchmark_beta": _benchmark_beta(own_beta, petroleum, _PETROLEUM_NAME),
@@ -327,7 +333,7 @@ def market_state(store, asset, published_at: datetime, *, as_of: datetime, calen
                                                       benchmark=_PETROLEUM_NAME),
                 }
         redundant = asset.ticker == benchmark
-        if brent_wti and not other:
+        if (brent_wti or wti_brent) and not other:
             fields["benchmark_beta"] = _missing("NOT_OBSERVED", benchmark=benchmark)
         else:
             fields["benchmark_beta"] = _benchmark_beta(own_beta, other, benchmark, redundant=redundant)
@@ -353,6 +359,9 @@ def market_state(store, asset, published_at: datetime, *, as_of: datetime, calen
     except (ValueError, RuntimeError):
         fields["data_coverage"] = _missing("OUT_OF_COVERAGE", expected_days=None,
             observed_days=None, first_expected_date=None, last_expected_date=None, missing_dates=[])
+    if wti_brent:
+        # User requested M05 only; preserve legacy WTI M06 behavior.
+        fields["benchmark_momentum_z"] = _missing(_NOT_APPLICABLE, window_days=21, reference_days=252)
     output["fields"] = fields
     return output
 
