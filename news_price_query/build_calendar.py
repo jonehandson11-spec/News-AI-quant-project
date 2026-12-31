@@ -13,7 +13,7 @@ DATA = Path(__file__).resolve().parent / "data"
 FIELDS = ("date", "is_trading", "half_day", "open", "break_start", "break_end",
           "close", "closure_reason", "source_url", "note")
 START = date(2000, 1, 1)
-END = date(2026, 12, 31)
+END = date(2027, 12, 31)
 # XHKG applies today's 12:00-13:00 lunch break to every year. HKEX trading-hour
 # extension: phase 1 from 2011-03-07 (lunch 12:00-13:30), phase 2 from 2012-03-05
 # (lunch 12:00-13:00). Before 2011-03-07 the lunch break was 12:30-14:30.

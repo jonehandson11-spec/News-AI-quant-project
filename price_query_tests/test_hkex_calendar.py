@@ -22,11 +22,11 @@ class CalendarDataTests(unittest.TestCase):
     def setUp(self):
         self.cal = default_calendar()
 
-    def test_coverage_2000_through_2026(self):
+    def test_coverage_2000_through_2027(self):
         self.assertEqual(self.cal.first, date(2000, 1, 1))
-        self.assertEqual(self.cal.last, date(2026, 12, 31))
+        self.assertEqual(self.cal.last, date(2027, 12, 31))
         with self.assertRaises(CalendarRangeError):
-            self.cal.day(date(2027, 1, 4))
+            self.cal.day(date(2028, 1, 4))
 
     def test_weather_closures_have_hkex_sources(self):
         for day in (date(2023, 9, 1), date(2023, 9, 8)):
@@ -100,7 +100,7 @@ class SessionAndT0Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.cal.shift_trading_days(date(2023, 9, 1), 0)
         with self.assertRaises(CalendarRangeError):
-            self.cal.shift_trading_days(date(2026, 12, 30), 5)
+            self.cal.shift_trading_days(date(2027, 12, 30), 5)
 
     def test_naive_time_rejected(self):
         with self.assertRaises(ValueError):
@@ -122,10 +122,10 @@ class TradingWindowTargetTests(unittest.TestCase):
 
     def test_configurable_and_out_of_range(self):
         config = TradingWindowConfig(before_days=(2,), after_days=(0, 2))
-        _, _, targets = trading_day_targets(hk(2026, 12, 30, 17, 0), default_calendar(), config)
+        _, _, targets = trading_day_targets(hk(2027, 12, 30, 17, 0), default_calendar(), config)
         days = {item.label: item.day for item in targets}
-        self.assertEqual(days["before_2td"], date(2026, 12, 28))
-        self.assertEqual(days["after_t0"], date(2026, 12, 31))
+        self.assertEqual(days["before_2td"], date(2027, 12, 28))
+        self.assertEqual(days["after_t0"], date(2027, 12, 31))
         self.assertIsNone(days["after_t2"])  # beyond calendar coverage
 
     def test_invalid_config(self):
