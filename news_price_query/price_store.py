@@ -15,6 +15,7 @@ import sqlite3
 import uuid
 from zoneinfo import ZoneInfo
 
+from .futures import contract_expiry
 from .prices import PriceBar
 
 
@@ -224,6 +225,27 @@ class PriceStore:
         with closing(self._connect()) as conn, conn:
             conn.execute("DELETE FROM daily_prices WHERE ticker=?", (ticker,))
             conn.execute("DELETE FROM futures_rolls WHERE ticker=?", (ticker,))
+
+    def delete_derived_after_expiry(self, root: str, source: str) -> int:
+        """Remove derived contract rows dated after that contract's last trade date. Direct rows stay."""
+        with closing(self._connect()) as conn, conn:
+            stale = []
+            for ticker, day in conn.execute(
+                    "SELECT ticker, date FROM daily_prices WHERE source=? AND ticker LIKE ?", (source, root + "%.NYM")):
+                try:
+                    if day > contract_expiry(ticker.split(".")[0]).isoformat():
+                        stale.append((ticker, day, source))
+                except ValueError:
+                    continue
+            conn.executemany("DELETE FROM daily_prices WHERE ticker=? AND date=? AND source=?", stale)
+        return len(stale)
+
+    def delete_rolls_except(self, ticker: str, first: str, last: str, keep: list[str]) -> None:
+        with closing(self._connect()) as conn, conn:
+            known = [r[0] for r in conn.execute(
+                "SELECT roll_date FROM futures_rolls WHERE ticker=? AND roll_date BETWEEN ? AND ?", (ticker, first, last))]
+            conn.executemany("DELETE FROM futures_rolls WHERE ticker=? AND roll_date=?",
+                             [(ticker, day) for day in known if day not in keep])
 
     def upsert_rolls(self, rows: list[FuturesRollRow]) -> int:
         with closing(self._connect()) as conn, conn:

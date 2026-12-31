@@ -266,6 +266,8 @@ def update_prices(store: PriceStore, universe: list[UniverseEntry], downloader=N
                 if root:
                     detected = roll_dates(root, date.fromisoformat(summary.first_date),
                                           date.fromisoformat(summary.last_date))
+                    store.delete_rolls_except(entry.ticker, summary.first_date, summary.last_date,
+                                              [item.roll_date.isoformat() for item in detected])
                     summary.rolls = store.upsert_rolls([
                         FuturesRollRow(entry.ticker, item.roll_date.isoformat(),
                                        item.from_contract, item.to_contract,
@@ -340,6 +342,8 @@ def _derive_contract_rows(store: PriceStore, ticker: str, root: str, fetched_at:
     """On days the roll rule says contract C was the front month, the continuous
     series (e.g. BZ=F) is C's price. Store those as C's rows where no direct
     single-contract row exists (direct Yahoo rows always win)."""
+    # Rows written under an older expiry rule must not stay beside the corrected ones.
+    store.delete_derived_after_expiry(root, f"derived:{ticker} front-month")
     by_contract: dict[str, list] = {}
     for row in store.rows(ticker):
         try:
