@@ -65,7 +65,9 @@ def last_trade_date(root: str, year: int, month: int) -> date:
         london = calendar_for("XLON")
         if (year, month) >= (2016, 3):
             expiry_year, expiry_month = _month(year, month, -1)
-            return _previous_business_day(london, date(expiry_year, expiry_month, 1))
+            expiry = _previous_business_day(london, date(expiry_year, expiry_month, 1))
+            # NYMEX rule 698102.E: never on the business day before New Year's Day.
+            return _previous_business_day(london, expiry) if month == 2 else expiry
         threshold = date(year, month, 1) - timedelta(days=15)
         return _previous_business_day(london, threshold)
     nymex = calendar_for("NYMEX")
