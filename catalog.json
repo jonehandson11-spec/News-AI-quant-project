@@ -6,9 +6,9 @@
   "seed_source_head": "d9b06401b69487512d9807779295c94281355712",
   "seed_source_commits": 73,
   "first_at": "2026-12-17T16:26:29Z",
-  "batch_count": 86,
-  "ciphertext_paths": 136,
-  "live_observations": 3024,
+  "batch_count": 87,
+  "ciphertext_paths": 137,
+  "live_observations": 3036,
   "excluded_historical_observations": 1047,
   "unclassified_legacy_observations": 58,
   "entries": [
@@ -935,8 +935,17 @@
       "review_sha256": "9ecea31a0cc15f3e93ddbd4552daaf6d355945af4014bb1986707797b837b01d",
       "review_commit": "54492393b92514dd176fdf069e16cea64851e1f3",
       "review_rows": 3
+    },
+    {
+      "at": "2027-01-02T20:00:17Z",
+      "ciphertext_sha256": "77373b16db082c8f6065151f4f941b0f1caad8609c93664e30f45c0da93c9779",
+      "source_commit": "acc88bf13522b779be75ed12a2b743b58f704126",
+      "partition": "live_history_counts_declared",
+      "live_rows": 12,
+      "excluded_historical_rows": 0,
+      "envelope_rows": 12
     }
   ],
-  "latest_source_head": "54492393b92514dd176fdf069e16cea64851e1f3",
-  "last_at": "2027-01-02T14:58:47Z"
+  "latest_source_head": "acc88bf13522b779be75ed12a2b743b58f704126",
+  "last_at": "2027-01-02T20:00:17Z"
 }
